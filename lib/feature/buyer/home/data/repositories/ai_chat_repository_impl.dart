@@ -39,10 +39,53 @@ class AiChatRepositoryImpl implements AiChatRepository {
       history: history,
     );
 
+    await _saveToHistoryCache(
+      history: history,
+      message: message,
+      replyText: reply.reply,
+    );
+
+    return reply;
+  }
+
+  @override
+  Stream<AiStreamEventEntity> sendMessageStream({
+    required String message,
+    String? sessionId,
+    List<AiChatHistoryEntity> history = const [],
+  }) async* {
+    final online = await _connectivityService.isOnline;
+    if (!online) {
+      throw NetworkException(
+        message: 'Bạn đang ở chế độ ngoại tuyến. Kết nối mạng để trò chuyện với AI.',
+      );
+    }
+
+    await for (final event in _remoteDataSource.sendMessageStream(
+      message: message,
+      sessionId: sessionId,
+      history: history,
+    )) {
+      if (event.isDone && event.finalReply != null) {
+        await _saveToHistoryCache(
+          history: history,
+          message: message,
+          replyText: event.finalReply!.reply,
+        );
+      }
+      yield event;
+    }
+  }
+
+  Future<void> _saveToHistoryCache({
+    required List<AiChatHistoryEntity> history,
+    required String message,
+    required String replyText,
+  }) async {
     final updated = [
       ...history,
       AiChatHistoryEntity(role: 'user', content: message),
-      AiChatHistoryEntity(role: 'assistant', content: reply.reply),
+      AiChatHistoryEntity(role: 'assistant', content: replyText),
     ];
     await _localDb.putCache(
       key: _historyCacheKey,
@@ -53,8 +96,6 @@ class AiChatRepositoryImpl implements AiChatRepository {
             .toList(),
       },
     );
-
-    return reply;
   }
 
   @override

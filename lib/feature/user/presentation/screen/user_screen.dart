@@ -10,6 +10,7 @@ import '../../../../core/services/voucher_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/config/route_name.dart';
 import '../../../../core/widgets/buyer_loading.dart';
+import '../../../../core/widgets/theme_mode_selector.dart';
 import '../../../buyer/payment/presentation/widgets/address_book_sheet.dart';
 
 class UserScreen extends StatelessWidget {
@@ -29,8 +30,9 @@ class _UserView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: cs.surface,
       body: BlocConsumer<UserCubit, UserState>(
         listener: (context, state) {
           // Chuyển hướng đến trang login nếu phiên đăng nhập hết hạn
@@ -69,7 +71,7 @@ class _UserView extends StatelessWidget {
           return Stack(
             children: [
               _buildScrollableContent(context, state),
-              _buildHeader(),
+              _buildHeader(context),
             ],
           );
         },
@@ -211,14 +213,18 @@ class _UserView extends StatelessWidget {
             ValueListenableBuilder<bool>(
               valueListenable: getIt<AccessibilityService>().largeTextNotifier,
               builder: (ctx, isLargeText, _) {
+                final cs = Theme.of(ctx).colorScheme;
                 return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: cs.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: cs.outlineVariant.withValues(alpha: 0.6),
+                    ),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.06),
@@ -241,19 +247,22 @@ class _UserView extends StatelessWidget {
                         color: Color(0xFF0EA5E9),
                       ),
                     ),
-                    title: const Text(
+                    title: Text(
                       'Chế độ chữ to dễ đọc',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 15.5,
-                        color: Color(0xFF202020),
+                        color: cs.onSurface,
                       ),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Phóng to chữ toàn ứng dụng (+18%)',
-                      style: TextStyle(fontSize: 12, color: Colors.black54),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
-                    activeThumbColor: AppColors.primaryLight,
+                    activeThumbColor: cs.primary,
                     value: isLargeText,
                     onChanged: (val) => getIt<AccessibilityService>()
                         .setLargeTextEnabled(val),
@@ -262,6 +271,8 @@ class _UserView extends StatelessWidget {
               },
             ),
           ],
+          const SizedBox(height: 12),
+          const ThemeModeToggleTile(),
           if (isDependencyRegistered<LocalStorageService>()) ...[
             const SizedBox(height: 12),
             _buildMenuItem(
@@ -365,13 +376,15 @@ class _UserView extends StatelessWidget {
     required String label,
     required VoidCallback onTap,
   }) {
+    final cs = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cs.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.06),
@@ -399,18 +412,18 @@ class _UserView extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Roboto',
                   fontWeight: FontWeight.w500,
                   fontSize: 16,
-                  color: Color(0xFF202020),
+                  color: cs.onSurface,
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.arrow_forward_ios,
               size: 16,
-              color: Color(0xFF999999),
+              color: cs.onSurfaceVariant,
             ),
           ],
         ),
@@ -418,14 +431,15 @@ class _UserView extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Positioned(
       top: 0,
       left: 0,
       right: 0,
       child: Container(
         height: 77,
-        color: Colors.white,
+        color: cs.surfaceContainerLowest,
         child: SafeArea(
           child: Center(
             child: Text(
@@ -435,7 +449,7 @@ class _UserView extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 fontSize: 17,
                 height: 1.29,
-                color: Color(0xFF000000),
+                color: cs.onSurface,
               ),
             ),
           ),
@@ -445,13 +459,15 @@ class _UserView extends StatelessWidget {
   }
 
   Widget _buildProfileSection(BuildContext context, UserState state) {
+    final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cs.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.08),
@@ -467,13 +483,13 @@ class _UserView extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: const Color(0xFF00B40F).withValues(alpha: 0.1),
+                color: cs.primary.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.person,
                 size: 32,
-                color: Color(0xFF00B40F),
+                color: cs.primary,
               ),
             ),
             const SizedBox(width: 16),
@@ -483,21 +499,21 @@ class _UserView extends StatelessWidget {
                 children: [
                   Text(
                     state.userName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Roboto',
                       fontWeight: FontWeight.w700,
                       fontSize: 18,
-                      color: Color(0xFF202020),
+                      color: cs.onSurface,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Chào mừng bạn!',
                     style: TextStyle(
                       fontFamily: 'Roboto',
                       fontWeight: FontWeight.w400,
                       fontSize: 14,
-                      color: Color(0xFF666666),
+                      color: cs.onSurfaceVariant,
                     ),
                   ),
                 ],

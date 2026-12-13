@@ -71,10 +71,11 @@ class _ProductViewState extends State<ProductView> {
         }
       },
       builder: (context, state) {
+        final cs = Theme.of(context).colorScheme;
         // Hiển thị loading chung khi đang load dữ liệu ban đầu
         if (state is ProductLoading) {
           return Scaffold(
-            backgroundColor: Colors.white,
+            backgroundColor: cs.surface,
             body: Column(
               children: [
                 _buildHeader(context),
@@ -89,7 +90,7 @@ class _ProductViewState extends State<ProductView> {
         // Hiển thị lỗi
         if (state is ProductError) {
           return Scaffold(
-            backgroundColor: Colors.white,
+            backgroundColor: cs.surface,
             body: Column(
               children: [
                 _buildHeader(context),
@@ -129,7 +130,7 @@ class _ProductViewState extends State<ProductView> {
 
         // Hiển thị nội dung khi đã load xong
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: cs.surface,
           body: Column(
             children: [
               _buildHeader(context),

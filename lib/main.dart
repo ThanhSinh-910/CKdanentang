@@ -14,6 +14,7 @@ import 'core/router/app_router.dart';
 import 'core/router/navigation_observer.dart';
 import 'core/services/accessibility_service.dart';
 import 'core/services/auth/auth_service.dart';
+import 'core/services/theme_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_logger.dart';
 import 'core/services/navigation_state_service.dart';
@@ -135,90 +136,98 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppConfig.appName,
-      debugShowCheckedModeBanner: false,
-      scaffoldMessengerKey: _scaffoldMessengerKey,
-      
-      // Navigation
-      navigatorKey: AppRouter.navigatorKey,
-      
-      // Theme (tạm khóa Light Mode vì giao diện còn nhiều màu hardcode chờ audit Dark Mode)
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light,
-      
-      // Routing
-      initialRoute: widget.initialRoute,
-      onGenerateRoute: AppRouter.onGenerateRoute,
-      navigatorObservers: [AppNavigationObserver()],
-      
-      // Builder for global offline banner, large-text accessibility, Web responsive frame & error handling
-      builder: (context, child) {
-        final content = child ?? const SizedBox.shrink();
-        final rawBody = isDependencyRegistered<SyncManager>()
-            ? Column(
-                children: [
-                  OfflineStatusBanner(syncManager: getIt<SyncManager>()),
-                  Expanded(child: content),
-                ],
-              )
-            : content;
+    final themeListenable = isDependencyRegistered<ThemeService>()
+        ? getIt<ThemeService>().themeModeNotifier
+        : ValueNotifier<ThemeMode>(ThemeMode.system);
 
-        final appBody = isDependencyRegistered<AccessibilityService>()
-            ? ValueListenableBuilder<bool>(
-                valueListenable:
-                    getIt<AccessibilityService>().largeTextNotifier,
-                builder: (ctx, isLargeText, inner) {
-                  if (!isLargeText) return inner!;
-                  final mq = MediaQuery.of(ctx);
-                  return MediaQuery(
-                    data: mq.copyWith(
-                      textScaler: const TextScaler.linear(1.18),
-                    ),
-                    child: inner!,
-                  );
-                },
-                child: rawBody,
-              )
-            : rawBody;
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeListenable,
+      builder: (context, currentThemeMode, _) => MaterialApp(
+        title: AppConfig.appName,
+        debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _scaffoldMessengerKey,
 
-        final isWebOrDesktop = kIsWeb ||
-            defaultTargetPlatform == TargetPlatform.windows ||
-            defaultTargetPlatform == TargetPlatform.macOS ||
-            defaultTargetPlatform == TargetPlatform.linux;
+        // Navigation
+        navigatorKey: AppRouter.navigatorKey,
 
-        if (!isWebOrDesktop) {
-          return appBody;
-        }
+        // Theme (Material 3 Light & Dark Mode)
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: currentThemeMode,
 
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth <= 640) {
-              return appBody;
-            }
-            return ColoredBox(
-              color: const Color(0xFFF3F4F6),
-              child: Center(
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 24,
-                        offset: const Offset(0, 6),
+        // Routing
+        initialRoute: widget.initialRoute,
+        onGenerateRoute: AppRouter.onGenerateRoute,
+        navigatorObservers: [AppNavigationObserver()],
+
+        // Builder for global offline banner, large-text accessibility, Web responsive frame & error handling
+        builder: (context, child) {
+          final colorScheme = Theme.of(context).colorScheme;
+          final content = child ?? const SizedBox.shrink();
+          final rawBody = isDependencyRegistered<SyncManager>()
+              ? Column(
+                  children: [
+                    OfflineStatusBanner(syncManager: getIt<SyncManager>()),
+                    Expanded(child: content),
+                  ],
+                )
+              : content;
+
+          final appBody = isDependencyRegistered<AccessibilityService>()
+              ? ValueListenableBuilder<bool>(
+                  valueListenable:
+                      getIt<AccessibilityService>().largeTextNotifier,
+                  builder: (ctx, isLargeText, inner) {
+                    if (!isLargeText) return inner!;
+                    final mq = MediaQuery.of(ctx);
+                    return MediaQuery(
+                      data: mq.copyWith(
+                        textScaler: const TextScaler.linear(1.18),
                       ),
-                    ],
+                      child: inner!,
+                    );
+                  },
+                  child: rawBody,
+                )
+              : rawBody;
+
+          final isWebOrDesktop = kIsWeb ||
+              defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.macOS ||
+              defaultTargetPlatform == TargetPlatform.linux;
+
+          if (!isWebOrDesktop) {
+            return appBody;
+          }
+
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth <= 640) {
+                return appBody;
+              }
+              return ColoredBox(
+                color: colorScheme.surfaceContainerLow,
+                child: Center(
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 24,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: ClipRect(child: appBody),
                   ),
-                  child: ClipRect(child: appBody),
                 ),
-              ),
-            );
-          },
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

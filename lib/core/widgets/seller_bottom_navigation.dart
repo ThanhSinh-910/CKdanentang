@@ -14,10 +14,11 @@ class SellerBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       height: 90,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cs.surfaceContainerLowest,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.1),
@@ -72,7 +73,9 @@ class SellerBottomNavigation extends StatelessWidget {
     required int index,
   }) {
     final isSelected = index == currentIndex;
-    
+    final cs = Theme.of(context).colorScheme;
+    final inactiveColor = cs.onSurfaceVariant;
+
     return InkWell(
       onTap: () {
         if (isSelected) return;
@@ -86,7 +89,7 @@ class SellerBottomNavigation extends StatelessWidget {
           children: [
             ColorFiltered(
               colorFilter: ColorFilter.mode(
-                isSelected ? const Color(0xFF00B40F) : Colors.black54,
+                isSelected ? const Color(0xFF00B40F) : inactiveColor,
                 BlendMode.srcIn,
               ),
               child: Image.asset(
@@ -97,7 +100,7 @@ class SellerBottomNavigation extends StatelessWidget {
                   return Icon(
                     Icons.circle,
                     size: 28,
-                    color: isSelected ? const Color(0xFF00B40F) : Colors.black54,
+                    color: isSelected ? const Color(0xFF00B40F) : inactiveColor,
                   );
                 },
               ),
@@ -110,7 +113,7 @@ class SellerBottomNavigation extends StatelessWidget {
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                 fontSize: 12,
                 height: 1.33,
-                color: isSelected ? const Color(0xFF00B40F) : Colors.black,
+                color: isSelected ? const Color(0xFF00B40F) : cs.onSurface,
               ),
             ),
           ],

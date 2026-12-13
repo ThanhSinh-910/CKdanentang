@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/buyer_loading.dart';
+import '../../../../../core/widgets/theme_mode_selector.dart';
 import '../../../../../core/config/route_name.dart';
 import '../../../../../core/dependency/injection.dart';
 import '../../../../../core/router/app_router.dart';
@@ -29,8 +30,9 @@ class AdminHomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: cs.surface,
       body: SafeArea(
         child: BlocBuilder<AdminHomeCubit, AdminHomeState>(
           builder: (context, state) {
@@ -138,6 +140,7 @@ class AdminHomeView extends StatelessWidget {
                 tooltip: 'Làm mới',
                 visualDensity: VisualDensity.compact,
               ),
+              const ThemeModeActionButton(iconColor: Colors.white),
               IconButton(
                 onPressed: () =>
                     AppRouter.navigateTo(context, RouteName.adminUser),

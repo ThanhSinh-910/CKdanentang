@@ -30,6 +30,8 @@ class ChatMessageWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
@@ -59,8 +61,10 @@ class ChatMessageWidget extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
                     color: message.isError
-                        ? Colors.red.shade50
-                        : (message.isBot ? Colors.white : const Color(0x4D008EDB)),
+                        ? (isDark ? const Color(0xFF450A0A) : Colors.red.shade50)
+                        : (message.isBot
+                            ? cs.surfaceContainerLowest
+                            : const Color(0x4D008EDB)),
                     borderRadius: message.isBot
                         ? const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20), bottomRight: Radius.circular(20))
                         : const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20), bottomLeft: Radius.circular(20)),
@@ -68,7 +72,7 @@ class ChatMessageWidget extends StatelessWidget {
                         ? Border.all(
                             color: message.isError
                                 ? Colors.red.shade300
-                                : const Color(0xFFE0E0E0),
+                                : cs.outlineVariant,
                             width: 1,
                           )
                         : null,
@@ -84,8 +88,8 @@ class ChatMessageWidget extends StatelessWidget {
                           fontWeight: FontWeight.w300,
                           height: 1.33,
                           color: message.isError
-                              ? Colors.red.shade900
-                              : Colors.black,
+                              ? (isDark ? Colors.red.shade200 : Colors.red.shade900)
+                              : cs.onSurface,
                         ),
                       ),
                       if (message.isError &&

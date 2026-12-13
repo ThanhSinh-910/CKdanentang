@@ -28,3 +28,17 @@ class SendAiMessageUseCase implements UseCase<AiReplyEntity, SendAiMessageParams
     );
   }
 }
+
+class StreamAiMessageUseCase {
+  final AiChatRepository _repository;
+
+  const StreamAiMessageUseCase(this._repository);
+
+  Stream<AiStreamEventEntity> call(SendAiMessageParams params) {
+    return _repository.sendMessageStream(
+      message: params.message,
+      sessionId: params.sessionId,
+      history: params.history,
+    );
+  }
+}

@@ -52,3 +52,22 @@ jobs:
           cd functions
           npm install --no-audit --no-fund
           node --check index.js
+
+  fastlane_syntax:
+    name: Fastlane Configuration Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Check Android & iOS Fastlane files
+        run: |
+          ruby -c android/fastlane/Fastfile
+          ruby -c android/fastlane/Appfile
+          ruby -c ios/fastlane/Fastfile
+          ruby -c ios/fastlane/Appfile

@@ -96,9 +96,11 @@ class _HomeViewState extends State<_HomeView>
   @override
   Widget build(BuildContext context) {
     super.build(context); // Required for AutomaticKeepAliveClientMixin
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: AppColors.mintSurface,
+      backgroundColor: isDark ? cs.surface : AppColors.mintSurface,
       body: BlocConsumer<HomeCubit, HomeState>(
         listenWhen: (prev, curr) =>
             prev.chatMessages.length != curr.chatMessages.length ||
@@ -469,11 +471,15 @@ class _HomeViewState extends State<_HomeView>
   }
 
   Widget _buildAiChatBox(BuildContext context, HomeState state) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cs.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.mintBorder),
+        border: Border.all(
+          color: isDark ? cs.outlineVariant : AppColors.mintBorder,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -492,30 +498,33 @@ class _HomeViewState extends State<_HomeView>
                   width: 28,
                   height: 28,
                   decoration: BoxDecoration(
-                    color: AppColors.mintSurface,
+                    color: isDark ? cs.primaryContainer : AppColors.mintSurface,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.auto_awesome_rounded,
                     size: 16,
-                    color: AppColors.primaryLight,
+                    color: cs.primary,
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Trợ lý AI Đầu Bếp & Gợi ý đi chợ',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.forestInk,
+                      color: cs.onSurface,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.mintSurface),
+          Divider(
+            height: 1,
+            color: isDark ? cs.outlineVariant : AppColors.mintSurface,
+          ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),

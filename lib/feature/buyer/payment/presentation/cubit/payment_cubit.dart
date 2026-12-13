@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
@@ -10,6 +9,7 @@ import '../../../../../core/utils/price_formatter.dart';
 import '../../../../../core/config/app_config.dart';
 import '../../../../../core/config/firebase_bootstrap.dart';
 import '../../../../../core/dependency/injection.dart';
+import '../../../../../core/services/order_service.dart';
 import '../../../../../core/services/vnpay_service.dart';
 import '../../../../../core/services/cart_api_service.dart';
 import '../../../../../core/services/user_profile_service.dart';
@@ -31,6 +31,7 @@ class PaymentCubit extends Cubit<PaymentState> {
   final CheckoutCartUseCase? _checkoutCartUseCase;
   final RealtimeNotificationService? _notificationService;
   final VoucherService _voucherService;
+  final OrderService _orderService;
   Timer? _debounce;
   PaymentMethod _selectedPaymentMethod = PaymentMethod.cashOnDelivery;
   OrderSummary? _orderSummary;
@@ -46,6 +47,7 @@ class PaymentCubit extends Cubit<PaymentState> {
     CheckoutCartUseCase? checkoutCartUseCase,
     RealtimeNotificationService? notificationService,
     VoucherService? voucherService,
+    OrderService? orderService,
   })  : _geocodingService = geocodingService ?? getIt<GeocodingService>(),
         _vnpayService = vnpayService ??
             (isDependencyRegistered<VNPayService>()
@@ -77,6 +79,10 @@ class PaymentCubit extends Cubit<PaymentState> {
             (isDependencyRegistered<VoucherService>()
                 ? getIt<VoucherService>()
                 : VoucherService()),
+        _orderService = orderService ??
+            (isDependencyRegistered<OrderService>()
+                ? getIt<OrderService>()
+                : OrderService()),
         super(PaymentInitial());
 
   /// Tải thông tin đơn hàng
@@ -1187,11 +1193,7 @@ class PaymentCubit extends Cubit<PaymentState> {
   Future<void> confirmVietQrTransferred(String orderId) async {
     if (FirebaseBootstrap.isInitialized) {
       try {
-        await FirebaseFirestore.instance.collection('orders').doc(orderId).update({
-          'paymentStatus': 'cho_xac_nhan_ck',
-          'vietQrRef': 'DNGO ${orderId.toUpperCase()}',
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+        await _orderService.confirmVietQrOrderTransfer(orderId);
       } catch (e) {
         debugPrint('⚠️ [VIETQR] Không thể cập nhật paymentStatus: $e');
       }

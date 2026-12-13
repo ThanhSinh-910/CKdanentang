@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../../../core/config/firebase_bootstrap.dart';
 import '../../../../../../core/dependency/injection.dart';
 import '../../../../../../core/services/geocoding_service.dart';
+import '../../../../../../core/services/order_service.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../core/widgets/smart_image.dart';
 
@@ -69,6 +69,11 @@ class _LiveShipperMapCardState extends State<LiveShipperMapCard> {
     );
   }
 
+  OrderService get _orderService =>
+      isDependencyRegistered<OrderService>()
+          ? getIt<OrderService>()
+          : OrderService();
+
   @override
   Widget build(BuildContext context) {
     if (!FirebaseBootstrap.isInitialized) {
@@ -83,25 +88,16 @@ class _LiveShipperMapCardState extends State<LiveShipperMapCard> {
       );
     }
 
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('orders')
-          .doc(widget.orderId)
-          .snapshots(),
+    return StreamBuilder<OrderLiveTrackingData?>(
+      stream: _orderService.watchOrderLiveTracking(widget.orderId),
       builder: (context, snapshot) {
-        final data = snapshot.data?.data();
-        final loc = data?['shipperLocation'] as Map<String, dynamic>?;
-        final liveShipLat =
-            (loc?['lat'] as num?)?.toDouble() ?? widget.initialShipperLat;
-        final liveShipLng =
-            (loc?['lng'] as num?)?.toDouble() ?? widget.initialShipperLng;
-        final liveDestLat =
-            (data?['deliveryLat'] as num?)?.toDouble() ?? widget.deliveryLat;
-        final liveDestLng =
-            (data?['deliveryLng'] as num?)?.toDouble() ?? widget.deliveryLng;
-        final liveProof =
-            data?['proofImageUrl']?.toString() ?? widget.proofImageUrl;
-        final liveStatus = (data?['status'] ?? widget.status).toString();
+        final live = snapshot.data;
+        final liveShipLat = live?.shipperLat ?? widget.initialShipperLat;
+        final liveShipLng = live?.shipperLng ?? widget.initialShipperLng;
+        final liveDestLat = live?.deliveryLat ?? widget.deliveryLat;
+        final liveDestLng = live?.deliveryLng ?? widget.deliveryLng;
+        final liveProof = live?.proofImageUrl ?? widget.proofImageUrl;
+        final liveStatus = live?.status ?? widget.status;
 
         return _buildCard(
           context,
@@ -151,13 +147,18 @@ class _LiveShipperMapCardState extends State<LiveShipperMapCard> {
     final shipToDestPoints =
         _roadRoute?.points ?? [shipperPoint, destPoint];
 
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cs.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.mintBorder),
+        border: Border.all(
+          color: isDark ? cs.outlineVariant : AppColors.mintBorder,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -171,18 +172,17 @@ class _LiveShipperMapCardState extends State<LiveShipperMapCard> {
         children: [
           Row(
             children: [
-              const Icon(Icons.delivery_dining_rounded,
-                  color: AppColors.primaryLight),
+              Icon(Icons.delivery_dining_rounded, color: cs.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   liveStatus == 'da_giao' || liveStatus == 'hoan_thanh'
                       ? 'Lộ trình & Bằng chứng giao hàng'
                       : 'Theo dõi Shipper trực tiếp',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.forestInk,
+                    color: cs.onSurface,
                   ),
                 ),
               ),
@@ -209,15 +209,16 @@ class _LiveShipperMapCardState extends State<LiveShipperMapCard> {
             const SizedBox(height: 4),
             Text(
               'Shipper phụ trách: ${widget.shipperName}',
-              style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
             ),
           ],
           const SizedBox(height: 10),
           SizedBox(
             height: 200,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: FlutterMap(
+            child: RepaintBoundary(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: FlutterMap(
                 options: MapOptions(
                   initialCenter: shipperPoint,
                   initialZoom: 13.8,
@@ -283,7 +284,8 @@ class _LiveShipperMapCardState extends State<LiveShipperMapCard> {
                       ),
                     ],
                   ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

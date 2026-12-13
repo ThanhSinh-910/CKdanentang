@@ -282,6 +282,55 @@ class OrderService {
       rethrow;
     }
   }
+
+  /// Lắng nghe tọa độ Shipper và trạng thái đơn hàng realtime qua Firestore (`orders/{orderId}`).
+  Stream<OrderLiveTrackingData?> watchOrderLiveTracking(String orderId) {
+    if (!FirebaseBootstrap.isInitialized && _injectedFirestore == null) {
+      return const Stream.empty();
+    }
+    return _firestore.collection('orders').doc(orderId).snapshots().map((snap) {
+      final data = snap.data();
+      if (data == null) return null;
+      final loc = data['shipperLocation'] as Map<String, dynamic>?;
+      return OrderLiveTrackingData(
+        shipperLat: (loc?['lat'] as num?)?.toDouble(),
+        shipperLng: (loc?['lng'] as num?)?.toDouble(),
+        deliveryLat: (data['deliveryLat'] as num?)?.toDouble(),
+        deliveryLng: (data['deliveryLng'] as num?)?.toDouble(),
+        proofImageUrl: data['proofImageUrl']?.toString(),
+        status: data['status']?.toString(),
+      );
+    });
+  }
+
+  /// Đánh dấu khách hàng đã xác nhận chuyển khoản VietQR trên Firestore.
+  Future<void> confirmVietQrOrderTransfer(String orderId) async {
+    if (!FirebaseBootstrap.isInitialized && _injectedFirestore == null) return;
+    await _firestore.collection('orders').doc(orderId).update({
+      'paymentStatus': 'cho_xac_nhan_ck',
+      'vietQrRef': 'DNGO ${orderId.toUpperCase()}',
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+}
+
+/// Dữ liệu theo dõi lộ trình Shipper realtime phục vụ tầng Presentation.
+class OrderLiveTrackingData {
+  final double? shipperLat;
+  final double? shipperLng;
+  final double? deliveryLat;
+  final double? deliveryLng;
+  final String? proofImageUrl;
+  final String? status;
+
+  const OrderLiveTrackingData({
+    this.shipperLat,
+    this.shipperLng,
+    this.deliveryLat,
+    this.deliveryLng,
+    this.proofImageUrl,
+    this.status,
+  });
 }
 
 /// Model cho response danh sách đơn hàng

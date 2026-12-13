@@ -16,9 +16,10 @@ class SharedBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cs.surfaceContainerLowest,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         boxShadow: [
           BoxShadow(
@@ -99,12 +100,13 @@ class SharedBottomNavigation extends StatelessWidget {
     bool isCenter = false,
   }) {
     final isSelected = index == currentIndex;
-    
+    final cs = Theme.of(context).colorScheme;
+
     return InkWell(
       onTap: () {
         // Nếu đã được chọn, không làm gì
         if (isSelected) return;
-        
+
         // Gọi callback để thay đổi tab
         onTap?.call(index);
       },
@@ -113,7 +115,7 @@ class SharedBottomNavigation extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: (!isCenter && isSelected)
-              ? const Color(0xFFECFDF5)
+              ? cs.primaryContainer.withValues(alpha: 0.6)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
         ),
@@ -139,16 +141,14 @@ class SharedBottomNavigation extends StatelessWidget {
                       icon,
                       width: 24,
                       height: 24,
-                      color: isSelected ? const Color(0xFF059669) : null,
+                      color: isSelected ? cs.primary : null,
                     )
                   : SvgPicture.asset(
                       icon,
                       width: 24,
                       height: 24,
                       colorFilter: ColorFilter.mode(
-                        isSelected
-                            ? const Color(0xFF059669)
-                            : const Color(0xFF475569),
+                        isSelected ? cs.primary : cs.onSurfaceVariant,
                         BlendMode.srcIn,
                       ),
                     ),
@@ -161,9 +161,7 @@ class SharedBottomNavigation extends StatelessWidget {
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     fontSize: 11,
                     height: 1.25,
-                    color: isSelected
-                        ? const Color(0xFF059669)
-                        : const Color(0xFF475569),
+                    color: isSelected ? cs.primary : cs.onSurfaceVariant,
                   ),
                 ),
               ],

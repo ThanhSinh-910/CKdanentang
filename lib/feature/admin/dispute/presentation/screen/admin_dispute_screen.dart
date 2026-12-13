@@ -83,11 +83,13 @@ class _AdminDisputeScreenState extends State<AdminDisputeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: AppColors.mintSurface,
+      backgroundColor: isDark ? cs.surface : AppColors.mintSurface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.forestInk,
+        backgroundColor: cs.surfaceContainerLowest,
+        foregroundColor: cs.onSurface,
         elevation: 0,
         title: const Text(
           'Khiếu nại & Hoàn tiền (2h)',

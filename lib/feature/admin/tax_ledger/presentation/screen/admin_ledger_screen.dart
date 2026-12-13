@@ -46,7 +46,7 @@ class _AdminLedgerView extends StatelessWidget {
       builder: (context, state) {
         final entries = state.filteredLedger;
         return Scaffold(
-          backgroundColor: const Color(0xFFF8F9FA),
+          backgroundColor: Theme.of(context).colorScheme.surface,
           appBar: AppBar(
             backgroundColor: _brandGreen,
             foregroundColor: Colors.white,

@@ -1,0 +1,4 @@
+app_identifier("com.dngo.app")
+apple_id(ENV.fetch("APPLE_ID", ""))
+team_id(ENV.fetch("APPLE_TEAM_ID", ""))
+itc_team_id(ENV.fetch("ITC_TEAM_ID", ""))

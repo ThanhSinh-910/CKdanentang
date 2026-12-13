@@ -50,7 +50,7 @@ class _SellerOrderViewState extends State<SellerOrderView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: BlocBuilder<SellerOrderCubit, SellerOrderState>(
           builder: (context, state) {

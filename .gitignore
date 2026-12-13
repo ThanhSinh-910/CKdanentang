@@ -49,6 +49,17 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Android signing & Fastlane artifacts
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+android/app/upload-keystore.jks
+android/fastlane/report.xml
+android/fastlane/README.md
+ios/fastlane/report.xml
+ios/fastlane/README.md
+
 # Secrets & local env
 .env
 .env.*

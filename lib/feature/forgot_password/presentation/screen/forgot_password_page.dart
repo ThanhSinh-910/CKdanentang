@@ -50,12 +50,13 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
   @override
   Widget build(BuildContext context) {
     const primaryGreen = Color(0xFF00B40F);
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Quên mật khẩu'),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        backgroundColor: cs.surfaceContainerLowest,
+        foregroundColor: cs.onSurface,
         elevation: 0.5,
       ),
       body: BlocConsumer<ForgotPasswordCubit, ForgotPasswordState>(

@@ -137,7 +137,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAFAFA),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         body: Column(
           children: [
             // Header with background

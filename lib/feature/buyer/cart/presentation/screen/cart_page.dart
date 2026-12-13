@@ -89,7 +89,7 @@ class _CartViewState extends State<CartView> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F5F5),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         body: SafeArea(
           child: Stack(
             children: [

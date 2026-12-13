@@ -402,7 +402,7 @@ class _OrderDetailViewState extends State<OrderDetailView> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAFAFA),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         body: SafeArea(
           child: Column(
             children: [

@@ -12,6 +12,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/status_formatter.dart';
 import '../../../../core/widgets/order_timeline_widget.dart';
 import '../../../../core/widgets/smart_image.dart';
+import '../../../../core/widgets/theme_mode_selector.dart';
 import '../../../auth/domain/usecases/logout_usecase.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/shipper_entities.dart';
@@ -73,8 +74,9 @@ class _ShipperMainView extends StatelessWidget {
         }
       },
       builder: (context, state) {
+        final cs = Theme.of(context).colorScheme;
         return Scaffold(
-          backgroundColor: const Color(0xFFF8F9FA),
+          backgroundColor: cs.surface,
           appBar: AppBar(
             backgroundColor: state.isOnline
                 ? _brandGreen
@@ -145,6 +147,7 @@ class _ShipperMainView extends StatelessWidget {
                 onPressed: () => context.read<ShipperCubit>().loadDashboard(),
                 icon: const Icon(Icons.refresh),
               ),
+              const ThemeModeActionButton(iconColor: Colors.white),
               IconButton(
                 tooltip: 'Đăng xuất',
                 onPressed: () => _handleLogout(context),

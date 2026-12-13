@@ -1,0 +1,120 @@
+default_platform(:android)
+
+ANDROID_DIR = File.expand_path(File.join(__dir__, ".."))
+PROJECT_ROOT = File.expand_path(File.join(__dir__, "..", ".."))
+
+platform :android do
+  desc "Tạo android/key.properties từ biến môi trường CI để Gradle ký số Release"
+  private_lane :prepare_signing do
+    keystore_path = ENV["ANDROID_KEYSTORE_PATH"] || "app/upload-keystore.jks"
+    key_alias = ENV["ANDROID_KEY_ALIAS"]
+    key_password = ENV["ANDROID_KEY_PASSWORD"]
+    store_password = ENV["ANDROID_STORE_PASSWORD"]
+
+    if key_alias.to_s.empty? || key_password.to_s.empty? || store_password.to_s.empty?
+      UI.user_error!("Thiếu biến môi trường ký số: ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_STORE_PASSWORD")
+    end
+
+    full_keystore = File.expand_path(keystore_path, ANDROID_DIR)
+    unless File.exist?(full_keystore)
+      UI.user_error!("Không tìm thấy file keystore tại: #{full_keystore}")
+    end
+
+    key_props_path = File.join(ANDROID_DIR, "key.properties")
+    File.write(key_props_path, <<~PROPS)
+      storePassword=#{store_password}
+      keyPassword=#{key_password}
+      keyAlias=#{key_alias}
+      storeFile=#{full_keystore}
+    PROPS
+    UI.success("Đã cấu hình android/key.properties trỏ tới keystore đã giải mã")
+  end
+
+  desc "Dọn file android/key.properties tạm trên CI sau khi đóng gói"
+  private_lane :cleanup_signing do
+    key_props_path = File.join(ANDROID_DIR, "key.properties")
+    File.delete(key_props_path) if ENV["CI"] == "true" && File.exist?(key_props_path)
+  end
+
+  desc "Chạy Flutter static analysis và unit/widget tests"
+  lane :test do
+    Dir.chdir(PROJECT_ROOT) do
+      sh("flutter", "pub", "get")
+      sh("flutter", "analyze", "--no-pub", "lib", "test", "integration_test")
+      sh("flutter", "test", "--no-pub")
+    end
+  end
+
+  desc "Build và xác minh chữ ký số Release APK"
+  lane :build_release_apk do
+    prepare_signing
+    begin
+      Dir.chdir(PROJECT_ROOT) do
+        sh("flutter", "build", "apk", "--release")
+        apk_path = File.join(PROJECT_ROOT, "build/app/outputs/flutter-apk/app-release.apk")
+        UI.user_error!("Không tìm thấy APK tại #{apk_path}") unless File.exist?(apk_path)
+
+        android_home = ENV["ANDROID_HOME"] || ENV["ANDROID_SDK_ROOT"]
+        apksigner = android_home ? Dir.glob(File.join(android_home, "build-tools", "*", "apksigner")).sort.last : nil
+        if apksigner && File.exist?(apksigner)
+          sh(apksigner, "verify", "--verbose", "--print-certs", apk_path)
+        else
+          sh("jarsigner", "-verify", "-verbose", "-certs", apk_path)
+        end
+        UI.success("Release APK đã ký số hợp lệ: #{apk_path}")
+      end
+    ensure
+      cleanup_signing
+    end
+  end
+
+  desc "Build và xác minh chữ ký số Release AAB (Google Play)"
+  lane :build_release_aab do
+    prepare_signing
+    begin
+      Dir.chdir(PROJECT_ROOT) do
+        sh("flutter", "build", "appbundle", "--release")
+        aab_path = File.join(PROJECT_ROOT, "build/app/outputs/bundle/release/app-release.aab")
+        UI.user_error!("Không tìm thấy AAB tại #{aab_path}") unless File.exist?(aab_path)
+        sh("jarsigner", "-verify", "-verbose", "-certs", aab_path)
+        UI.success("Release AAB đã ký số hợp lệ: #{aab_path}")
+      end
+    ensure
+      cleanup_signing
+    end
+  end
+
+  desc "Build cả APK & AAB ký số và tùy chọn phát hành lên Google Play Internal Track"
+  lane :release do
+    prepare_signing
+    begin
+      Dir.chdir(PROJECT_ROOT) do
+        sh("flutter", "build", "apk", "--release")
+        sh("flutter", "build", "appbundle", "--release")
+
+        apk_path = File.join(PROJECT_ROOT, "build/app/outputs/flutter-apk/app-release.apk")
+        aab_path = File.join(PROJECT_ROOT, "build/app/outputs/bundle/release/app-release.aab")
+        UI.user_error!("Không tìm thấy APK hoặc AAB") unless File.exist?(apk_path) && File.exist?(aab_path)
+
+        sh("jarsigner", "-verify", aab_path)
+        UI.success("Đã build & ký số Release APK và AAB thành công")
+
+        play_key = ENV["PLAY_STORE_JSON_KEY_PATH"].to_s
+        if !play_key.empty? && File.exist?(play_key)
+          upload_to_play_store(
+            track: "internal",
+            aab: aab_path,
+            json_key: play_key,
+            skip_upload_metadata: true,
+            skip_upload_images: true,
+            skip_upload_screenshots: true
+          )
+        else
+          UI.message("Bỏ qua upload Google Play vì chưa cấu hình PLAY_STORE_JSON_KEY_PATH")
+        end
+      end
+    ensure
+      cleanup_signing
+    end
+  end
+end

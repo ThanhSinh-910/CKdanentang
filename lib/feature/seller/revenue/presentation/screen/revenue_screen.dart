@@ -23,21 +23,22 @@ class SellerRevenueView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: cs.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: cs.surfaceContainerLowest,
         elevation: 0,
         leading: Navigator.of(context).canPop()
             ? IconButton(
-                icon: const Icon(Icons.arrow_back, color: Color(0xFF1F2937)),
+                icon: Icon(Icons.arrow_back, color: cs.onSurface),
                 onPressed: () => Navigator.of(context).pop(),
               )
             : null,
-        title: const Text(
+        title: Text(
           'Thống kê doanh thu',
           style: TextStyle(
-            color: Color(0xFF1F2937),
+            color: cs.onSurface,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -45,7 +46,7 @@ class SellerRevenueView extends StatelessWidget {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Color(0xFF1F2937)),
+            icon: Icon(Icons.refresh, color: cs.onSurface),
             tooltip: 'Làm mới',
             onPressed: () => context.read<SellerRevenueCubit>().loadRevenue(),
           ),
@@ -349,8 +350,10 @@ class SellerRevenueView extends StatelessWidget {
             width: double.infinity,
             child: state.dailyRevenue.isEmpty
                 ? const Center(child: Text('Không có dữ liệu'))
-                : CustomPaint(
-                    painter: AreaChartPainter(state.dailyRevenue),
+                : RepaintBoundary(
+                    child: CustomPaint(
+                      painter: AreaChartPainter(state.dailyRevenue),
+                    ),
                   ),
           ),
           const SizedBox(height: 12),

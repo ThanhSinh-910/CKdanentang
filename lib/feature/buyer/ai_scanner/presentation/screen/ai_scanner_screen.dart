@@ -58,11 +58,12 @@ class _AiScannerViewState extends State<AiScannerView> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: cs.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: cs.surfaceContainerLowest,
+        surfaceTintColor: cs.surfaceContainerLowest,
         title: const Text(
           'Quét AI On-Device',
           style: TextStyle(fontWeight: FontWeight.w700),

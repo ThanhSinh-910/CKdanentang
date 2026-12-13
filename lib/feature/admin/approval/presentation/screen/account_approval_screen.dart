@@ -22,11 +22,13 @@ class _AccountApprovalView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
+      backgroundColor: cs.surface,
       appBar: AppBar(
         title: const Text('Duyệt tài khoản'),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        backgroundColor: cs.surfaceContainerLowest,
+        foregroundColor: cs.onSurface,
         elevation: 0.5,
       ),
       body: BlocConsumer<AccountApprovalCubit, AccountApprovalState>(

@@ -7,5 +7,11 @@ abstract interface class AiChatRepository {
     List<AiChatHistoryEntity> history = const [],
   });
 
+  Stream<AiStreamEventEntity> sendMessageStream({
+    required String message,
+    String? sessionId,
+    List<AiChatHistoryEntity> history = const [],
+  });
+
   Future<List<AiChatHistoryEntity>> getCachedHistory();
 }

@@ -428,6 +428,44 @@ class AuthService {
     _authStatusController.add(AuthStatus.unauthenticated);
   }
 
+  /// Kiểm tra xem hiện có phiên Firebase Auth đang hoạt động hay không
+  bool get hasActiveFirebaseSession {
+    if (!FirebaseBootstrap.isInitialized) return false;
+    try {
+      return FirebaseAuth.instance.currentUser != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Lắng nghe thay đổi hồ sơ người dùng hiện tại realtime trên Firestore (`users/{uid}`)
+  Stream<Map<String, dynamic>?> watchCurrentUserProfile() {
+    if (!FirebaseBootstrap.isInitialized) {
+      return const Stream.empty();
+    }
+    final fbUser = FirebaseAuth.instance.currentUser;
+    if (fbUser == null) {
+      return const Stream.empty();
+    }
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(fbUser.uid)
+        .snapshots()
+        .map((doc) => doc.exists ? doc.data() : null);
+  }
+
+  /// Lấy nhanh dữ liệu hồ sơ người dùng hiện tại trực tiếp từ Firestore (`users/{uid}`)
+  Future<Map<String, dynamic>?> fetchCurrentUserProfileNow() async {
+    if (!FirebaseBootstrap.isInitialized) return null;
+    final fbUser = FirebaseAuth.instance.currentUser;
+    if (fbUser == null) return null;
+    final doc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(fbUser.uid)
+        .get();
+    return doc.exists ? doc.data() : null;
+  }
+
   /// Dispose stream controller
   void dispose() {
     _authStatusController.close();

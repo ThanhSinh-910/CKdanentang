@@ -1,7 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../../core/config/firebase_bootstrap.dart';
 import '../../../../../core/dependency/injection.dart';
 import '../../../../../core/services/auth/auth_service.dart';
 import '../../../../../core/services/market_manager_service.dart';
@@ -47,11 +45,11 @@ class AdminHomeCubit extends Cubit<AdminHomeState> {
           ? sellersResponse.pagination.total
           : sellersResponse.sellers.length;
 
-      final opsCounts = await Future.wait([
-        _countOrdersToday(),
-        _countPendingApprovals(),
-        _countOpenDisputes(),
-      ]);
+      ({int ordersToday, int pendingApprovals, int openDisputes}) opsCounts =
+          (ordersToday: 0, pendingApprovals: 0, openDisputes: 0);
+      try {
+        opsCounts = await _service.getAdminOpsCounts();
+      } catch (_) {}
 
       emit(state.copyWith(
         isLoading: false,
@@ -60,12 +58,12 @@ class AdminHomeCubit extends Cubit<AdminHomeState> {
             : 'Quản lý chợ',
         marketLocation: marketInfo.data?.tenCho ?? 'Chợ',
         activeSellers: activeCount > 0 ? activeCount : totalSellers,
-        ordersToday: opsCounts[0],
+        ordersToday: opsCounts.ordersToday,
         lastMapUpdate: _formatDateTime(DateTime.now()),
         isMapUpdated: true,
         lockedSellers: lockedCount,
-        pendingApprovals: opsCounts[1],
-        openDisputes: opsCounts[2],
+        pendingApprovals: opsCounts.pendingApprovals,
+        openDisputes: opsCounts.openDisputes,
       ));
     } catch (e) {
       debugPrint('❌ [ADMIN HOME] Error: $e');
@@ -73,53 +71,6 @@ class AdminHomeCubit extends Cubit<AdminHomeState> {
         isLoading: false,
         errorMessage: 'Không thể tải dữ liệu: $e',
       ));
-    }
-  }
-
-  Future<int> _countOrdersToday() async {
-    if (!FirebaseBootstrap.isInitialized) return 0;
-    try {
-      final now = DateTime.now();
-      final startOfDay = DateTime(now.year, now.month, now.day);
-      final snap = await FirebaseFirestore.instance
-          .collection('orders')
-          .where(
-            'createdAt',
-            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
-          )
-          .limit(100)
-          .get();
-      return snap.docs.length;
-    } catch (_) {
-      return 0;
-    }
-  }
-
-  Future<int> _countPendingApprovals() async {
-    if (!FirebaseBootstrap.isInitialized) return 0;
-    try {
-      final snap = await FirebaseFirestore.instance
-          .collection('users')
-          .where('approved', isEqualTo: false)
-          .limit(50)
-          .get();
-      return snap.docs.length;
-    } catch (_) {
-      return 0;
-    }
-  }
-
-  Future<int> _countOpenDisputes() async {
-    if (!FirebaseBootstrap.isInitialized) return 0;
-    try {
-      final snap = await FirebaseFirestore.instance
-          .collection('disputes')
-          .where('status', isEqualTo: 'open')
-          .limit(50)
-          .get();
-      return snap.docs.length;
-    } catch (_) {
-      return 0;
     }
   }
 

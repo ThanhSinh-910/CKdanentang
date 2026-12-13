@@ -57,8 +57,9 @@ class _AllShopsViewState extends State<_AllShopsView> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: cs.surface,
       appBar: _buildAppBar(context),
       body: BlocBuilder<AllShopsCubit, AllShopsState>(
         builder: (context, state) {
@@ -84,20 +85,21 @@ class _AllShopsViewState extends State<_AllShopsView> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return AppBar(
-      backgroundColor: Colors.white,
+      backgroundColor: cs.surfaceContainerLowest,
       elevation: 0,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.black),
+        icon: Icon(Icons.arrow_back, color: cs.onSurface),
         onPressed: () => Navigator.pop(context),
       ),
-      title: const Text(
+      title: Text(
         'Tất cả gian hàng',
         style: TextStyle(
           fontFamily: 'Roboto',
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: Colors.black,
+          color: cs.onSurface,
         ),
       ),
       centerTitle: true,

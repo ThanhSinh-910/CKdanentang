@@ -9,6 +9,7 @@ import '../offline/sync_manager.dart';
 import '../services/accessibility_service.dart';
 import '../services/address_book_service.dart';
 import '../services/api_service.dart';
+import '../services/theme_service.dart';
 import '../services/location_service.dart';
 import '../services/cloud_image_upload_service.dart';
 import '../services/dispute_service.dart';
@@ -52,7 +53,9 @@ import '../../feature/admin/map/update/presentation/cubit/update_stall_cubit.dar
 import '../../feature/admin/market/presentation/cubit/market_info_cubit.dart';
 import '../../feature/admin/seller/presentation/cubit/seller_management_cubit.dart';
 import '../../feature/admin/tax_ledger/data/datasources/firebase_market_finance_datasource.dart';
+import '../../feature/admin/tax_ledger/data/export/platform_csv_export_gateway.dart';
 import '../../feature/admin/tax_ledger/data/repositories/market_finance_repository_impl.dart';
+import '../../feature/admin/tax_ledger/domain/repositories/csv_export_gateway.dart';
 import '../../feature/admin/tax_ledger/domain/repositories/market_finance_repository.dart';
 import '../../feature/admin/tax_ledger/domain/usecases/market_finance_usecases.dart';
 import '../../feature/admin/tax_ledger/presentation/cubit/admin_finance_cubit.dart';
@@ -219,6 +222,11 @@ Future<void> initDependencies() async {
     localStorage: localStorageService,
   );
   getIt.registerSingleton<AccessibilityService>(accessibilityService);
+
+  final themeService = ThemeService(
+    localStorage: localStorageService,
+  );
+  getIt.registerSingleton<ThemeService>(themeService);
   getIt.registerLazySingleton<VNPayService>(
     () => VNPayService(apiService: apiService, authService: authService),
   );
@@ -381,6 +389,9 @@ Future<void> initDependencies() async {
       connectivityService: connectivityService,
     ),
   );
+  getIt.registerLazySingleton<CsvExportGateway>(
+    () => const PlatformCsvExportGateway(),
+  );
 
   getIt.registerLazySingleton<AccountApprovalRepository>(
     () => AccountApprovalRepositoryImpl(
@@ -512,6 +523,7 @@ Future<void> initDependencies() async {
   getIt.registerLazySingleton(() => SubmitReviewUseCase(getIt<ReviewRepository>()));
 
   getIt.registerLazySingleton(() => SendAiMessageUseCase(getIt<AiChatRepository>()));
+  getIt.registerLazySingleton(() => StreamAiMessageUseCase(getIt<AiChatRepository>()));
 
   getIt.registerLazySingleton(() => GetChatBackendStatusUseCase(getIt<ChatRepository>()));
   getIt.registerLazySingleton(() => GetChatCurrentUserIdUseCase(getIt<ChatRepository>()));
@@ -542,6 +554,7 @@ Future<void> initDependencies() async {
   getIt.registerLazySingleton(() => GetMarketLedgerUseCase(getIt<MarketFinanceRepository>()));
   getIt.registerLazySingleton(() => AddMarketLedgerEntryUseCase(getIt<MarketFinanceRepository>()));
   getIt.registerLazySingleton(() => const GenerateTaxCsvUseCase());
+  getIt.registerLazySingleton(() => ExportTaxCsvUseCase(getIt<CsvExportGateway>()));
 
   // Admin Account Approval UseCases
   getIt.registerLazySingleton(() => GetPendingAccountsUseCase(getIt<AccountApprovalRepository>()));
@@ -577,6 +590,7 @@ Future<void> initDependencies() async {
   getIt.registerFactory<HomeCubit>(
     () => HomeCubit(
       sendAiMessageUseCase: getIt<SendAiMessageUseCase>(),
+      streamAiMessageUseCase: getIt<StreamAiMessageUseCase>(),
       llmService: getIt<LlmChatbotService>(),
       authService: authService,
     ),
@@ -750,6 +764,7 @@ Future<void> initDependencies() async {
       getLedger: getIt<GetMarketLedgerUseCase>(),
       addLedgerEntry: getIt<AddMarketLedgerEntryUseCase>(),
       generateTaxCsv: getIt<GenerateTaxCsvUseCase>(),
+      exportTaxCsv: getIt<ExportTaxCsvUseCase>(),
     ),
   );
   getIt.registerFactory<AccountApprovalCubit>(

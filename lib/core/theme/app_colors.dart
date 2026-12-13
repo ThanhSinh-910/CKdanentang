@@ -18,9 +18,9 @@ class AppColors {
   static const Color mintBorder = Color(0xFFA7F3D0);
   static const Color forestInk = Color(0xFF064E3B);
 
-  // Primary Colors - Dark Mode
-  static const Color primaryDark = Color(0xFF818CF8);
-  static const Color primaryVariantDark = Color(0xFF6366F1);
+  // Primary Colors - Dark Mode (Emerald đồng bộ thương hiệu DNGO trên nền tối)
+  static const Color primaryDark = Color(0xFF10B981);
+  static const Color primaryVariantDark = Color(0xFF059669);
   static const Color secondaryDark = Color(0xFF34D399);
   static const Color secondaryVariantDark = Color(0xFF10B981);
 
@@ -107,4 +107,20 @@ class AppColors {
   static Color getPrimaryGreen({double alpha = 1.0}) {
     return primaryGreen.withValues(alpha: alpha);
   }
+}
+
+/// Extension truy cập nhanh token màu Material 3 theo Light / Dark Mode.
+extension DngoThemeX on BuildContext {
+  ThemeData get appTheme => Theme.of(this);
+  ColorScheme get colorScheme => Theme.of(this).colorScheme;
+  bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
+
+  Color get surfaceBg => colorScheme.surface;
+  Color get cardBg =>
+      isDarkMode ? colorScheme.surfaceContainerLow : colorScheme.surfaceContainerLowest;
+  Color get subtleCardBg =>
+      isDarkMode ? colorScheme.surfaceContainer : colorScheme.surfaceContainerLow;
+  Color get inkPrimary => colorScheme.onSurface;
+  Color get inkSecondary => colorScheme.onSurfaceVariant;
+  Color get subtleBorder => colorScheme.outlineVariant;
 }

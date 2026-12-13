@@ -1,5 +1,7 @@
 import '../../../../../core/usecase/usecase.dart';
+import '../entities/csv_export_result.dart';
 import '../entities/market_finance_entities.dart';
+import '../repositories/csv_export_gateway.dart';
 import '../repositories/market_finance_repository.dart';
 
 class GetTaxOverviewUseCase
@@ -129,5 +131,30 @@ class GenerateTaxCsvUseCase
     if (!needsQuotes) return value;
     final escaped = value.replaceAll('"', '""');
     return '"$escaped"';
+  }
+}
+
+class ExportTaxCsvParams {
+  final String filename;
+  final String csvContent;
+
+  const ExportTaxCsvParams({
+    required this.filename,
+    required this.csvContent,
+  });
+}
+
+class ExportTaxCsvUseCase
+    implements UseCase<CsvExportResult, ExportTaxCsvParams> {
+  final CsvExportGateway _gateway;
+
+  const ExportTaxCsvUseCase(this._gateway);
+
+  @override
+  Future<CsvExportResult> call(ExportTaxCsvParams params) {
+    return _gateway.exportCsv(
+      filename: params.filename,
+      csvContent: params.csvContent,
+    );
   }
 }

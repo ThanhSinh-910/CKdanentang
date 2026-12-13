@@ -78,11 +78,13 @@ class _BuyerMarketMapScreenState extends State<BuyerMarketMapScreen> {
     final cols =
         _mapData?.grid?.columns ?? _mapData?.market?.gridColumns ?? 6;
 
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: AppColors.mintSurface,
+      backgroundColor: isDark ? cs.surface : AppColors.mintSurface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.forestInk,
+        backgroundColor: cs.surfaceContainerLowest,
+        foregroundColor: cs.onSurface,
         elevation: 0,
         title: const Text(
           'Sơ đồ chợ trực quan',

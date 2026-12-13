@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../../core/utils/platform_image_source.dart';
 import '../../../../../core/widgets/buyer_loading.dart';
+import '../../../../../core/widgets/theme_mode_selector.dart';
 import '../../../../../core/config/route_name.dart';
 import '../cubit/user_cubit.dart';
 import '../cubit/user_state.dart';
@@ -24,8 +25,9 @@ class _SellerUserView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: cs.surface,
       body: BlocConsumer<SellerUserCubit, SellerUserState>(
         listener: (context, state) {
           if (state.isLoggedOut) {
@@ -74,6 +76,8 @@ class _SellerUserView extends StatelessWidget {
                             _buildPerformanceCard(context, info),
                             const SizedBox(height: 16),
                             _buildInfoSection(context, info),
+                            const SizedBox(height: 16),
+                            const ThemeModeToggleTile(),
                             const SizedBox(height: 24),
                             _buildLogoutButton(context),
                             const SizedBox(height: 100),
@@ -97,30 +101,31 @@ class _SellerUserView extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.only(top: 60, bottom: 16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLowest,
       ),
       child: Row(
         children: [
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.arrow_back, color: Color(0xFF1F2937)),
+            icon: Icon(Icons.arrow_back, color: cs.onSurface),
           ),
-          const Expanded(
+          Expanded(
             child: Text(
               'GIAN HÀNG CỦA TÔI',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1F2937),
+                color: cs.onSurface,
                 letterSpacing: 0.5,
               ),
               textAlign: TextAlign.center,
             ),
           ),
-          const SizedBox(width: 48), // Balance for back button
+          ThemeModeActionButton(iconColor: cs.onSurface),
         ],
       ),
     );
@@ -315,11 +320,13 @@ class _SellerUserView extends StatelessWidget {
   }
 
   Widget _buildInfoSection(BuildContext context, SellerInfo info) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cs.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -331,6 +338,7 @@ class _SellerUserView extends StatelessWidget {
       child: Column(
         children: [
           _buildInfoItem(
+            context: context,
             label: 'HỌ VÀ TÊN',
             value: info.fullName,
             onEdit: () => _showEditDialog(context, 'Họ và tên', info.fullName, (val) {
@@ -339,18 +347,21 @@ class _SellerUserView extends StatelessWidget {
           ),
           const Divider(height: 24),
           _buildInfoItem(
+            context: context,
             label: 'CHỢ',
             value: info.marketName,
             // Không cho chỉnh sửa theo yêu cầu
           ),
           const Divider(height: 24),
           _buildInfoItem(
+            context: context,
             label: 'SỐ LÔ (MÃ GIAN HÀNG)',
             value: info.stallNumber,
             // Không cho chỉnh sửa theo yêu cầu
           ),
           const Divider(height: 24),
           _buildInfoItem(
+            context: context,
             label: 'SỐ TÀI KHOẢN',
             value: info.accountNumber,
             onEdit: () => _showEditDialog(context, 'Số tài khoản', info.accountNumber, (val) {
@@ -359,6 +370,7 @@ class _SellerUserView extends StatelessWidget {
           ),
           const Divider(height: 24),
           _buildInfoItem(
+            context: context,
             label: 'NGÂN HÀNG',
             value: info.bankName,
             onEdit: () => _showEditDialog(context, 'Ngân hàng', info.bankName, (val) {
@@ -367,6 +379,7 @@ class _SellerUserView extends StatelessWidget {
           ),
           const Divider(height: 24),
           _buildInfoItem(
+            context: context,
             label: 'SỐ ĐIỆN THOẠI',
             value: info.phoneNumber,
             onEdit: () => _showEditDialog(context, 'Số điện thoại', info.phoneNumber, (val) {
@@ -379,11 +392,13 @@ class _SellerUserView extends StatelessWidget {
   }
 
   Widget _buildInfoItem({
+    required BuildContext context,
     required String label,
     required String value,
     bool isNavigation = false,
     VoidCallback? onEdit,
   }) {
+    final cs = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onEdit,
       child: Row(
@@ -397,26 +412,26 @@ class _SellerUserView extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: Colors.grey[500],
+                    color: cs.onSurfaceVariant,
                     letterSpacing: 0.5,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF1F2937),
+                    color: cs.onSurface,
                   ),
                 ),
               ],
             ),
           ),
           if (isNavigation)
-            Icon(Icons.chevron_right, color: Colors.grey[400])
+            Icon(Icons.chevron_right, color: cs.onSurfaceVariant)
           else if (onEdit != null)
-            Icon(Icons.edit, color: Colors.grey[300], size: 20),
+            Icon(Icons.edit, color: cs.onSurfaceVariant.withValues(alpha: 0.6), size: 20),
         ],
       ),
     );

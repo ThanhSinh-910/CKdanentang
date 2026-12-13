@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/config/firebase_bootstrap.dart';
 import '../../../../core/config/route_name.dart';
@@ -11,7 +9,7 @@ import '../../../../core/services/local_storage_service.dart';
 import '../../../../core/theme/app_colors.dart';
 
 /// Màn hình chờ Ban quản lý chợ phê duyệt đối tác (Người bán / Shipper).
-/// Lắng nghe realtime `users/{uid}` trên Firestore để tự động chuyển màn hình
+/// Lắng nghe realtime `users/{uid}` qua AuthService để tự động chuyển màn hình
 /// ngay khi trường `approved` chuyển sang `true`.
 class PartnerPendingScreen extends StatefulWidget {
   const PartnerPendingScreen({super.key});
@@ -27,7 +25,7 @@ class _PartnerPendingScreenState extends State<PartnerPendingScreen> {
     'DN02': 'Chợ Bắc Mỹ An',
   };
 
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSub;
+  StreamSubscription<Map<String, dynamic>?>? _userSub;
   bool _hasNavigated = false;
   bool _isChecking = false;
 
@@ -59,17 +57,13 @@ class _PartnerPendingScreenState extends State<PartnerPendingScreen> {
   }
 
   void _listenApprovalRealtime() {
-    if (!FirebaseBootstrap.isInitialized) return;
-    final fbUser = FirebaseAuth.instance.currentUser;
-    if (fbUser == null) return;
-
-    _userSub = FirebaseFirestore.instance
-        .collection('users')
-        .doc(fbUser.uid)
-        .snapshots()
-        .listen((doc) {
-      if (!mounted || !doc.exists || doc.data() == null) return;
-      _handleUserSnapshot(doc.data()!);
+    if (!FirebaseBootstrap.isInitialized ||
+        !isDependencyRegistered<AuthService>()) {
+      return;
+    }
+    _userSub = getIt<AuthService>().watchCurrentUserProfile().listen((data) {
+      if (!mounted || data == null) return;
+      _handleUserSnapshot(data);
     });
   }
 
@@ -77,7 +71,8 @@ class _PartnerPendingScreenState extends State<PartnerPendingScreen> {
     if (_isChecking) return;
     setState(() => _isChecking = true);
     try {
-      if (!FirebaseBootstrap.isInitialized) {
+      if (!FirebaseBootstrap.isInitialized ||
+          !isDependencyRegistered<AuthService>()) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -86,19 +81,16 @@ class _PartnerPendingScreenState extends State<PartnerPendingScreen> {
         );
         return;
       }
-      final fbUser = FirebaseAuth.instance.currentUser;
-      if (fbUser == null) {
+      final authService = getIt<AuthService>();
+      if (!authService.hasActiveFirebaseSession) {
         if (!mounted) return;
         AppRouter.navigateAndRemoveUntil(context, RouteName.login);
         return;
       }
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(fbUser.uid)
-          .get();
+      final data = await authService.fetchCurrentUserProfileNow();
       if (!mounted) return;
-      if (doc.exists && doc.data() != null) {
-        await _handleUserSnapshot(doc.data()!);
+      if (data != null) {
+        await _handleUserSnapshot(data);
         if (!_hasNavigated && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -184,19 +176,21 @@ class _PartnerPendingScreenState extends State<PartnerPendingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSeller = _role == 'nguoi_ban';
     final roleLabel = isSeller ? 'Người bán / Tiểu thương' : 'Shipper giao hàng';
     final marketLabel = _marketNames[_marketId] ?? _marketId;
 
     return Scaffold(
-      backgroundColor: AppColors.mintSurface,
+      backgroundColor: isDark ? cs.surface : AppColors.mintSurface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Hồ sơ đối tác DNGO',
           style: TextStyle(
-            color: AppColors.forestInk,
+            color: cs.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),

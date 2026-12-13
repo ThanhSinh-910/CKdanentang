@@ -24,8 +24,9 @@ class AdminMapView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: cs.surface,
       body: SafeArea(
         child: BlocBuilder<AdminMapCubit, AdminMapState>(
           builder: (context, state) {
@@ -335,16 +336,18 @@ class AdminMapView extends StatelessWidget {
                           child: Stack(
                             children: [
                               // Grid background
-                              CustomPaint(
-                                painter: MarketGridPainter(
-                                  rows: grid.rows,
-                                  columns: grid.columns,
-                                  cellWidth: cellSize,
-                                  cellHeight: cellSize,
-                                  stores: state.positionedStores,
-                                  selectedStoreId: state.selectedStoreId,
+                              RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: MarketGridPainter(
+                                    rows: grid.rows,
+                                    columns: grid.columns,
+                                    cellWidth: cellSize,
+                                    cellHeight: cellSize,
+                                    stores: state.positionedStores,
+                                    selectedStoreId: state.selectedStoreId,
+                                  ),
+                                  size: Size(displayGridWidth, displayGridHeight),
                                 ),
-                                size: Size(displayGridWidth, displayGridHeight),
                               ),
                               // DragTargets for each cell
                               ...List.generate(grid.rows * grid.columns, (index) {

@@ -48,8 +48,9 @@ class _AdminTaxView extends StatelessWidget {
         },
         builder: (context, state) {
           final summary = state.taxOverview;
+          final cs = Theme.of(context).colorScheme;
           return Scaffold(
-            backgroundColor: const Color(0xFFF8F9FA),
+            backgroundColor: cs.surface,
             appBar: AppBar(
               backgroundColor: _brandGreen,
               foregroundColor: Colors.white,
@@ -119,8 +120,9 @@ class _AdminTaxView extends StatelessWidget {
     final ratio = expected > 0 ? (collected / expected * 100) : 0;
     final months = _recentMonths();
 
+    final cs = Theme.of(context).colorScheme;
     return Container(
-      color: Colors.white,
+      color: cs.surfaceContainerLowest,
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [

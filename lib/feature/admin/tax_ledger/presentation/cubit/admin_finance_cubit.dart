@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/dependency/injection.dart';
 import '../../../../../core/usecase/usecase.dart';
-import '../../data/export/csv_exporter.dart';
+import '../../domain/entities/csv_export_result.dart';
 import '../../domain/entities/market_finance_entities.dart';
 import '../../domain/usecases/market_finance_usecases.dart';
 import 'admin_finance_state.dart';
@@ -12,6 +12,7 @@ class AdminFinanceCubit extends Cubit<AdminFinanceState> {
   final GetMarketLedgerUseCase _getLedger;
   final AddMarketLedgerEntryUseCase _addLedgerEntry;
   final GenerateTaxCsvUseCase _generateTaxCsv;
+  final ExportTaxCsvUseCase? _exportTaxCsv;
 
   AdminFinanceCubit({
     GetTaxOverviewUseCase? getTaxOverview,
@@ -19,12 +20,17 @@ class AdminFinanceCubit extends Cubit<AdminFinanceState> {
     GetMarketLedgerUseCase? getLedger,
     AddMarketLedgerEntryUseCase? addLedgerEntry,
     GenerateTaxCsvUseCase? generateTaxCsv,
+    ExportTaxCsvUseCase? exportTaxCsv,
   })  : _getTaxOverview = getTaxOverview ?? getIt<GetTaxOverviewUseCase>(),
         _collectTax = collectTax ?? getIt<CollectStallTaxUseCase>(),
         _getLedger = getLedger ?? getIt<GetMarketLedgerUseCase>(),
         _addLedgerEntry =
             addLedgerEntry ?? getIt<AddMarketLedgerEntryUseCase>(),
         _generateTaxCsv = generateTaxCsv ?? const GenerateTaxCsvUseCase(),
+        _exportTaxCsv = exportTaxCsv ??
+            (isDependencyRegistered<ExportTaxCsvUseCase>()
+                ? getIt<ExportTaxCsvUseCase>()
+                : null),
         super(AdminFinanceState.initial());
 
   Future<void> loadTaxOverview({String? month}) async {
@@ -84,15 +90,22 @@ class AdminFinanceCubit extends Cubit<AdminFinanceState> {
     final overview = state.taxOverview;
     if (overview == null) return null;
     final csv = await _generateTaxCsv(overview);
-    final result = await exportCsvReport(
-      filename: 'bao-cao-thu-thue-${overview.month}.csv',
-      csvContent: csv,
-    );
+    final result = _exportTaxCsv != null
+        ? await _exportTaxCsv(
+            ExportTaxCsvParams(
+              filename: 'bao-cao-thu-thue-${overview.month}.csv',
+              csvContent: csv,
+            ),
+          )
+        : CsvExportResult(
+            copiedToClipboard: false,
+            csvContent: csv,
+          );
     if (!isClosed) {
       emit(state.copyWith(
         successMessage: result.savedFilePath != null
             ? 'Đã xuất CSV: ${result.savedFilePath}'
-            : 'Đã sao chép báo cáo CSV vào bộ nhớ tạm',
+            : 'Đã chuẩn bị báo cáo CSV thu thuế',
       ));
     }
     return result;

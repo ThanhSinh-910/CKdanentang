@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../../core/config/firebase_bootstrap.dart';
 import '../../../../../core/dependency/injection.dart';
 import '../../../../../core/services/realtime_notification_service.dart';
 import '../../../../../core/theme/app_colors.dart';
@@ -54,13 +52,7 @@ class _SellerMainViewState extends State<_SellerMainView> {
   void _initSellerNotifications() {
     if (!isDependencyRegistered<RealtimeNotificationService>()) return;
     final service = getIt<RealtimeNotificationService>();
-
-    if (FirebaseBootstrap.isInitialized) {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid != null && uid.isNotEmpty) {
-        service.startListening(uid: uid, role: 'nguoi_ban');
-      }
-    }
+    service.startListeningForCurrentUser(role: 'nguoi_ban');
 
     _notifSub = service.onNotificationStream.listen((item) {
       if (!mounted) return;

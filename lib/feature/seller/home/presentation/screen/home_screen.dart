@@ -59,8 +59,12 @@ class _SellerHomeView extends StatelessWidget {
           );
         }
 
+        final cs = Theme.of(context).colorScheme;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
-          backgroundColor: state.isStoreOpen ? const Color(0xFFF5F9F6) : Colors.red[50],
+          backgroundColor: state.isStoreOpen
+              ? (isDark ? cs.surface : const Color(0xFFF5F9F6))
+              : (isDark ? const Color(0xFF2D1215) : Colors.red[50]),
           body: Stack(
             children: [
               RefreshIndicator(

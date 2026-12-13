@@ -81,3 +81,16 @@ class AiReplyEntity {
     this.ingredients = const [],
   });
 }
+
+/// Sự kiện streaming từng phần phản hồi từ LLM API.
+class AiStreamEventEntity {
+  final String accumulatedText;
+  final bool isDone;
+  final AiReplyEntity? finalReply;
+
+  const AiStreamEventEntity({
+    required this.accumulatedText,
+    this.isDone = false,
+    this.finalReply,
+  });
+}

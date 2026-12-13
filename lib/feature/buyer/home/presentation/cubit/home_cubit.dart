@@ -21,6 +21,7 @@ import '../../domain/usecases/send_ai_message_usecase.dart';
 /// Cubit quản lý state cho Home Screen & Trợ lý AI
 class HomeCubit extends Cubit<HomeState> {
   final SendAiMessageUseCase? _sendAiMessageUseCase;
+  final StreamAiMessageUseCase? _streamAiMessageUseCase;
   final LlmChatbotService? _llmService;
   final AuthService? _authService;
   final AddToCartUseCase? _addToCartUseCase;
@@ -30,6 +31,7 @@ class HomeCubit extends Cubit<HomeState> {
 
   HomeCubit({
     SendAiMessageUseCase? sendAiMessageUseCase,
+    StreamAiMessageUseCase? streamAiMessageUseCase,
     LlmChatbotService? llmService,
     AuthService? authService,
     AddToCartUseCase? addToCartUseCase,
@@ -39,8 +41,15 @@ class HomeCubit extends Cubit<HomeState> {
             (isDependencyRegistered<SendAiMessageUseCase>()
                 ? getIt<SendAiMessageUseCase>()
                 : null),
+        _streamAiMessageUseCase = streamAiMessageUseCase ??
+            (sendAiMessageUseCase == null &&
+                    llmService == null &&
+                    isDependencyRegistered<StreamAiMessageUseCase>()
+                ? getIt<StreamAiMessageUseCase>()
+                : null),
         _llmService = llmService ??
             (sendAiMessageUseCase == null &&
+                    streamAiMessageUseCase == null &&
                     isDependencyRegistered<LlmChatbotService>()
                 ? getIt<LlmChatbotService>()
                 : null),
@@ -330,15 +339,67 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   Future<void> _sendToAI(String message) async {
+    var streamBotAdded = false;
     try {
       final historyItems = state.history;
+      late final ChatMessage botMessage;
       late final String replyText;
       late final String sessionId;
-      late final List<MonAnSuggestion>? monAnSuggestions;
-      late final List<NguyenLieuSuggestion>? nguyenLieuSuggestions;
-      String? hintText;
 
-      if (_sendAiMessageUseCase != null) {
+      if (_streamAiMessageUseCase != null) {
+        final streamTimestamp = DateTime.now();
+        AiReplyEntity? completedReply;
+        var lastAccumulated = '';
+
+        await for (final event in _streamAiMessageUseCase(
+          SendAiMessageParams(
+            message: message,
+            sessionId: state.conversationId,
+            history: historyItems
+                .map((h) => AiChatHistoryEntity(role: h.role, content: h.content))
+                .toList(),
+          ),
+        )) {
+          if (isClosed) return;
+          lastAccumulated = event.accumulatedText;
+          if (!event.isDone) {
+            if (lastAccumulated.isEmpty) continue;
+            final partialMsg = ChatMessage(
+              message: lastAccumulated,
+              isBot: true,
+              timestamp: streamTimestamp,
+              responseType: 'text',
+            );
+            final current = List<ChatMessage>.from(state.chatMessages);
+            if (!streamBotAdded) {
+              current.add(partialMsg);
+              streamBotAdded = true;
+            } else {
+              current[current.length - 1] = partialMsg;
+            }
+            emit(state.copyWith(chatMessages: current, isTyping: false));
+          } else {
+            completedReply = event.finalReply ??
+                AiReplyEntity(
+                  reply: lastAccumulated,
+                  sessionId: state.conversationId ?? '',
+                );
+          }
+        }
+
+        if (isClosed) return;
+        final resolvedReply = completedReply ??
+            AiReplyEntity(
+              reply: lastAccumulated,
+              sessionId: state.conversationId ?? '',
+            );
+        replyText = resolvedReply.reply;
+        sessionId = resolvedReply.sessionId;
+        botMessage = _mapAiReplyToChatMessage(
+          resolvedReply,
+          timestamp: streamTimestamp,
+        );
+      } else if (_sendAiMessageUseCase != null) {
         final aiReply = await _sendAiMessageUseCase(SendAiMessageParams(
           message: message,
           sessionId: state.conversationId,
@@ -348,47 +409,7 @@ class HomeCubit extends Cubit<HomeState> {
         ));
         replyText = aiReply.reply;
         sessionId = aiReply.sessionId;
-        monAnSuggestions = aiReply.dishes.isNotEmpty
-            ? aiReply.dishes
-                .map((dish) => MonAnSuggestion(
-                      maMonAn: (dish.raw['dish_id'] ??
-                              dish.raw['ma_mon_an'] ??
-                              dish.id)
-                          .toString(),
-                      tenMonAn: dish.title,
-                      hinhAnh: (dish.raw['image'] ??
-                              dish.raw['hinh_anh'] ??
-                              dish.image)
-                          .toString(),
-                    ))
-                .toList()
-            : null;
-        nguyenLieuSuggestions = aiReply.ingredients.isNotEmpty
-            ? aiReply.ingredients
-                .map((ing) => NguyenLieuSuggestion(
-                      maNguyenLieu: ing.id,
-                      tenNguyenLieu: ing.name,
-                      donVi: ing.unit,
-                      dinhLuong: ing.quantity,
-                      hinhAnh: ing.imageUrl,
-                      gianHangSuggest:
-                          ing.stallId != null && ing.stallId!.isNotEmpty
-                              ? GianHangSuggest(
-                                  maGianHang: ing.stallId!,
-                                  tenGianHang: ing.stallName ?? '',
-                                  viTri: ing.stallPosition ?? '',
-                                  gia: ing.price ?? '0',
-                                  donViBan: ing.sellUnit ?? ing.unit ?? '',
-                                  soLuong: ing.stockQuantity ?? 1.0,
-                                )
-                              : null,
-                      canAddToCart: ing.canAddToCart,
-                    ))
-                .toList()
-            : null;
-        hintText = aiReply.shops.isNotEmpty
-            ? 'Tìm thấy ${aiReply.shops.length} gian hàng'
-            : null;
+        botMessage = _mapAiReplyToChatMessage(aiReply);
       } else if (_llmService != null) {
         final response = await _llmService.sendMessage(
           message: message,
@@ -397,7 +418,7 @@ class HomeCubit extends Cubit<HomeState> {
         );
         replyText = response.reply;
         sessionId = response.sessionId;
-        monAnSuggestions = response.dishes.isNotEmpty
+        final monAnSuggestions = response.dishes.isNotEmpty
             ? response.dishes
                 .map((dish) => MonAnSuggestion(
                       maMonAn: (dish.raw['dish_id'] ??
@@ -412,7 +433,7 @@ class HomeCubit extends Cubit<HomeState> {
                     ))
                 .toList()
             : null;
-        nguyenLieuSuggestions = response.ingredients.isNotEmpty
+        final nguyenLieuSuggestions = response.ingredients.isNotEmpty
             ? response.ingredients
                 .map((ing) => NguyenLieuSuggestion(
                       maNguyenLieu: ing.id,
@@ -438,9 +459,24 @@ class HomeCubit extends Cubit<HomeState> {
                     ))
                 .toList()
             : null;
-        hintText = response.shops.isNotEmpty
+        final hintText = response.shops.isNotEmpty
             ? 'Tìm thấy ${response.shops.length} gian hàng'
             : null;
+        final hasSuggestions =
+            (monAnSuggestions != null && monAnSuggestions.isNotEmpty) ||
+                (nguyenLieuSuggestions != null &&
+                    nguyenLieuSuggestions.isNotEmpty);
+        botMessage = ChatMessage(
+          message: replyText.isNotEmpty
+              ? replyText
+              : 'Mình chưa có dữ liệu phù hợp, bạn thử nói rõ hơn nhé.',
+          isBot: true,
+          timestamp: DateTime.now(),
+          responseType: hasSuggestions ? 'suggestions' : 'text',
+          monAnSuggestions: monAnSuggestions,
+          nguyenLieuSuggestions: nguyenLieuSuggestions,
+          hint: hintText,
+        );
       } else {
         throw ServerException(message: 'Chưa khởi tạo dịch vụ AI.');
       }
@@ -448,31 +484,21 @@ class HomeCubit extends Cubit<HomeState> {
       if (isClosed) return;
       _lastFailedMessage = null;
 
-      final hasSuggestions =
-          (monAnSuggestions != null && monAnSuggestions.isNotEmpty) ||
-              (nguyenLieuSuggestions != null &&
-                  nguyenLieuSuggestions.isNotEmpty);
-
-      final botMessage = ChatMessage(
-        message: replyText.isNotEmpty
-            ? replyText
-            : 'Mình chưa có dữ liệu phù hợp, bạn thử nói rõ hơn nhé.',
-        isBot: true,
-        timestamp: DateTime.now(),
-        responseType: hasSuggestions ? 'suggestions' : 'text',
-        monAnSuggestions: monAnSuggestions,
-        nguyenLieuSuggestions: nguyenLieuSuggestions,
-        hint: hintText,
-      );
-
       final updatedHistory = [
         ...historyItems,
         LlmChatHistoryItem(role: 'user', content: message),
         LlmChatHistoryItem(role: 'assistant', content: replyText),
       ];
 
+      final nextMessages = List<ChatMessage>.from(state.chatMessages);
+      if (streamBotAdded && nextMessages.isNotEmpty) {
+        nextMessages[nextMessages.length - 1] = botMessage;
+      } else {
+        nextMessages.add(botMessage);
+      }
+
       emit(state.copyWith(
-        chatMessages: [...state.chatMessages, botMessage],
+        chatMessages: nextMessages,
         isTyping: false,
         conversationId:
             sessionId.isNotEmpty ? sessionId : state.conversationId,
@@ -493,12 +519,82 @@ class HomeCubit extends Cubit<HomeState> {
         retryMessage: message,
       );
 
+      final nextMessages = List<ChatMessage>.from(state.chatMessages);
+      if (streamBotAdded && nextMessages.isNotEmpty) {
+        nextMessages[nextMessages.length - 1] = errorMessage;
+      } else {
+        nextMessages.add(errorMessage);
+      }
+
       emit(state.copyWith(
-        chatMessages: [...state.chatMessages, errorMessage],
+        chatMessages: nextMessages,
         isTyping: false,
         errorMessage: readableError,
       ));
     }
+  }
+
+  ChatMessage _mapAiReplyToChatMessage(
+    AiReplyEntity aiReply, {
+    DateTime? timestamp,
+  }) {
+    final monAnSuggestions = aiReply.dishes.isNotEmpty
+        ? aiReply.dishes
+            .map((dish) => MonAnSuggestion(
+                  maMonAn: (dish.raw['dish_id'] ??
+                          dish.raw['ma_mon_an'] ??
+                          dish.id)
+                      .toString(),
+                  tenMonAn: dish.title,
+                  hinhAnh: (dish.raw['image'] ??
+                          dish.raw['hinh_anh'] ??
+                          dish.image)
+                      .toString(),
+                ))
+            .toList()
+        : null;
+    final nguyenLieuSuggestions = aiReply.ingredients.isNotEmpty
+        ? aiReply.ingredients
+            .map((ing) => NguyenLieuSuggestion(
+                  maNguyenLieu: ing.id,
+                  tenNguyenLieu: ing.name,
+                  donVi: ing.unit,
+                  dinhLuong: ing.quantity,
+                  hinhAnh: ing.imageUrl,
+                  gianHangSuggest:
+                      ing.stallId != null && ing.stallId!.isNotEmpty
+                          ? GianHangSuggest(
+                              maGianHang: ing.stallId!,
+                              tenGianHang: ing.stallName ?? '',
+                              viTri: ing.stallPosition ?? '',
+                              gia: ing.price ?? '0',
+                              donViBan: ing.sellUnit ?? ing.unit ?? '',
+                              soLuong: ing.stockQuantity ?? 1.0,
+                            )
+                          : null,
+                  canAddToCart: ing.canAddToCart,
+                ))
+            .toList()
+        : null;
+    final hintText = aiReply.shops.isNotEmpty
+        ? 'Tìm thấy ${aiReply.shops.length} gian hàng'
+        : null;
+    final hasSuggestions =
+        (monAnSuggestions != null && monAnSuggestions.isNotEmpty) ||
+            (nguyenLieuSuggestions != null &&
+                nguyenLieuSuggestions.isNotEmpty);
+
+    return ChatMessage(
+      message: aiReply.reply.isNotEmpty
+          ? aiReply.reply
+          : 'Mình chưa có dữ liệu phù hợp, bạn thử nói rõ hơn nhé.',
+      isBot: true,
+      timestamp: timestamp ?? DateTime.now(),
+      responseType: hasSuggestions ? 'suggestions' : 'text',
+      monAnSuggestions: monAnSuggestions,
+      nguyenLieuSuggestions: nguyenLieuSuggestions,
+      hint: hintText,
+    );
   }
 
   String _classifyAiError(Object error) {

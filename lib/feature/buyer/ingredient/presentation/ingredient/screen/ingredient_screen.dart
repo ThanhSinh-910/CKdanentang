@@ -61,8 +61,9 @@ class _IngredientViewState extends State<_IngredientView> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: cs.surface,
       body: BlocBuilder<IngredientCubit, IngredientState>(
         builder: (context, state) {
           if (state is IngredientLoading) {

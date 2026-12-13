@@ -414,4 +414,67 @@ class MarketManagerService {
       rethrow;
     }
   }
+
+  /// Đếm nhanh số liệu vận hành trong ngày cho màn hình Quản lý chợ
+  Future<({int ordersToday, int pendingApprovals, int openDisputes})>
+      getAdminOpsCounts() async {
+    if (!_useFirestore) {
+      return (ordersToday: 0, pendingApprovals: 0, openDisputes: 0);
+    }
+
+    final results = await Future.wait([
+      _countOrdersToday(),
+      _countPendingApprovals(),
+      _countOpenDisputes(),
+    ]);
+    return (
+      ordersToday: results[0],
+      pendingApprovals: results[1],
+      openDisputes: results[2],
+    );
+  }
+
+  Future<int> _countOrdersToday() async {
+    try {
+      final now = DateTime.now();
+      final startOfDay = DateTime(now.year, now.month, now.day);
+      final snap = await FirebaseFirestore.instance
+          .collection('orders')
+          .where(
+            'createdAt',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+          )
+          .limit(100)
+          .get();
+      return snap.docs.length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<int> _countPendingApprovals() async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('users')
+          .where('approved', isEqualTo: false)
+          .limit(50)
+          .get();
+      return snap.docs.length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<int> _countOpenDisputes() async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('disputes')
+          .where('status', isEqualTo: 'open')
+          .limit(50)
+          .get();
+      return snap.docs.length;
+    } catch (_) {
+      return 0;
+    }
+  }
 }

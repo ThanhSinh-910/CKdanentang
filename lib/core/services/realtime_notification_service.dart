@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -89,6 +90,17 @@ class RealtimeNotificationService {
       default:
         return 'Đơn #$shortId vừa cập nhật trạng thái mới ($status).';
     }
+  }
+
+  /// Tự động lấy UID đang đăng nhập trên FirebaseAuth và bắt đầu lắng nghe theo vai trò.
+  void startListeningForCurrentUser({required String role}) {
+    if (!FirebaseBootstrap.isInitialized) return;
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null && uid.isNotEmpty) {
+        startListening(uid: uid, role: role);
+      }
+    } catch (_) {}
   }
 
   /// Bắt đầu lắng nghe thay đổi đơn hàng realtime theo vai trò người dùng.

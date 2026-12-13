@@ -1,12 +1,10 @@
 import 'dart:async';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../../../buyer/home/presentation/screen/home_screen.dart';
 import '../../../../buyer/product/presentation/screen/product_screen.dart';
 import '../../../../buyer/ingredient/presentation/ingredient/screen/ingredient_screen.dart';
 import '../../../../user/presentation/screen/user_screen.dart';
 import '../../../../buyer/cart/presentation/screen/cart_page.dart';
-import '../../../../../core/config/firebase_bootstrap.dart';
 import '../../../../../core/dependency/injection.dart';
 import '../../../../../core/services/realtime_notification_service.dart';
 import '../../../../../core/theme/app_colors.dart';
@@ -40,13 +38,7 @@ class _MainScreenState extends State<MainScreen> {
   void _initRealtimeNotifications() {
     if (!isDependencyRegistered<RealtimeNotificationService>()) return;
     final service = getIt<RealtimeNotificationService>();
-
-    if (FirebaseBootstrap.isInitialized) {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid != null && uid.isNotEmpty) {
-        service.startListening(uid: uid, role: 'nguoi_mua');
-      }
-    }
+    service.startListeningForCurrentUser(role: 'nguoi_mua');
 
     _notifSub = service.onNotificationStream.listen((item) {
       if (!mounted) return;
