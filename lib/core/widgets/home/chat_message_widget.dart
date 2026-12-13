@@ -76,9 +76,9 @@ class ChatMessageWidget extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      _buildRichMarkdownText(
                         message.message,
-                        style: TextStyle(
+                        TextStyle(
                           fontFamily: 'Roboto',
                           fontSize: 17,
                           fontWeight: FontWeight.w300,
@@ -294,5 +294,30 @@ class ChatMessageWidget extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Widget _buildRichMarkdownText(String text, TextStyle baseStyle) {
+    final regex = RegExp(r'\*\*(.+?)\*\*');
+    final matches = regex.allMatches(text);
+    if (matches.isEmpty) {
+      return Text(text, style: baseStyle);
+    }
+
+    final spans = <InlineSpan>[];
+    var lastIndex = 0;
+    for (final match in matches) {
+      if (match.start > lastIndex) {
+        spans.add(TextSpan(text: text.substring(lastIndex, match.start)));
+      }
+      spans.add(TextSpan(
+        text: match.group(1),
+        style: baseStyle.copyWith(fontWeight: FontWeight.w700),
+      ));
+      lastIndex = match.end;
+    }
+    if (lastIndex < text.length) {
+      spans.add(TextSpan(text: text.substring(lastIndex)));
+    }
+    return Text.rich(TextSpan(style: baseStyle, children: spans));
   }
 }

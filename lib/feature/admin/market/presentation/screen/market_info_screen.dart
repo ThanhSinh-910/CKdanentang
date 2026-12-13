@@ -26,12 +26,15 @@ class MarketInfoView extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFF2F8000),
         foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        actionsIconTheme: const IconThemeData(color: Colors.white),
         title: const Text(
           'Thông tin Chợ',
           style: TextStyle(
             fontFamily: 'Inter',
             fontWeight: FontWeight.w700,
             fontSize: 18,
+            color: Colors.white,
           ),
         ),
         centerTitle: true,

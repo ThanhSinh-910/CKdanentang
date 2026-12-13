@@ -209,11 +209,38 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   }
 
   OrderDetailData _mapEntityToOrderDetailData(OrderDetailEntity entity) {
+    final hasDeliveryInfo = (entity.deliveryAddress != null &&
+            entity.deliveryAddress!.isNotEmpty) ||
+        (entity.recipientName != null && entity.recipientName!.isNotEmpty) ||
+        (entity.recipientPhone != null && entity.recipientPhone!.isNotEmpty);
+    final hasPaymentInfo =
+        (entity.paymentMethod != null && entity.paymentMethod!.isNotEmpty) ||
+            (entity.paymentStatus != null && entity.paymentStatus!.isNotEmpty) ||
+            entity.codCollected;
+
     return OrderDetailData(
       maDonHang: entity.orderId,
       tongTien: entity.totalAmount,
+      diaChiGiaoHang: hasDeliveryInfo
+          ? DeliveryAddress(
+              name: (entity.recipientName != null &&
+                      entity.recipientName!.isNotEmpty)
+                  ? entity.recipientName!
+                  : 'Khách hàng DNGO',
+              phone: entity.recipientPhone ?? '',
+              address: entity.deliveryAddress ?? 'Đang cập nhật',
+            )
+          : null,
       tinhTrangDonHang: entity.status,
       thoiGianGiaoHang: entity.createdAt,
+      thanhToan: hasPaymentInfo
+          ? PaymentInfo(
+              maThanhToan: '',
+              hinhThucThanhToan: entity.paymentMethod ?? 'tien_mat',
+              tinhTrangThanhToan: entity.paymentStatus ??
+                  (entity.codCollected ? 'da_thanh_toan' : 'chua_thanh_toan'),
+            )
+          : null,
       timeline: entity.timeline,
       shipperName: entity.shipperName,
       shipperPhone: entity.shipperPhone,

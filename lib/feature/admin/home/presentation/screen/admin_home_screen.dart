@@ -4,7 +4,10 @@ import '../../../../../core/widgets/buyer_loading.dart';
 import '../../../../../core/config/route_name.dart';
 import '../../../../../core/dependency/injection.dart';
 import '../../../../../core/router/app_router.dart';
+import '../../../../../core/services/auth/auth_service.dart';
 import '../../../../../core/services/market_manager_service.dart';
+import '../../../../../core/usecase/usecase.dart';
+import '../../../../auth/domain/usecases/logout_usecase.dart';
 import '../cubit/admin_home_cubit.dart';
 import '../cubit/admin_home_state.dart';
 
@@ -742,12 +745,16 @@ class AdminHomeView extends StatelessWidget {
             child: const Text('Hủy'),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(dialogContext);
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                '/login',
-                (route) => false,
-              );
+              if (isDependencyRegistered<LogoutUseCase>()) {
+                await getIt<LogoutUseCase>()(const NoParams());
+              } else if (isDependencyRegistered<AuthService>()) {
+                await getIt<AuthService>().logout();
+              }
+              if (context.mounted) {
+                AppRouter.navigateAndRemoveUntil(context, RouteName.login);
+              }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,

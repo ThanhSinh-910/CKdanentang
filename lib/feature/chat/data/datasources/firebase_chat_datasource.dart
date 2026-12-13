@@ -94,12 +94,21 @@ class FirebaseChatDataSource {
     final roomId = '${uid}_$stallId';
     final roomRef = _firestore.collection('chat_rooms').doc(roomId);
     final participants = <String>{uid, resolvedSellerUid}.toList();
-    if (participants.length < 2) {
+    if (participants.length < 2 && stallId != uid) {
       participants.add(stallId);
     }
 
-    final existing = await roomRef.get();
-    if (!existing.exists) {
+    var roomExists = false;
+    try {
+      final existing = await roomRef.get();
+      roomExists = existing.exists;
+    } on FirebaseException catch (e) {
+      // Trên Firestore Rules hiện tại, get() trên doc chưa tồn tại có thể trả permission-denied
+      // do `resource == null`; khi đó coi như phòng chưa tồn tại và tạo mới.
+      if (e.code != 'permission-denied') rethrow;
+    }
+
+    if (!roomExists) {
       await roomRef.set({
         'stallId': stallId,
         'stallName': stallName,

@@ -944,7 +944,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    '${item.weight}${item.unit}',
+                    '${item.weight == item.weight.roundToDouble() ? item.weight.toInt() : item.weight} ${item.unit}',
                     style: const TextStyle(
                       fontFamily: 'Roboto',
                       fontWeight: FontWeight.w500,

@@ -53,9 +53,14 @@ class _AdminTaxView extends StatelessWidget {
             appBar: AppBar(
               backgroundColor: _brandGreen,
               foregroundColor: Colors.white,
+              iconTheme: const IconThemeData(color: Colors.white),
+              actionsIconTheme: const IconThemeData(color: Colors.white),
               title: const Text(
                 'Thu Thuế Gian Hàng',
-                style: TextStyle(fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
               actions: [
                 IconButton(
@@ -70,7 +75,7 @@ class _AdminTaxView extends StatelessWidget {
                             _showCsvPreviewDialog(context, result.csvContent);
                           }
                         },
-                  icon: const Icon(Icons.download_outlined),
+                  icon: const Icon(Icons.download_outlined, color: Colors.white),
                 ),
               ],
               bottom: const TabBar(
@@ -404,15 +409,18 @@ class _AdminTaxView extends StatelessWidget {
   }
 
   void _showCsvPreviewDialog(BuildContext context, String csvContent) {
+    final displayCsv = csvContent.startsWith('\uFEFF')
+        ? csvContent.substring(1)
+        : csvContent;
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Báo cáo CSV thu thuế'),
         content: SizedBox(
-          width: double.maxFinite,
+          width: 440,
           child: SingleChildScrollView(
             child: SelectableText(
-              csvContent,
+              displayCsv,
               style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
             ),
           ),

@@ -290,9 +290,9 @@ class SellerRevenueView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Text(
-                      'so với tháng trước',
-                      style: TextStyle(
+                    Text(
+                      _comparisonPeriodLabel(state.selectedDateFilter),
+                      style: const TextStyle(
                         fontSize: 12,
                         color: Color(0xFF6B7280),
                       ),
@@ -568,6 +568,21 @@ class SellerRevenueView extends StatelessWidget {
     }
   }
 
+  String _comparisonPeriodLabel(DateFilter filter) {
+    switch (filter) {
+      case DateFilter.today:
+        return 'so với hôm qua';
+      case DateFilter.week:
+        return 'so với tuần trước';
+      case DateFilter.month:
+        return 'so với tháng trước';
+      case DateFilter.year:
+        return 'so với năm trước';
+      case DateFilter.custom:
+        return 'so với kỳ trước';
+    }
+  }
+
   String _formatCurrency(double amount) {
     final formatter = NumberFormat("#,###", "vi_VN");
     return formatter.format(amount);
@@ -608,7 +623,34 @@ class AreaChartPainter extends CustomPainter {
     final fillPath = Path();
 
     final maxValue = values.reduce((a, b) => a > b ? a : b);
-    final widthStep = size.width / (values.length > 1 ? values.length - 1 : 1);
+
+    if (values.length == 1) {
+      final singleY = maxValue > 0 ? size.height * 0.3 : size.height * 0.85;
+      path.moveTo(0, singleY);
+      path.lineTo(size.width, singleY);
+
+      fillPath.moveTo(0, size.height);
+      fillPath.lineTo(0, singleY);
+      fillPath.lineTo(size.width, singleY);
+      fillPath.lineTo(size.width, size.height);
+      fillPath.close();
+
+      canvas.drawPath(fillPath, fillPaint);
+      canvas.drawPath(path, paint);
+      canvas.drawCircle(
+        Offset(size.width / 2, singleY),
+        6,
+        Paint()..color = const Color(0xFFF97316),
+      );
+      canvas.drawCircle(
+        Offset(size.width / 2, singleY),
+        3,
+        Paint()..color = Colors.white,
+      );
+      return;
+    }
+
+    final widthStep = size.width / (values.length - 1);
 
     for (var i = 0; i < values.length; i++) {
       final x = i * widthStep;

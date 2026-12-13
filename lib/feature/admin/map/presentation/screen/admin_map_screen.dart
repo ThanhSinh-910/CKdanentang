@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/config/route_name.dart';
 import '../../../../../core/models/market_map_model.dart';
+import '../../../../../core/router/app_router.dart';
 import '../../../../../core/widgets/buyer_loading.dart';
 import '../cubit/admin_map_cubit.dart';
 import '../cubit/admin_map_state.dart';
@@ -971,6 +973,27 @@ class AdminMapView extends StatelessWidget {
               ],
             ),
           ),
+          TextButton.icon(
+            onPressed: () async {
+              final updated = await AppRouter.navigateTo(
+                context,
+                RouteName.adminUpdateStall,
+                arguments: store,
+              );
+              if (updated == true && context.mounted) {
+                cubit.loadMapData();
+              }
+            },
+            icon: const Icon(Icons.edit_location_alt_outlined, size: 16),
+            label: const Text('Sửa vị trí', style: TextStyle(fontSize: 12)),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF2F8000),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+          const SizedBox(width: 4),
           GestureDetector(
             onTap: () => cubit.clearSelection(),
             child: Container(

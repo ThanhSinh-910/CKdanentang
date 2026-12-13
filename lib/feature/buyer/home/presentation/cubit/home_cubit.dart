@@ -117,6 +117,18 @@ class HomeCubit extends Cubit<HomeState> {
               continue;
             }
             seen.add(item.ingredientId);
+            var effectivePrice = item.price;
+            if (effectivePrice < 1000 && _ingredientRepository != null) {
+              try {
+                final ing = await _ingredientRepository
+                    .getIngredientDetail(item.ingredientId);
+                final catalogPrice =
+                    ing.finalPrice ?? ing.originalPrice ?? 0;
+                if (catalogPrice >= 1000) {
+                  effectivePrice = catalogPrice;
+                }
+              } catch (_) {}
+            }
             recent.add(MealComboIngredient(
               ingredientId: item.ingredientId,
               stallId: item.stallId,
@@ -124,7 +136,7 @@ class HomeCubit extends Cubit<HomeState> {
                   order.shopName.isNotEmpty ? order.shopName : 'Gian hàng DNGO',
               name: item.name,
               imageUrl: item.imageUrl ?? '',
-              price: item.price,
+              price: effectivePrice,
               quantity: 1,
               unit: item.unit ?? 'Phần',
             ));

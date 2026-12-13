@@ -591,8 +591,9 @@ class _OrderDetailViewState extends State<OrderDetailView> {
           
           const SizedBox(height: 22),
           
-          // Review section - chỉ hiển thị cho đơn 1 mặt hàng
-          if (orderDetail.items.length == 1)
+          // Review section - chỉ hiển thị khi đơn đã giao thành công (1 mặt hàng)
+          if (_isOrderCompleted(orderDetail.tinhTrangDonHang) &&
+              orderDetail.items.length == 1)
             _buildReviewInputSection(orderDetail),
           
           const SizedBox(height: 16),
@@ -691,7 +692,9 @@ class _OrderDetailViewState extends State<OrderDetailView> {
             _buildInfoRow('Số điện thoại', address.phone),
             const SizedBox(height: 8),
             _buildInfoRow('Địa chỉ', address.address),
-          ] else
+          ] else if ((orderDetail.shipperName == null ||
+                  orderDetail.shipperName!.isEmpty) &&
+              orderDetail.thoiGianGiaoHang == null)
             const Text(
               'Chưa có thông tin giao hàng',
               style: TextStyle(
@@ -911,7 +914,7 @@ class _OrderDetailViewState extends State<OrderDetailView> {
           
           const SizedBox(height: 16),
           
-          // Items list from API - với review nếu nhiều hơn 1 mặt hàng
+          // Items list from API - với review nếu nhiều hơn 1 mặt hàng và đơn đã hoàn tất
           ...orderDetail.items.asMap().entries.map((entry) {
             final index = entry.key;
             final item = entry.value;
@@ -920,7 +923,8 @@ class _OrderDetailViewState extends State<OrderDetailView> {
               item, 
               maDonHang: orderDetail.maDonHang,
               itemIndex: index, 
-              showReview: isMultiple,
+              showReview:
+                  _isOrderCompleted(orderDetail.tinhTrangDonHang) && isMultiple,
             );
           }),
           
@@ -1366,6 +1370,12 @@ class _OrderDetailViewState extends State<OrderDetailView> {
     }
   }
   
+  bool _isOrderCompleted(String status) {
+    return status == 'da_giao' ||
+        status == 'hoan_thanh' ||
+        status == 'hoan_tat';
+  }
+
   /// Format datetime
   String _formatDateTime(DateTime dateTime) {
     return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year} - ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';

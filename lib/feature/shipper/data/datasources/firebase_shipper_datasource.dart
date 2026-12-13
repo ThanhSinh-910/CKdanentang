@@ -26,6 +26,13 @@ class FirebaseShipperDataSource {
         .limit(30)
         .get();
     final orders = snapshot.docs
+        .where((doc) {
+          final data = doc.data();
+          final deliveryMode = (data['deliveryMode'] ?? '').toString();
+          final addr = (data['deliveryAddress'] ?? '').toString();
+          return deliveryMode != 'market_pickup' &&
+              !addr.contains('[Ghé chợ lấy]');
+        })
         .map((doc) => ShipperOrderModel.fromJson(doc.data(), id: doc.id))
         .where((o) => o.shipperId == null || o.shipperId!.isEmpty)
         .where((o) =>

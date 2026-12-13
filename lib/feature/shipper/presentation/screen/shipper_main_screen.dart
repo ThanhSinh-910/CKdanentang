@@ -76,13 +76,18 @@ class _ShipperMainView extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: _brandGreen,
             foregroundColor: Colors.white,
+            iconTheme: const IconThemeData(color: Colors.white),
+            actionsIconTheme: const IconThemeData(color: Colors.white),
             title: Text(
               switch (state.selectedTab) {
                 0 => 'Đơn chờ nhận',
                 1 => 'Đơn đang giao (${state.activeOrders.length})',
                 _ => 'Ví & Đối soát COD',
               },
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
             ),
             actions: [
               IconButton(
@@ -150,6 +155,15 @@ class _ShipperMainView extends StatelessWidget {
                   label: Text(m.name),
                   selected: selected,
                   selectedColor: _brandGreen.withValues(alpha: 0.16),
+                  backgroundColor: Colors.white,
+                  checkmarkColor: _brandGreen,
+                  labelStyle: TextStyle(
+                    color: selected ? _brandGreen : const Color(0xFF374151),
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                  side: BorderSide(
+                    color: selected ? _brandGreen : const Color(0xFFD1D5DB),
+                  ),
                   onSelected: (_) =>
                       context.read<ShipperCubit>().selectMarket(m.id),
                 ),
@@ -294,9 +308,10 @@ class _ShipperMainView extends StatelessWidget {
                   child: ElevatedButton.icon(
                     onPressed: (wallet?.pendingCodAmount ?? 0) > 0 &&
                             !state.isSubmitting
-                        ? () => context
-                            .read<ShipperCubit>()
-                            .submitCodSettlement(note: 'Đối soát cuối ca')
+                        ? () => _showSettleCodDialog(
+                              context,
+                              wallet!.pendingCodAmount,
+                            )
                         : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _brandGreen,
@@ -310,6 +325,40 @@ class _ShipperMainView extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        const Text(
+          'Lịch sử đối soát COD',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+        ),
+        const SizedBox(height: 8),
+        if ((wallet?.settlements ?? const []).isEmpty)
+          const Text(
+            'Chưa có phiếu đối soát COD nào.',
+            style: TextStyle(color: Color(0xFF6B7280)),
+          )
+        else
+          ...wallet!.settlements.map(
+            (s) => Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                leading: const Icon(Icons.verified, color: _brandGreen),
+                title: Text(
+                  '${_currency(s.amount)} • ${s.orderIds.length} đơn',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${s.note.isNotEmpty ? '${s.note} • ' : ''}${s.createdAt.day.toString().padLeft(2, '0')}/${s.createdAt.month.toString().padLeft(2, '0')}/${s.createdAt.year}',
+                ),
+                trailing: Chip(
+                  label: Text(
+                    StatusFormatter.formatOrderStatus(s.status),
+                    style: const TextStyle(fontSize: 11, color: _brandGreen),
+                  ),
+                  backgroundColor: const Color(0xFFDCFCE7),
+                ),
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
         const Text(
           'Lịch sử giao hàng gần đây',
@@ -536,13 +585,86 @@ class _ShipperMainView extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        child: OrderTimelineWidget(
-          events: order.timeline,
-          title: 'Hành trình đơn ${order.orderId}',
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Hành trình đơn ${order.orderId}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Đóng',
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            OrderTimelineWidget(
+              events: order.timeline,
+              title: 'Chi tiết mốc thời gian',
+            ),
+          ],
         ),
       ),
     );
+  }
+
+  Future<void> _showSettleCodDialog(BuildContext context, double amount) async {
+    final noteController = TextEditingController(text: 'Đối soát cuối ca');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Xác nhận đối soát COD'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Số tiền đối soát: ${_currency(amount)}'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: noteController,
+              decoration: const InputDecoration(
+                labelText: 'Ghi chú đối soát',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _brandGreen,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Xác nhận'),
+          ),
+        ],
+      ),
+    );
+    final note = noteController.text.trim();
+    noteController.dispose();
+    if (confirmed == true && context.mounted) {
+      await context.read<ShipperCubit>().submitCodSettlement(
+            note: note.isNotEmpty ? note : 'Đối soát cuối ca',
+          );
+    }
   }
 
   Future<void> _openDirections(String address) async {
@@ -556,6 +678,28 @@ class _ShipperMainView extends StatelessWidget {
   }
 
   Future<void> _handleLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Đăng xuất'),
+        content: const Text('Bạn có chắc chắn muốn đăng xuất?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Đăng xuất'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     if (isDependencyRegistered<LogoutUseCase>()) {
       await getIt<LogoutUseCase>()(const NoParams());
     } else if (isDependencyRegistered<AuthService>()) {
@@ -591,14 +735,25 @@ class _AvailableOrderCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  order.orderId,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                Expanded(
+                  child: Text(
+                    order.orderId,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  ),
                 ),
-                Chip(
-                  label: Text(order.marketName),
-                  backgroundColor: const Color(0xFFDCFCE7),
-                  visualDensity: VisualDensity.compact,
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Chip(
+                    label: Text(
+                      _shortMarketName(order.marketName),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    backgroundColor: const Color(0xFFDCFCE7),
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ),
               ],
             ),
@@ -764,6 +919,12 @@ class _ActiveOrderCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _shortMarketName(String raw) {
+  final idx = raw.indexOf('—');
+  if (idx > 0) return raw.substring(0, idx).trim();
+  return raw;
 }
 
 String _currency(double value) {

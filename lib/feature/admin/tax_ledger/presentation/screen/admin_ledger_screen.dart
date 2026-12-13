@@ -50,9 +50,14 @@ class _AdminLedgerView extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: _brandGreen,
             foregroundColor: Colors.white,
+            iconTheme: const IconThemeData(color: Colors.white),
+            actionsIconTheme: const IconThemeData(color: Colors.white),
             title: const Text(
               'Sổ Chợ & Thu Chi',
-              style: TextStyle(fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
             ),
           ),
           floatingActionButton: FloatingActionButton.extended(

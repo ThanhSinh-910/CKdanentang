@@ -27,15 +27,21 @@ class SellerIngredient extends Equatable {
 
   /// Parse từ API response
   factory SellerIngredient.fromJson(Map<String, dynamic> json) {
+    final originalPrice = (json['gia_goc'] as num?)?.toDouble() ?? 0;
+    final parsedFinal = double.tryParse(json['gia_cuoi']?.toString() ?? '0') ?? 0;
+    var discount = (json['phan_tram_giam_gia'] as num?)?.toInt() ?? 0;
+    if (discount <= 0 && originalPrice > parsedFinal && parsedFinal > 0) {
+      discount = ((originalPrice - parsedFinal) / originalPrice * 100).round();
+    }
     return SellerIngredient(
       id: json['ma_nguyen_lieu'] ?? '',
       name: json['ten_nguyen_lieu'] ?? '',
-      price: (json['gia_goc'] ?? 0).toDouble(),
-      finalPrice: double.tryParse(json['gia_cuoi']?.toString() ?? '0') ?? 0,
+      price: originalPrice,
+      finalPrice: parsedFinal,
       unit: json['don_vi_ban'] ?? '',
-      availableQuantity: json['so_luong_ban'] ?? 0,
+      availableQuantity: (json['so_luong_ban'] as num?)?.toInt() ?? 0,
       imageUrl: _parseImageUrl(json['hinh_anh'] ?? json['image'] ?? json['img']),
-      discountPercent: json['phan_tram_giam_gia'] ?? 0,
+      discountPercent: discount,
       updatedAt: json['ngay_cap_nhat'] != null 
           ? DateTime.tryParse(json['ngay_cap_nhat']) 
           : null,

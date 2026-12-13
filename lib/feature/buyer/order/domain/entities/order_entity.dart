@@ -198,6 +198,8 @@ class OrderDetailEntity {
   final String? shipperId;
   final String? shipperName;
   final String? shipperPhone;
+  final String? recipientName;
+  final String? recipientPhone;
   final String? deliveryAddress;
   final String? paymentMethod;
   final String? paymentStatus;
@@ -223,6 +225,8 @@ class OrderDetailEntity {
     this.shipperId,
     this.shipperName,
     this.shipperPhone,
+    this.recipientName,
+    this.recipientPhone,
     this.deliveryAddress,
     this.paymentMethod,
     this.paymentStatus,

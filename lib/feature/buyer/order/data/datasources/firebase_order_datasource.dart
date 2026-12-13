@@ -20,7 +20,7 @@ class FirebaseOrderDataSource {
       query = query.where('buyerId', isEqualTo: uid);
     }
     final snapshot = await query.limit(limit).get();
-    return snapshot.docs.map((doc) {
+    final orders = snapshot.docs.map((doc) {
       final data = doc.data();
       final createdAt = data['createdAt'];
       final orderDate = createdAt is Timestamp
@@ -36,6 +36,8 @@ class FirebaseOrderDataSource {
         paymentMethod: data['paymentMethod']?.toString(),
       );
     }).toList();
+    orders.sort((a, b) => b.orderDate.compareTo(a.orderDate));
+    return orders;
   }
 
   Future<OrderDetailEntity> getOrderDetail(String orderId) async {
@@ -72,6 +74,10 @@ class FirebaseOrderDataSource {
     final shipperLoc = data['shipperLocation'] is Map
         ? Map<String, dynamic>.from(data['shipperLocation'] as Map)
         : null;
+    final recipient = data['recipient'] is Map
+        ? Map<String, dynamic>.from(data['recipient'] as Map)
+        : null;
+    final resolvedAddress = (data['deliveryAddress'] ?? recipient?['address'])?.toString();
 
     return OrderDetailEntity(
       orderId: doc.id,
@@ -86,7 +92,11 @@ class FirebaseOrderDataSource {
       shipperId: data['shipperId']?.toString(),
       shipperName: data['shipperName']?.toString(),
       shipperPhone: data['shipperPhone']?.toString(),
-      deliveryAddress: data['deliveryAddress']?.toString(),
+      recipientName:
+          (data['buyerName'] ?? recipient?['name'])?.toString(),
+      recipientPhone:
+          (data['buyerPhone'] ?? recipient?['phone'])?.toString(),
+      deliveryAddress: resolvedAddress,
       paymentMethod: data['paymentMethod']?.toString(),
       paymentStatus: data['paymentStatus']?.toString(),
       codAmount: (data['codAmount'] as num?)?.toDouble() ?? 0,

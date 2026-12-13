@@ -41,7 +41,7 @@ class ShipperRepositoryImpl implements ShipperRepository {
           marketId: marketId,
         );
         await _saveOrderList(_cacheAvailableKey, remote);
-        if (remote.isNotEmpty) return remote;
+        return remote;
       } catch (_) {}
     }
 
@@ -407,8 +407,13 @@ class ShipperRepositoryImpl implements ShipperRepository {
     List<ShipperOrderEntity> orders,
     String? marketId,
   ) {
-    if (marketId == null || marketId.isEmpty || marketId == 'ALL') return orders;
-    return orders.where((o) => o.marketId == marketId).toList();
+    final deliveryOrders = orders
+        .where((o) => !o.deliveryAddress.contains('[Ghé chợ lấy]'))
+        .toList();
+    if (marketId == null || marketId.isEmpty || marketId == 'ALL') {
+      return deliveryOrders;
+    }
+    return deliveryOrders.where((o) => o.marketId == marketId).toList();
   }
 
   Future<void> _saveOrderList(

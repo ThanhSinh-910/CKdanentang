@@ -69,11 +69,13 @@ class GeocodingService {
           'addressdetails': 1,
           'accept-language': 'vi',
         },
-        options: Options(
-          headers: {
-            'User-Agent': 'DNGO-Mobile-App/1.0',
-          },
-        ),
+        options: kIsWeb
+            ? null
+            : Options(
+                headers: {
+                  'User-Agent': 'DNGO-Mobile-App/1.0',
+                },
+              ),
       );
 
       final List<dynamic> data = response.data as List<dynamic>;
@@ -97,11 +99,13 @@ class GeocodingService {
           'format': 'json',
           'accept-language': 'vi',
         },
-        options: Options(
-          headers: {
-            'User-Agent': 'DNGO-Mobile-App/1.0',
-          },
-        ),
+        options: kIsWeb
+            ? null
+            : Options(
+                headers: {
+                  'User-Agent': 'DNGO-Mobile-App/1.0',
+                },
+              ),
       );
       if (response.data is Map && response.data['display_name'] != null) {
         return response.data['display_name'].toString();

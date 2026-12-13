@@ -41,8 +41,10 @@ class SellerOrderCubit extends Cubit<SellerOrderState> {
       : _orderService = orderService ?? getIt<SellerOrderService>(),
         super(SellerOrderState.initial());
 
-  Future<void> loadOrders() async {
-    emit(state.copyWith(isLoading: true, errorMessage: null));
+  Future<void> loadOrders({bool showLoading = true}) async {
+    if (showLoading) {
+      emit(state.copyWith(isLoading: true, errorMessage: null));
+    }
 
     try {
       final response = await _orderService.getOrders(limit: 50);
@@ -91,7 +93,25 @@ class SellerOrderCubit extends Cubit<SellerOrderState> {
     try {
       final ok = await _orderService.confirmVietQrPayment(orderId);
       if (ok) {
-        await loadOrders();
+        final updatedOrders = state.orders.map((o) {
+          if (o.id != orderId) return o;
+          return SellerOrder(
+            id: o.id,
+            orderId: o.orderId,
+            customerName: o.customerName,
+            customerPhone: o.customerPhone,
+            customerAddress: o.customerAddress,
+            orderTime: o.orderTime,
+            products: o.products,
+            amount: o.amount,
+            status: o.status,
+            paymentMethod: o.paymentMethod,
+            paymentStatus: 'da_thanh_toan',
+            isPaid: true,
+          );
+        }).toList();
+        emit(state.copyWith(orders: updatedOrders));
+        await loadOrders(showLoading: false);
       }
       return ok;
     } catch (_) {
@@ -105,7 +125,25 @@ class SellerOrderCubit extends Cubit<SellerOrderState> {
       final response = await _orderService.confirmOrder(orderId);
       
       if (response.success) {
-        await loadOrders();
+        final updatedOrders = state.orders.map((o) {
+          if (o.id != orderId) return o;
+          return SellerOrder(
+            id: o.id,
+            orderId: o.orderId,
+            customerName: o.customerName,
+            customerPhone: o.customerPhone,
+            customerAddress: o.customerAddress,
+            orderTime: o.orderTime,
+            products: o.products,
+            amount: o.amount,
+            status: OrderStatus.confirmed,
+            paymentMethod: o.paymentMethod,
+            paymentStatus: o.paymentStatus,
+            isPaid: o.isPaid,
+          );
+        }).toList();
+        emit(state.copyWith(orders: updatedOrders));
+        await loadOrders(showLoading: false);
         return ConfirmOrderResult(
           success: true,
           message: response.message,
@@ -140,7 +178,25 @@ class SellerOrderCubit extends Cubit<SellerOrderState> {
       final response = await _orderService.rejectOrder(orderId, reasonCode: reasonCode);
       
       if (response.success) {
-        await loadOrders();
+        final updatedOrders = state.orders.map((o) {
+          if (o.id != orderId) return o;
+          return SellerOrder(
+            id: o.id,
+            orderId: o.orderId,
+            customerName: o.customerName,
+            customerPhone: o.customerPhone,
+            customerAddress: o.customerAddress,
+            orderTime: o.orderTime,
+            products: o.products,
+            amount: o.amount,
+            status: OrderStatus.cancelled,
+            paymentMethod: o.paymentMethod,
+            paymentStatus: o.paymentStatus,
+            isPaid: o.isPaid,
+          );
+        }).toList();
+        emit(state.copyWith(orders: updatedOrders));
+        await loadOrders(showLoading: false);
         return RejectOrderResult(
           success: true,
           message: response.message,

@@ -182,12 +182,12 @@ class UserCubit extends Cubit<UserState> {
       AppLogger.info('🔄 [USER] HomeCubit reset on logout');
       
       // Reset state
-      emit(const UserState());
+      if (!isClosed) emit(const UserState());
     } catch (e) {
       AppLogger.error('💥 [USER] Logout error: ${e.toString()}');
       // Vẫn reset HomeCubit và state ngay cả khi có lỗi
       HomeStateService.reset();
-      emit(const UserState());
+      if (!isClosed) emit(const UserState());
     }
   }
 

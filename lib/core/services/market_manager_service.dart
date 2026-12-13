@@ -25,13 +25,24 @@ class MarketManagerService {
         final doc = await firestore.collection('markets').doc(marketId).get();
         if (doc.exists && doc.data() != null) {
           final d = doc.data()!;
+          final rawArea = (d['khu_vuc'] ?? d['ten_khu_vuc'] ?? '').toString().trim();
+          final fallbackArea = rawArea.isNotEmpty
+              ? rawArea
+              : ((d['dia_chi'] ?? '').toString().trim().isNotEmpty
+                  ? d['dia_chi'].toString()
+                  : (marketId == 'DN01'
+                      ? 'Hải Châu, Đà Nẵng'
+                      : (marketId == 'DN02'
+                          ? 'Ngũ Hành Sơn, Đà Nẵng'
+                          : 'Quận 1, TP.HCM')));
           return MarketInfoResponse(
             success: true,
             data: MarketInfoModel.fromJson({
               ...d,
               'ma_cho': (d['ma_cho'] ?? doc.id).toString(),
-              'grid_rows': d['grid_rows'] ?? 10,
-              'grid_columns': d['grid_columns'] ?? 10,
+              'khu_vuc': fallbackArea,
+              'grid_rows': d['grid_rows'] ?? 6,
+              'grid_columns': d['grid_columns'] ?? 6,
               'grid_cell_width': d['grid_cell_width'] ?? 100,
               'grid_cell_height': d['grid_cell_height'] ?? 100,
             }),
@@ -87,6 +98,7 @@ class MarketManagerService {
         final rows = (md['grid_rows'] as num?)?.toInt() ?? 6;
         final cols = (md['grid_columns'] as num?)?.toInt() ?? 6;
         final stores = <MapStoreInfo>[];
+        final occupiedCells = <String>{};
 
         for (int i = 0; i < stallsSnap.docs.length; i++) {
           final doc = stallsSnap.docs[i];
@@ -94,13 +106,29 @@ class MarketManagerService {
           final rawRow = (d['grid_row'] as num?)?.toInt();
           final rawCol = (d['grid_col'] as num?)?.toInt();
           // Firestore lưu 0-based trong seed_firestore hoặc 1-based khi Admin đặt;
-          // chuẩn hóa 1-based để MapStoreInfo hiển thị chính xác trong ô grid.
-          final gridRow = rawRow != null
+          // chuẩn hóa 1-based và tránh chồng đè nhiều gian hàng vào cùng một ô.
+          var gridRow = rawRow != null
               ? (rawRow <= 0 ? rawRow + 1 : rawRow)
               : ((i ~/ cols) + 1);
-          final gridCol = rawCol != null
+          var gridCol = rawCol != null
               ? (rawCol <= 0 ? rawCol + 1 : rawCol)
               : ((i % cols) + 1);
+
+          final outOfBounds =
+              gridRow < 1 || gridRow > rows || gridCol < 1 || gridCol > cols;
+          if (outOfBounds || occupiedCells.contains('${gridRow}_$gridCol')) {
+            var placed = false;
+            for (int r = 1; r <= rows && !placed; r++) {
+              for (int c = 1; c <= cols && !placed; c++) {
+                if (!occupiedCells.contains('${r}_$c')) {
+                  gridRow = r;
+                  gridCol = c;
+                  placed = true;
+                }
+              }
+            }
+          }
+          occupiedCells.add('${gridRow}_$gridCol');
 
           stores.add(MapStoreInfo(
             maGianHang: (d['ma_gian_hang'] ?? doc.id).toString(),

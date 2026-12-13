@@ -32,13 +32,6 @@ class AppTheme {
         elevation: 0,
         centerTitle: true,
         systemOverlayStyle: SystemUiOverlayStyle.dark,
-        iconTheme: IconThemeData(color: AppColors.textPrimaryLight),
-        titleTextStyle: TextStyle(
-          color: AppColors.textPrimaryLight,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          fontFamily: AppTextStyles.fontFamily,
-        ),
       ),
       cardTheme: const CardThemeData(
         color: AppColors.cardLight,
@@ -161,13 +154,6 @@ class AppTheme {
         elevation: 0,
         centerTitle: true,
         systemOverlayStyle: SystemUiOverlayStyle.light,
-        iconTheme: IconThemeData(color: AppColors.textPrimaryDark),
-        titleTextStyle: TextStyle(
-          color: AppColors.textPrimaryDark,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          fontFamily: AppTextStyles.fontFamily,
-        ),
       ),
       cardTheme: const CardThemeData(
         color: AppColors.cardDark,

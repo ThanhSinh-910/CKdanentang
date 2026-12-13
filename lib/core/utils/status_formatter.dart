@@ -108,6 +108,10 @@ class StatusFormatter {
         return 'Giao hàng gặp sự cố';
       case 'hoan_thanh':
         return 'Hoàn thành';
+      case 'da_doi_soat':
+        return 'Đã đối soát';
+      case 'cho_duyet':
+        return 'Chờ duyệt';
       case 'da_huy':
       case 'huy':
         return 'Đã hủy';

@@ -1,6 +1,7 @@
 import 'package:dngo/core/models/seller_order_model.dart';
 import 'package:dngo/core/services/revenue_service.dart';
 import 'package:dngo/core/services/seller_order_service.dart';
+import 'package:dngo/feature/seller/ingredient/presentation/cubit/ingredient_state.dart';
 import 'package:dngo/feature/seller/order/presentation/cubit/order_cubit.dart';
 import 'package:dngo/feature/seller/revenue/presentation/cubit/revenue_cubit.dart';
 import 'package:dngo/feature/seller/revenue/presentation/cubit/revenue_state.dart';
@@ -119,6 +120,23 @@ void main() {
       expect(cubit.state.orders, hasLength(1));
       expect(cubit.state.orders.first.orderId, 'DH200');
       await cubit.close();
+    });
+
+    test('SellerIngredient.fromJson computes discountPercent when missing/zero',
+        () {
+      final ingredient = SellerIngredient.fromJson({
+        'ma_nguyen_lieu': 'NL23',
+        'ten_nguyen_lieu': 'Nghêu lụa sống sạch cát',
+        'gia_goc': 65000,
+        'gia_cuoi': '59000',
+        'don_vi_ban': 'Kg',
+        'so_luong_ban': 45,
+        'phan_tram_giam_gia': 0,
+      });
+
+      expect(ingredient.price, 65000);
+      expect(ingredient.finalPrice, 59000);
+      expect(ingredient.discountPercent, 9);
     });
   });
 }

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/utils/app_logger.dart';
+import '../../../../../core/utils/price_formatter.dart';
 import '../../../../../core/config/app_config.dart';
 import '../../../../../core/config/firebase_bootstrap.dart';
 import '../../../../../core/dependency/injection.dart';
@@ -156,11 +157,9 @@ class PaymentCubit extends Cubit<PaymentState> {
     final shopId = data['maGianHang'] as String? ?? '';
     final shopName = data['tenGianHang'] as String? ?? '';
 
-    // Parse giá từ string (ví dụ: "89,000 đ" -> 89000)
-    final priceStr = data['gia'] as String? ?? '0';
-    final priceValue = double.tryParse(
-      priceStr.replaceAll(RegExp(r'[^\d]'), '')
-    ) ?? 0;
+    // Parse giá từ string (ví dụ: "89.000đ" hoặc "89000.0" -> 89000)
+    final priceStr = data['gia']?.toString() ?? '0';
+    final priceValue = PriceFormatter.parsePrice(priceStr) ?? 0;
     
     final soLuong = data['soLuong'] as int? ?? 1;
     final totalPrice = priceValue * soLuong;
@@ -203,13 +202,15 @@ class PaymentCubit extends Cubit<PaymentState> {
     // Convert selected items to OrderItem list
     final orderItems = selectedItems.map((item) {
       final itemMap = item as Map<String, dynamic>;
-      final priceStr = itemMap['gia'] as String? ?? '0';
-      final priceValue = double.tryParse(
-        priceStr.replaceAll(RegExp(r'[^\d.]'), '')
-      ) ?? 0;
+      final rawPrice = itemMap['gia'];
+      final priceValue = rawPrice is num
+          ? rawPrice.toDouble()
+          : (PriceFormatter.parsePrice(rawPrice?.toString()) ?? 0);
       
       // Lấy shopId - đảm bảo không empty
       final shopId = itemMap['maGianHang'] as String? ?? '';
+      final rawUnit = itemMap['donVi']?.toString().trim();
+      final unitLabel = (rawUnit != null && rawUnit.isNotEmpty) ? rawUnit : 'Phần';
       
       if (AppConfig.enableApiLogging) {
         AppLogger.info('💳 [PAYMENT] Item: maNguyenLieu=${itemMap['maNguyenLieu']}, maGianHang=$shopId');
@@ -223,7 +224,7 @@ class PaymentCubit extends Cubit<PaymentState> {
         productImage: itemMap['hinhAnh'] as String? ?? '',
         price: priceValue,
         weight: 1.0,
-        unit: 'Cái',
+        unit: unitLabel,
         quantity: itemMap['soLuong'] as int? ?? 1,
       );
     }).toList();

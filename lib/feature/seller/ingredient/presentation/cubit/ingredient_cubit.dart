@@ -13,7 +13,7 @@ class SellerIngredientCubit extends Cubit<SellerIngredientState> {
     try {
       final response = await NhomNguyenLieuService.getSellerProducts(
         page: page,
-        limit: 12,
+        limit: 100,
         sort: 'ngay_cap_nhat',
         order: 'desc',
       );

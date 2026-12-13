@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:dngo/core/offline/connectivity_service.dart';
 import 'package:dngo/core/offline/local_database_service.dart';
+import 'package:dngo/feature/shipper/data/models/shipper_models.dart';
 import 'package:dngo/feature/shipper/data/repositories/shipper_repository_impl.dart';
 import 'package:dngo/feature/shipper/domain/usecases/shipper_usecases.dart';
 import 'package:dngo/feature/shipper/presentation/cubit/shipper_cubit.dart';
@@ -112,5 +113,42 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('Shipper loại bỏ đơn Ghé chợ lấy khỏi danh sách đơn chờ nhận',
+      () async {
+    await localDb.putCache(
+      key: 'shipper_available_orders',
+      collection: 'shipper_orders',
+      payload: {
+        'items': [
+          ShipperOrderModel(
+            orderId: 'DH-PICKUP-01',
+            marketId: 'C01',
+            marketName: 'Chợ Bến Thành',
+            buyerName: 'Khách A',
+            buyerPhone: '0900000001',
+            deliveryAddress: '[Ghé chợ lấy] Chợ Bến Thành — Cổng chính',
+            status: 'da_xac_nhan',
+            totalAmount: 95000,
+            isCod: true,
+          ).toJson(),
+          ShipperOrderModel(
+            orderId: 'DH-DELIVER-01',
+            marketId: 'C01',
+            marketName: 'Chợ Bến Thành',
+            buyerName: 'Khách B',
+            buyerPhone: '0900000002',
+            deliveryAddress: '123 Hai Bà Trưng, Q.1',
+            status: 'da_xac_nhan',
+            totalAmount: 150000,
+            isCod: true,
+          ).toJson(),
+        ],
+      },
+    );
+
+    final available = await repository.getAvailableOrders();
+    expect(available.map((o) => o.orderId), ['DH-DELIVER-01']);
   });
 }

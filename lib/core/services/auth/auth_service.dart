@@ -10,6 +10,7 @@ import '../../models/user_model.dart';
 import '../../utils/app_logger.dart';
 import '../api_service.dart';
 import '../local_storage_service.dart';
+import '../realtime_notification_service.dart';
 import 'auth_response.dart';
 
 enum AuthStatus { authenticated, unauthenticated }
@@ -390,6 +391,9 @@ class AuthService {
     }
 
     try {
+      if (isDependencyRegistered<RealtimeNotificationService>()) {
+        getIt<RealtimeNotificationService>().stopListening();
+      }
       if (FirebaseBootstrap.isInitialized) {
         await FirebaseAuth.instance.signOut();
       } else {

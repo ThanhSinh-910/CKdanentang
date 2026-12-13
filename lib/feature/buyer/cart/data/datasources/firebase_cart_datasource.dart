@@ -34,9 +34,47 @@ class FirebaseCartDataSource {
   Future<List<CartItemModel>> getCartItems() async {
     final uid = _uid;
     final snapshot = await _itemsCollection(uid).get();
-    return snapshot.docs
-        .map((doc) => CartItemModel.fromJson({'id': doc.id, ...doc.data()}))
-        .toList();
+    final items = <CartItemModel>[];
+    for (final doc in snapshot.docs) {
+      var model = CartItemModel.fromJson({'id': doc.id, ...doc.data()});
+      // Tự đồng bộ lại đơn giá từ catalog nếu item từng lưu giá < 1000đ do lỗi parse trước đây
+      if (model.price > 0 && model.price < 1000 && model.ingredientId.isNotEmpty) {
+        try {
+          final ingDoc = await _firestore
+              .collection('ingredients')
+              .doc(model.ingredientId)
+              .get();
+          final data = ingDoc.data();
+          if (data != null) {
+            final sellers = data['sellers'] as List<dynamic>?;
+            final firstSeller =
+                (sellers != null && sellers.isNotEmpty && sellers.first is Map)
+                    ? Map<String, dynamic>.from(sellers.first as Map)
+                    : null;
+            final serverPrice =
+                (data['gia_cuoi'] ?? firstSeller?['gia_cuoi']) as num?;
+            if (serverPrice != null && serverPrice >= 1000) {
+              model = CartItemModel(
+                id: model.id,
+                ingredientId: model.ingredientId,
+                stallId: model.stallId,
+                stallName: model.stallName,
+                ingredientName: model.ingredientName,
+                imageUrl: model.imageUrl,
+                price: serverPrice.toDouble(),
+                quantity: model.quantity,
+                cartId: model.cartId,
+              );
+              await _itemsCollection(uid).doc(doc.id).set({
+                'price': serverPrice.toDouble(),
+              }, SetOptions(merge: true));
+            }
+          }
+        } catch (_) {}
+      }
+      items.add(model);
+    }
+    return items;
   }
 
   /// Lấy snapshot hiện tại của một item trên Firestore phục vụ ConflictResolver.

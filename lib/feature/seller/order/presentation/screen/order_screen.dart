@@ -176,12 +176,25 @@ class _SellerOrderViewState extends State<SellerOrderView> {
                 Flexible(
                   child: Text(label, style: TextStyle(fontFamily: 'Inter', fontWeight: isActive ? FontWeight.w700 : FontWeight.w500, fontSize: 14, color: isActive ? const Color(0xFF2F8000) : const Color(0xFF6B7280)), textAlign: TextAlign.center),
                 ),
-                if (isActive && count > 0) ...[
-                  const SizedBox(width: 8),
+                if (count > 0) ...[
+                  const SizedBox(width: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xFF2F8000), borderRadius: BorderRadius.circular(10)),
-                    child: Text('$count', style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 11, color: Colors.white)),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: isActive
+                          ? const Color(0xFF2F8000)
+                          : const Color(0xFFE5E7EB),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        color: isActive ? Colors.white : const Color(0xFF374151),
+                      ),
+                    ),
                   ),
                 ],
               ],
