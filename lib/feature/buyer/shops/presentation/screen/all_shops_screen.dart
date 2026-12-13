@@ -63,7 +63,10 @@ class _AllShopsViewState extends State<_AllShopsView> {
       body: BlocBuilder<AllShopsCubit, AllShopsState>(
         builder: (context, state) {
           if (state is AllShopsLoading) {
-            return const BuyerLoading(message: 'Đang tải gian hàng...');
+            return const BuyerLoading(
+              message: 'Đang tải gian hàng...',
+              useSkeleton: true,
+            );
           }
 
           if (state is AllShopsError) {

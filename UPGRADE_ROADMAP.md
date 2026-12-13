@@ -86,15 +86,17 @@ Mục tiêu: Trải nghiệm mượt như app top store, dễ dùng cho cả ng�
 
 - [ ] **4.1. Đăng nhập Google 1 chạm (Google Sign-In)**
   - Dùng Firebase Auth Google Provider (miễn phí 100%) để khách mua hàng và tiểu thương không phải nhớ mật khẩu khi đăng nhập trên điện thoại mới.
-- [ ] **4.2. Cải thiện trải nghiệm người dùng cao cấp (UX Polish)**
-  - **Chế độ "Chữ to dễ đọc":** Công tắc trong phần Cài đặt tăng `textScaler` toàn app cho người nội trợ lớn tuổi.
-  - **Skeleton / Shimmer Loading:** Thay vòng xoay loading đơn điệu bằng khung xương mượt mắt ở Home, Gian hàng, Chi tiết món ăn.
+- [x] **4.2. Cải thiện trải nghiệm người dùng cao cấp (UX Polish) + Bản đồ & GPS Thực Tế (0đ)**
+  - **Chế độ "Chữ to dễ đọc":** Công tắc trong phần Cài đặt tăng `textScaler` (+18%) toàn app cho người nội trợ lớn tuổi (`AccessibilityService`).
+  - **Skeleton / Shimmer Loading:** Khung xương mượt mắt (`ShimmerListSkeleton`, `ShimmerGridSkeleton`) cho danh sách đơn hàng, gian hàng.
   - **Offline Status Banner:** Hiển thị thanh trạng thái mềm khi mất mạng (kết hợp cache SQLite có sẵn) và báo *"Đã đồng bộ lại"* khi có mạng.
+  - **Bản đồ Grab-style + GPS thật + OSRM Routing (0đ):** Ghim tâm bản đồ CartoDB Voyager, tìm đường bộ thực tế OSRM, nút "Vị trí của tôi" tự nhận chợ gần nhất, Sổ địa chỉ đồng bộ Firestore, Shipper phát GPS trực tiếp & mở Google Maps bằng tọa độ `lat,lng`.
+  - **AI Đầu bếp Gemini Free Tier + Firestore RAG:** Hỗ trợ lọc theo ngân sách (`150k`, `200 nghìn`), số người ăn, mục tiêu ăn uống và gợi ý thẻ nguyên liệu thật thêm vào giỏ hàng 1 chạm.
 - [ ] **4.3. Push Notification thật khi tắt ứng dụng (FCM)**
   - Kết hợp `firebase_messaging` + `flutter_local_notifications` để rung/báo chuông ngay cả khi app đang đóng/ở nền (đặc biệt quan trọng giúp Tiểu thương không lỡ đơn mới và Người mua biết ngay khi Shipper tới cổng).
-- [ ] **4.4. Deploy bản Web công khai & Đóng gói APK Release**
-  - Build Flutter Web (`flutter build web --release`) và deploy miễn phí lên **Firebase Hosting** (`https://dngo-market-app.web.app`) để giảng viên/nhóm/người dùng truy cập trực tiếp không cần cài đặt.
-  - Cấu hình script build APK Android release ký số (`flutter build apk --release`) kèm hướng dẫn cài đặt nhanh.
+- [x] **4.4. Cấu hình Deploy Web công khai (Firebase Hosting) & Đóng gói APK Release**
+  - Đã cấu hình sẵn `hosting` (`build/web`, SPA rewrite) trong [firebase.json](file:///c:/Users/ACER/OneDrive/Desktop/LT_DaNenTang_CK/firebase.json) sẵn sàng chạy `flutter build web --release` + `firebase deploy --only hosting`.
+  - Đã cấu hình ProGuard + `AndroidManifest.xml` + `Info.plist` (Camera + GPS) và đóng gói thành công `build/app/outputs/flutter-apk/app-release.apk`, kèm [IOS_MAC_BUILD_GUIDE.md](file:///c:/Users/ACER/OneDrive/Desktop/LT_DaNenTang_CK/IOS_MAC_BUILD_GUIDE.md).
 
 ---
 

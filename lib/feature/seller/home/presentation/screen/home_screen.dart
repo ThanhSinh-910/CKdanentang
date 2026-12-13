@@ -102,12 +102,18 @@ class _SellerHomeView extends StatelessWidget {
                                       Container(
                                         padding: const EdgeInsets.all(8),
                                         decoration: BoxDecoration(
-                                          color: state.isStoreOpen ? const Color(0xFFE8F5E9) : Colors.red[50],
+                                          color: state.isStoreOpen
+                                              ? const Color(0xFFECFDF5)
+                                              : Colors.red[50],
                                           shape: BoxShape.circle,
                                         ),
                                         child: Icon(
-                                          state.isStoreOpen ? Icons.store : Icons.store_outlined,
-                                          color: state.isStoreOpen ? const Color(0xFF26CD3A) : Colors.red,
+                                          state.isStoreOpen
+                                              ? Icons.store_rounded
+                                              : Icons.store_outlined,
+                                          color: state.isStoreOpen
+                                              ? const Color(0xFF059669)
+                                              : Colors.red,
                                           size: 20,
                                         ),
                                       ),
@@ -124,11 +130,15 @@ class _SellerHomeView extends StatelessWidget {
                                             ),
                                           ),
                                           Text(
-                                            state.isStoreOpen ? 'ĐANG HOẠT ĐỘNG' : 'TẠM NGƯNG',
+                                            state.isStoreOpen
+                                                ? 'ĐANG HOẠT ĐỘNG'
+                                                : 'TẠM NGƯNG',
                                             style: TextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.bold,
-                                              color: state.isStoreOpen ? const Color(0xFF2E7D32) : Colors.red[700],
+                                              color: state.isStoreOpen
+                                                  ? const Color(0xFF064E3B)
+                                                  : Colors.red[700],
                                             ),
                                           ),
                                         ],
@@ -137,9 +147,11 @@ class _SellerHomeView extends StatelessWidget {
                                   ),
                                   Switch(
                                     value: state.isStoreOpen,
-                                    onChanged: (value) => context.read<SellerHomeCubit>().toggleStoreStatus(),
-                                    activeThumbColor: const Color(0xFF26CD3A),
-                                    activeTrackColor: const Color(0xFFE8F5E9),
+                                    onChanged: (value) => context
+                                        .read<SellerHomeCubit>()
+                                        .toggleStoreStatus(),
+                                    activeThumbColor: const Color(0xFF059669),
+                                    activeTrackColor: const Color(0xFFD1FAE5),
                                     inactiveThumbColor: Colors.red,
                                     inactiveTrackColor: Colors.red[100],
                                   ),

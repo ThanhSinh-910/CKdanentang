@@ -3,11 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubit/user_cubit.dart';
 import '../cubit/user_state.dart';
 import '../../../../core/dependency/injection.dart';
+import '../../../../core/services/accessibility_service.dart';
 import '../../../../core/services/auth/auth_service.dart';
+import '../../../../core/services/local_storage_service.dart';
 import '../../../../core/services/voucher_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/config/route_name.dart';
 import '../../../../core/widgets/buyer_loading.dart';
+import '../../../buyer/payment/presentation/widgets/address_book_sheet.dart';
 
 class UserScreen extends StatelessWidget {
   const UserScreen({super.key});
@@ -195,9 +198,164 @@ class _UserView extends StatelessWidget {
               Navigator.pushNamed(context, RouteName.chat);
             },
           ),
+          const SizedBox(height: 12),
+          _buildMenuItem(
+            context,
+            icon: Icons.location_on_outlined,
+            iconColor: AppColors.primaryLight,
+            label: 'Sổ địa chỉ giao hàng',
+            onTap: () => showAddressBookSheet(context),
+          ),
+          if (isDependencyRegistered<AccessibilityService>()) ...[
+            const SizedBox(height: 12),
+            ValueListenableBuilder<bool>(
+              valueListenable: getIt<AccessibilityService>().largeTextNotifier,
+              builder: (ctx, isLargeText, _) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0EA5E9).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.format_size_rounded,
+                        color: Color(0xFF0EA5E9),
+                      ),
+                    ),
+                    title: const Text(
+                      'Chế độ chữ to dễ đọc',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15.5,
+                        color: Color(0xFF202020),
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'Phóng to chữ toàn ứng dụng (+18%)',
+                      style: TextStyle(fontSize: 12, color: Colors.black54),
+                    ),
+                    activeThumbColor: AppColors.primaryLight,
+                    value: isLargeText,
+                    onChanged: (val) => getIt<AccessibilityService>()
+                        .setLargeTextEnabled(val),
+                  ),
+                );
+              },
+            ),
+          ],
+          if (isDependencyRegistered<LocalStorageService>()) ...[
+            const SizedBox(height: 12),
+            _buildMenuItem(
+              context,
+              icon: Icons.auto_awesome_outlined,
+              iconColor: const Color(0xFF7C3AED),
+              label: 'Trợ lý AI (Firebase AI Logic)',
+              onTap: () => _showGeminiKeyDialog(context),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  Future<void> _showGeminiKeyDialog(BuildContext context) async {
+    final storage = getIt<LocalStorageService>();
+    final existing = await storage.getGeminiApiKey() ?? '';
+    if (!context.mounted) return;
+    final controller = TextEditingController(text: existing);
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text(
+          'Trợ lý AI (Firebase AI Logic)',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'DNGO đã tích hợp sẵn Firebase AI Logic (tự gọi Gemini qua dự án Firebase của bạn — không cần dán khóa thủ công).\n\nChỉ cần bật mục Services d\'IA → Firebase AI Logic trong Firebase Console, hoặc nhập thêm khóa dự phòng bên dưới nếu muốn:',
+              style: TextStyle(fontSize: 12.5, color: Colors.black54),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'GEMINI_API_KEY (AIza...)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await storage.removeGeminiApiKey();
+              if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Đã chuyển về AI Firestore miễn phí.'),
+                  ),
+                );
+              }
+            },
+            child: const Text('Dùng mặc định', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final val = controller.text.trim();
+              if (val.isEmpty) {
+                await storage.removeGeminiApiKey();
+              } else {
+                await storage.saveGeminiApiKey(val);
+              }
+              if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: AppColors.primaryLight,
+                    content: Text(
+                      val.isEmpty
+                          ? 'Đã xóa khóa Gemini.'
+                          : 'Đã lưu khóa Gemini AI thành công!',
+                    ),
+                  ),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryLight,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
   }
 
   Widget _buildMenuItem(

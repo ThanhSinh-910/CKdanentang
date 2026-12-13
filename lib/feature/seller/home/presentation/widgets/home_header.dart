@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/config/route_name.dart';
+import '../../../../../core/router/app_router.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/notification_bell_button.dart';
 import '../cubit/home_state.dart';
@@ -10,78 +12,173 @@ class HomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final newOrdersCount = state.dailyOverview.pendingOrderCount;
+    final headerGradient = state.isStoreOpen
+        ? const [
+            AppColors.primaryVariantLight,
+            AppColors.primaryLight,
+            AppColors.secondaryLight,
+          ]
+        : const [
+            Color(0xFFB91C1C),
+            Color(0xFFDC2626),
+          ];
+
     return SliverToBoxAdapter(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 48, 20, 20),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: state.isStoreOpen 
-              ? [const Color(0xFFE8F5E9), const Color(0xFFF5F9F6)]
-              : [const Color(0xFFFFEBEE), const Color(0xFFFFEBEE)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: headerGradient,
+          ),
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(24),
           ),
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!state.isStoreOpen)
-              Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.red,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.warning_amber_rounded, color: Colors.white, size: 20),
-                    SizedBox(width: 8),
-                    Text(
-                      'GIAN HÀNG ĐANG TẠM NGƯNG HOẠT ĐỘNG',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Xin chào, ${state.shopName.split(' ').last}!',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: state.isStoreOpen ? const Color(0xFF1B5E20) : Colors.red[900],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: state.isStoreOpen
+                                    ? const Color(0xFF86EFAC)
+                                    : Colors.amberAccent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              state.isStoreOpen
+                                  ? 'GrabMerchant • Đang mở bán'
+                                  : 'Tạm ngưng nhận đơn',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      state.isStoreOpen 
-                        ? 'Chúc bạn một ngày bán hàng hiệu quả.'
-                        : 'Gian hàng của bạn đang ở trạng thái tạm ngưng.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: state.isStoreOpen ? Colors.grey[600] : Colors.red[700],
+                      const SizedBox(height: 8),
+                      Text(
+                        'Xin chào, ${state.shopName.split(' ').last}!',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        state.isStoreOpen
+                            ? 'Gian hàng sẵn sàng đón đơn mới hôm nay'
+                            : 'Bật công tắc bên dưới để mở lại gian hàng',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 12),
                 NotificationBellButton(
-                  iconColor: state.isStoreOpen
-                      ? AppColors.primaryLight
-                      : Colors.red,
+                  iconColor:
+                      state.isStoreOpen ? AppColors.primaryLight : Colors.red,
                   backgroundColor: Colors.white,
                 ),
               ],
             ),
+            if (newOrdersCount > 0) ...[
+              const SizedBox(height: 14),
+              InkWell(
+                onTap: () => AppRouter.navigateTo(
+                  context,
+                  RouteName.sellerMain,
+                  arguments: 2,
+                ),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: AppColors.accentOrangeSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.notifications_active_rounded,
+                          color: AppColors.accentOrange,
+                          size: 19,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Có $newOrdersCount đơn hàng mới chờ xác nhận',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.forestInk,
+                          ),
+                        ),
+                      ),
+                      const Text(
+                        'Xử lý ngay →',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.accentOrange,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

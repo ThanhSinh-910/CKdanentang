@@ -11,3 +11,6 @@
     @com.google.gson.annotations.SerializedName <fields>;
 }
 -dontwarn com.google.crypto.tink.**
+-dontwarn com.google.mlkit.**
+-dontwarn com.google.android.gms.**
+-dontwarn com.google.android.play.core.**

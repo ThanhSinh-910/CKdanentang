@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../../../../../core/dependency/injection.dart';
+import '../../../../../core/services/address_book_service.dart';
 import '../../../../../core/services/voucher_service.dart';
 import '../../../../../core/widgets/buyer_loading.dart';
 import '../cubit/payment_cubit.dart';
@@ -489,6 +491,57 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                       ),
                     ),
                   ],
+                  if (isDependencyRegistered<AddressBookService>())
+                    ValueListenableBuilder<List<SavedAddress>>(
+                      valueListenable:
+                          getIt<AddressBookService>().addressesNotifier,
+                      builder: (context, addresses, _) {
+                        if (addresses.isEmpty) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: addresses.take(4).map((addr) {
+                              final isSelected =
+                                  addr.address == orderSummary.deliveryAddress;
+                              return ActionChip(
+                                avatar: Icon(
+                                  isSelected
+                                      ? Icons.check_circle
+                                      : Icons.bookmark_outline,
+                                  size: 15,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : AppColors.primaryLight,
+                                ),
+                                label: Text(
+                                  addr.label,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : AppColors.forestInk,
+                                  ),
+                                ),
+                                backgroundColor: isSelected
+                                    ? AppColors.primaryLight
+                                    : AppColors.mintSurface,
+                                side: BorderSide(
+                                  color: isSelected
+                                      ? AppColors.primaryLight
+                                      : AppColors.mintBorder,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () =>
+                                    cubit.applySavedAddress(addr),
+                              );
+                            }).toList(),
+                          ),
+                        );
+                      },
+                    ),
                 ],
               ),
             ),

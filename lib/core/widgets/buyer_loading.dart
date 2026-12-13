@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'shimmer_skeleton.dart';
 
 /// Widget loading chung cho buyer
 /// Có thể sử dụng ở bất kỳ màn hình nào khi load dữ liệu
@@ -7,6 +8,7 @@ class BuyerLoading extends StatefulWidget {
   final Color? color;
   final double size;
   final bool showMessage;
+  final bool useSkeleton;
 
   const BuyerLoading({
     super.key,
@@ -14,6 +16,7 @@ class BuyerLoading extends StatefulWidget {
     this.color,
     this.size = 48,
     this.showMessage = true,
+    this.useSkeleton = false,
   });
 
   @override
@@ -52,6 +55,29 @@ class _BuyerLoadingState extends State<BuyerLoading>
   @override
   Widget build(BuildContext context) {
     final primaryColor = widget.color ?? const Color(0xFF00B40F);
+
+    if (widget.useSkeleton) {
+      return SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        child: Column(
+          children: [
+            const ShimmerListSkeleton(itemCount: 4),
+            if (widget.showMessage) ...[
+              const SizedBox(height: 8),
+              Text(
+                widget.message ?? 'Đang tải...',
+                style: TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: 13.5,
+                  color: Colors.grey[600],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ],
+        ),
+      );
+    }
 
     return Center(
       child: Column(

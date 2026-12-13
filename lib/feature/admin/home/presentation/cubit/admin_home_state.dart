@@ -10,6 +10,8 @@ class AdminHomeState extends Equatable {
   final String lastMapUpdate;
   final bool isMapUpdated;
   final int lockedSellers;
+  final int pendingApprovals;
+  final int openDisputes;
 
   const AdminHomeState({
     this.isLoading = false,
@@ -21,6 +23,8 @@ class AdminHomeState extends Equatable {
     this.lastMapUpdate = '15/01/2025 - 14:30',
     this.isMapUpdated = true,
     this.lockedSellers = 3,
+    this.pendingApprovals = 0,
+    this.openDisputes = 0,
   });
 
   AdminHomeState copyWith({
@@ -33,6 +37,8 @@ class AdminHomeState extends Equatable {
     String? lastMapUpdate,
     bool? isMapUpdated,
     int? lockedSellers,
+    int? pendingApprovals,
+    int? openDisputes,
   }) {
     return AdminHomeState(
       isLoading: isLoading ?? this.isLoading,
@@ -44,6 +50,8 @@ class AdminHomeState extends Equatable {
       lastMapUpdate: lastMapUpdate ?? this.lastMapUpdate,
       isMapUpdated: isMapUpdated ?? this.isMapUpdated,
       lockedSellers: lockedSellers ?? this.lockedSellers,
+      pendingApprovals: pendingApprovals ?? this.pendingApprovals,
+      openDisputes: openDisputes ?? this.openDisputes,
     );
   }
 
@@ -58,6 +66,8 @@ class AdminHomeState extends Equatable {
         lastMapUpdate,
         isMapUpdated,
         lockedSellers,
+        pendingApprovals,
+        openDisputes,
       ];
 }
 

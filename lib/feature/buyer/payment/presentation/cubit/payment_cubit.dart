@@ -13,6 +13,7 @@ import '../../../../../core/dependency/injection.dart';
 import '../../../../../core/services/vnpay_service.dart';
 import '../../../../../core/services/cart_api_service.dart';
 import '../../../../../core/services/user_profile_service.dart';
+import '../../../../../core/services/address_book_service.dart';
 import '../../../../../core/services/geocoding_service.dart';
 import '../../../../../core/services/realtime_notification_service.dart';
 import '../../../../../core/services/voucher_service.dart';
@@ -110,8 +111,9 @@ class PaymentCubit extends Cubit<PaymentState> {
       _orderSummary = await _attachUserInfo(_orderSummary!);
       if (isClosed) return;
 
-      // Phí ship mặc định nội vùng 12.000đ cho giao tận nơi
-      final initialShipping = 12000.0;
+      // Phí ship mặc định nội vùng 12.000đ nếu chưa có khoảng cách từ sổ địa chỉ
+      final initialShipping =
+          _orderSummary!.distanceKm != null ? _orderSummary!.deliveryFee : 12000.0;
       _orderSummary = _orderSummary!.copyWith(
         deliveryFee: initialShipping,
         total: _orderSummary!.subtotal + initialShipping,
@@ -372,6 +374,39 @@ class PaymentCubit extends Cubit<PaymentState> {
       distanceKm: distanceKm,
       deliveryLat: lat,
       deliveryLng: lng,
+      clearSuggestions: true,
+    );
+  }
+
+  /// Áp dụng địa chỉ đã lưu từ Sổ địa chỉ và tự tính đường đi OSRM / phí ship
+  Future<void> applySavedAddress(SavedAddress saved) async {
+    if (_orderSummary == null) return;
+    if (isDependencyRegistered<AddressBookService>()) {
+      await getIt<AddressBookService>().setActiveAddress(saved);
+    }
+    final market =
+        kMarketCoordinates[saved.marketId] ?? kMarketCoordinates['C01']!;
+    final route = await _geocodingService.fetchRoute(
+      startLat: market.lat,
+      startLng: market.lng,
+      endLat: saved.lat,
+      endLng: saved.lng,
+    );
+    if (isClosed) return;
+    final currentState = state;
+    final loaded = currentState is PaymentLoaded ? currentState : null;
+    final isPickup = loaded?.deliveryMode == DeliveryMode.marketPickup;
+    final fee = GeocodingService.calculateShippingFee(
+      distanceKm: route.distanceKm,
+      isMarketPickup: isPickup,
+    );
+    _recalculateSummary(
+      loaded,
+      deliveryAddress: saved.address,
+      deliveryFee: fee,
+      distanceKm: route.distanceKm,
+      deliveryLat: saved.lat,
+      deliveryLng: saved.lng,
       clearSuggestions: true,
     );
   }
@@ -1214,18 +1249,45 @@ class PaymentCubit extends Cubit<PaymentState> {
       final phoneNormalized =
           _normalizePhoneNumber(phoneRaw).isNotEmpty ? _normalizePhoneNumber(phoneRaw) : order.phoneNumber;
 
-      final address = profile.diaChi?.isNotEmpty == true
-          ? profile.diaChi!
-          : order.deliveryAddress;
+      final savedActive = isDependencyRegistered<AddressBookService>()
+          ? getIt<AddressBookService>().getActiveAddress()
+          : null;
+
+      final address = (savedActive != null && savedActive.address.isNotEmpty)
+          ? savedActive.address
+          : (profile.diaChi?.isNotEmpty == true
+              ? profile.diaChi!
+              : order.deliveryAddress);
+
+      double? distanceKm = order.distanceKm;
+      double deliveryFee = order.deliveryFee;
+      if (savedActive != null) {
+        final market = kMarketCoordinates[savedActive.marketId] ??
+            kMarketCoordinates['C01']!;
+        distanceKm = GeocodingService.calculateDistanceKm(
+          market.lat,
+          market.lng,
+          savedActive.lat,
+          savedActive.lng,
+        );
+        deliveryFee = GeocodingService.calculateShippingFee(
+          distanceKm: distanceKm,
+          isMarketPickup: false,
+        );
+      }
 
       return OrderSummary(
         customerName: name,
         phoneNumber: phoneNormalized,
         deliveryAddress: address,
+        deliveryLat: savedActive?.lat ?? order.deliveryLat,
+        deliveryLng: savedActive?.lng ?? order.deliveryLng,
+        distanceKm: distanceKm,
+        deliveryFee: deliveryFee,
         estimatedDelivery: order.estimatedDelivery,
         items: order.items,
         subtotal: order.subtotal,
-        total: order.total,
+        total: order.subtotal + deliveryFee - order.discountAmount,
       );
     } catch (e) {
       if (AppConfig.enableApiLogging) {

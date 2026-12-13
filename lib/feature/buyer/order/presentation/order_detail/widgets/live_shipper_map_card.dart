@@ -1,15 +1,17 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../../../core/config/firebase_bootstrap.dart';
+import '../../../../../../core/dependency/injection.dart';
 import '../../../../../../core/services/geocoding_service.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../core/widgets/smart_image.dart';
 
-/// Card bản đồ OpenStreetMap theo dõi lộ trình Shipper realtime (Chợ -> Shipper -> Điểm giao)
+/// Card bản đồ theo dõi lộ trình Shipper realtime (CartoDB Voyager + OSRM đường đi thực tế)
 /// và hiển thị ảnh bằng chứng giao hàng (Proof of Delivery).
-class LiveShipperMapCard extends StatelessWidget {
+class LiveShipperMapCard extends StatefulWidget {
   final String orderId;
   final String marketId;
   final String? shipperName;
@@ -34,38 +36,72 @@ class LiveShipperMapCard extends StatelessWidget {
   });
 
   @override
+  State<LiveShipperMapCard> createState() => _LiveShipperMapCardState();
+}
+
+class _LiveShipperMapCardState extends State<LiveShipperMapCard> {
+  String _lastRouteKey = '';
+  RouteResult? _roadRoute;
+
+  GeocodingService get _geocoding =>
+      isDependencyRegistered<GeocodingService>()
+          ? getIt<GeocodingService>()
+          : GeocodingService();
+
+  void _ensureRouteFetched(LatLng shipperPoint, LatLng destPoint) {
+    final key =
+        '${shipperPoint.latitude.toStringAsFixed(4)},${shipperPoint.longitude.toStringAsFixed(4)}->${destPoint.latitude.toStringAsFixed(4)},${destPoint.longitude.toStringAsFixed(4)}';
+    if (key == _lastRouteKey) return;
+    _lastRouteKey = key;
+
+    unawaited(
+      _geocoding
+          .fetchRoute(
+            startLat: shipperPoint.latitude,
+            startLng: shipperPoint.longitude,
+            endLat: destPoint.latitude,
+            endLng: destPoint.longitude,
+          )
+          .then((result) {
+        if (!mounted) return;
+        setState(() => _roadRoute = result);
+      }),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (!FirebaseBootstrap.isInitialized) {
       return _buildCard(
         context,
-        shipperLat: initialShipperLat,
-        shipperLng: initialShipperLng,
-        destLat: deliveryLat,
-        destLng: deliveryLng,
-        proofUrl: proofImageUrl,
-        liveStatus: status,
+        shipperLat: widget.initialShipperLat,
+        shipperLng: widget.initialShipperLng,
+        destLat: widget.deliveryLat,
+        destLng: widget.deliveryLng,
+        proofUrl: widget.proofImageUrl,
+        liveStatus: widget.status,
       );
     }
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
           .collection('orders')
-          .doc(orderId)
+          .doc(widget.orderId)
           .snapshots(),
       builder: (context, snapshot) {
         final data = snapshot.data?.data();
         final loc = data?['shipperLocation'] as Map<String, dynamic>?;
         final liveShipLat =
-            (loc?['lat'] as num?)?.toDouble() ?? initialShipperLat;
+            (loc?['lat'] as num?)?.toDouble() ?? widget.initialShipperLat;
         final liveShipLng =
-            (loc?['lng'] as num?)?.toDouble() ?? initialShipperLng;
+            (loc?['lng'] as num?)?.toDouble() ?? widget.initialShipperLng;
         final liveDestLat =
-            (data?['deliveryLat'] as num?)?.toDouble() ?? deliveryLat;
+            (data?['deliveryLat'] as num?)?.toDouble() ?? widget.deliveryLat;
         final liveDestLng =
-            (data?['deliveryLng'] as num?)?.toDouble() ?? deliveryLng;
+            (data?['deliveryLng'] as num?)?.toDouble() ?? widget.deliveryLng;
         final liveProof =
-            data?['proofImageUrl']?.toString() ?? proofImageUrl;
-        final liveStatus = (data?['status'] ?? status).toString();
+            data?['proofImageUrl']?.toString() ?? widget.proofImageUrl;
+        final liveStatus = (data?['status'] ?? widget.status).toString();
 
         return _buildCard(
           context,
@@ -89,7 +125,8 @@ class LiveShipperMapCard extends StatelessWidget {
     String? proofUrl,
     required String liveStatus,
   }) {
-    final market = kMarketCoordinates[marketId] ?? kMarketCoordinates['C01']!;
+    final market =
+        kMarketCoordinates[widget.marketId] ?? kMarketCoordinates['C01']!;
     final marketPoint = LatLng(market.lat, market.lng);
     final destPoint = LatLng(
       destLat ?? (market.lat + 0.012),
@@ -100,13 +137,19 @@ class LiveShipperMapCard extends StatelessWidget {
       shipperLng ?? ((marketPoint.longitude + destPoint.longitude) / 2),
     );
 
-    final remainingKm = GeocodingService.calculateDistanceKm(
+    _ensureRouteFetched(shipperPoint, destPoint);
+
+    final fallbackKm = GeocodingService.calculateDistanceKm(
       shipperPoint.latitude,
       shipperPoint.longitude,
       destPoint.latitude,
       destPoint.longitude,
     );
-    final etaMinutes = (remainingKm * 4 + 3).round().clamp(3, 45);
+    final remainingKm = _roadRoute?.distanceKm ?? fallbackKm;
+    final etaMinutes = _roadRoute?.durationMinutes ??
+        (fallbackKm * 4 + 3).round().clamp(3, 45);
+    final shipToDestPoints =
+        _roadRoute?.points ?? [shipperPoint, destPoint];
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -162,16 +205,16 @@ class LiveShipperMapCard extends StatelessWidget {
                 ),
             ],
           ),
-          if (shipperName != null && shipperName!.isNotEmpty) ...[
+          if (widget.shipperName != null && widget.shipperName!.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
-              'Shipper phụ trách: $shipperName',
+              'Shipper phụ trách: ${widget.shipperName}',
               style: const TextStyle(fontSize: 12.5, color: Colors.black54),
             ),
           ],
           const SizedBox(height: 10),
           SizedBox(
-            height: 190,
+            height: 200,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: FlutterMap(
@@ -181,16 +224,23 @@ class LiveShipperMapCard extends StatelessWidget {
                 ),
                 children: [
                   TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.dngo.app',
+                    urlTemplate: kCartoVoyagerTileUrl,
+                    subdomains: kCartoTileSubdomains,
+                    userAgentPackageName: kMapUserAgentPackage,
                   ),
                   PolylineLayer(
                     polylines: [
+                      // Đoạn Chợ -> Shipper (đã đi qua)
                       Polyline(
-                        points: [marketPoint, shipperPoint, destPoint],
-                        color: AppColors.primaryLight,
-                        strokeWidth: 4,
+                        points: [marketPoint, shipperPoint],
+                        color: AppColors.primaryLight.withValues(alpha: 0.38),
+                        strokeWidth: 3.5,
+                      ),
+                      // Đoạn Shipper -> Điểm giao (OSRM đường bộ thực tế)
+                      Polyline(
+                        points: shipToDestPoints,
+                        color: const Color(0xFF059669),
+                        strokeWidth: 4.5,
                       ),
                     ],
                   ),
@@ -201,9 +251,10 @@ class LiveShipperMapCard extends StatelessWidget {
                         width: 36,
                         height: 36,
                         child: Container(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColors.accentOrange,
                             shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
                           ),
                           child: const Icon(Icons.storefront,
                               color: Colors.white, size: 18),
@@ -214,9 +265,10 @@ class LiveShipperMapCard extends StatelessWidget {
                         width: 40,
                         height: 40,
                         child: Container(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColors.primaryLight,
                             shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2.5),
                           ),
                           child: const Icon(Icons.two_wheeler,
                               color: Colors.white, size: 22),

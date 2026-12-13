@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/buyer_loading.dart';
 import '../../../../../core/config/route_name.dart';
 import '../../../../../core/dependency/injection.dart';
@@ -79,84 +80,161 @@ class AdminHomeView extends StatelessWidget {
     );
   }
 
-  /// Header Section với profile card
+  /// Header Section kiểu GrabOps Executive Control Center
   Widget _buildHeaderSection(BuildContext context, AdminHomeState state) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2F8000), Color(0xFF2F8000)],
+          colors: [
+            AppColors.primaryVariantLight,
+            AppColors.primaryLight,
+            AppColors.secondaryLight,
+          ],
         ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
+            color: AppColors.primaryLight.withValues(alpha: 0.22),
             blurRadius: 16,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Text(
-                state.managerName,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 17,
-                  height: 1.21,
-                  color: Color(0xFF1A1A1A),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                textAlign: TextAlign.center,
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.shield_outlined, color: Colors.white, size: 13),
+                    SizedBox(width: 5),
+                    Text(
+                      'Trung tâm Điều hành Chợ',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                state.marketLocation,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                  height: 1.21,
-                  color: Color(0xFF5A5A5A),
-                ),
-                textAlign: TextAlign.center,
+              const Spacer(),
+              IconButton(
+                onPressed: () => context.read<AdminHomeCubit>().loadData(),
+                icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                tooltip: 'Làm mới',
+                visualDensity: VisualDensity.compact,
+              ),
+              IconButton(
+                onPressed: () =>
+                    AppRouter.navigateTo(context, RouteName.adminUser),
+                icon: const Icon(Icons.account_circle_outlined,
+                    color: Colors.white),
+                tooltip: 'Tài khoản BQL',
+                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.mintSurface,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.admin_panel_settings_rounded,
+                    color: AppColors.primaryLight,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        state.managerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16.5,
+                          color: AppColors.forestInk,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        state.marketLocation,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: AppColors.primaryLight,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  /// KPI Section
+  /// KPI Section (2x2 Grid tương tác trực tiếp)
   Widget _buildKPISection(BuildContext context, AdminHomeState state) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         children: [
-          // KPI Row 1
           Row(
             children: [
               Expanded(
                 child: _buildKPICard(
                   value: '${state.activeSellers}',
                   label: 'Tiểu thương hoạt động',
+                  icon: Icons.storefront_rounded,
+                  accent: AppColors.primaryLight,
+                  onTap: () => AppRouter.navigateTo(
+                    context,
+                    RouteName.adminSellerManagement,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -164,61 +242,224 @@ class AdminHomeView extends StatelessWidget {
                 child: _buildKPICard(
                   value: '${state.ordersToday}',
                   label: 'Đơn hàng hôm nay',
+                  icon: Icons.shopping_bag_rounded,
+                  accent: const Color(0xFF0284C7),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildKPICard(
+                  value: '${state.pendingApprovals}',
+                  label: 'Chờ duyệt đối tác',
+                  icon: Icons.verified_user_rounded,
+                  accent: state.pendingApprovals > 0
+                      ? AppColors.accentOrange
+                      : AppColors.primaryLight,
+                  highlightUrgent: state.pendingApprovals > 0,
+                  onTap: () =>
+                      AppRouter.navigateTo(context, RouteName.adminApprovals),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildKPICard(
+                  value: '${state.openDisputes}',
+                  label: 'Khiếu nại đang mở',
+                  icon: Icons.report_problem_rounded,
+                  accent: state.openDisputes > 0
+                      ? const Color(0xFFDC2626)
+                      : AppColors.primaryLight,
+                  highlightUrgent: state.openDisputes > 0,
+                  onTap: () =>
+                      AppRouter.navigateTo(context, RouteName.adminDisputes),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          // Map Update Card
+          _buildQuickOpsModules(context),
+          const SizedBox(height: 14),
           _buildMapUpdateCard(context, state),
         ],
       ),
     );
   }
 
+  Widget _buildQuickOpsModules(BuildContext context) {
+    final ops = <({
+      String title,
+      IconData icon,
+      Color bg,
+      Color fg,
+      String route,
+    })>[
+      (
+        title: 'Sơ đồ chợ',
+        icon: Icons.map_rounded,
+        bg: AppColors.mintSurface,
+        fg: AppColors.primaryLight,
+        route: RouteName.adminMap,
+      ),
+      (
+        title: 'Thu thuế & CSV',
+        icon: Icons.receipt_long_rounded,
+        bg: const Color(0xFFE0F2FE),
+        fg: const Color(0xFF0284C7),
+        route: RouteName.adminTaxes,
+      ),
+      (
+        title: 'Sổ thu chi',
+        icon: Icons.menu_book_rounded,
+        bg: const Color(0xFFFEF3C7),
+        fg: const Color(0xFFD97706),
+        route: RouteName.adminLedger,
+      ),
+      (
+        title: 'Duyệt đối tác',
+        icon: Icons.how_to_reg_rounded,
+        bg: const Color(0xFFF3E8FF),
+        fg: const Color(0xFF7C3AED),
+        route: RouteName.adminApprovals,
+      ),
+    ];
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: ops.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 2.35,
+      ),
+      itemBuilder: (ctx, i) {
+        final item = ops[i];
+        return Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            onTap: () => AppRouter.navigateTo(context, item.route),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppColors.mintBorder.withValues(alpha: 0.7),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: item.bg,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(item.icon, size: 19, color: item.fg),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.forestInk,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildKPICard({
     required String value,
     required String label,
+    IconData icon = Icons.analytics_rounded,
+    Color accent = AppColors.primaryLight,
+    bool highlightUrgent = false,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: highlightUrgent ? const Color(0xFFFFFBEB) : Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF0F0F0), width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w700,
-              fontSize: 32,
-              height: 1.21,
-              color: Color(0xFF1A1A1A),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: highlightUrgent
+                  ? accent.withValues(alpha: 0.45)
+                  : AppColors.mintBorder.withValues(alpha: 0.65),
+              width: 1.5,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            label,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w500,
-              fontSize: 13,
-              height: 1.21,
-              color: Color(0xFF6B6B6B),
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 28,
+                      height: 1.15,
+                      color: highlightUrgent ? accent : AppColors.forestInk,
+                    ),
+                  ),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: accent, size: 18),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12.5,
+                  color: Color(0xFF475569),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -321,7 +562,7 @@ class AdminHomeView extends StatelessWidget {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF2F8000), Color(0xFF2F8000)],
+                    colors: [AppColors.primaryVariantLight, AppColors.primaryLight],
                   ),
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: [
@@ -394,7 +635,7 @@ class AdminHomeView extends StatelessWidget {
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF2F8000), Color(0xFF2F8000)],
+                  colors: [AppColors.primaryVariantLight, AppColors.primaryLight],
                 ),
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
@@ -451,7 +692,7 @@ class AdminHomeView extends StatelessWidget {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF2F8000), Color(0xFF2F8000)],
+                    colors: [AppColors.primaryVariantLight, AppColors.primaryLight],
                   ),
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: [
@@ -495,7 +736,7 @@ class AdminHomeView extends StatelessWidget {
                     gradient: const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFF2F8000), Color(0xFF2F8000)],
+                      colors: [AppColors.primaryVariantLight, AppColors.primaryLight],
                     ),
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [
@@ -828,7 +1069,7 @@ class _AddSellerPopupFromHomeState extends State<AddSellerPopupFromHome> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: const BoxDecoration(
-        gradient: LinearGradient(colors: [Color(0xFF2F8000), Color(0xFF2F8000)]),
+        gradient: LinearGradient(colors: [AppColors.primaryVariantLight, AppColors.primaryLight]),
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(24),
           topRight: Radius.circular(24),

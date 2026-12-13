@@ -52,6 +52,8 @@ app.*.map.json
 # Secrets & local env
 .env
 .env.*
+env.json
+.firebase/
 functions/.env
 functions/.secret.local
 functions/node_modules/
