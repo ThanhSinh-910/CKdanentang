@@ -10,6 +10,9 @@ class ShipperState extends Equatable {
   final List<ShipperOrderEntity> activeOrders;
   final List<ShipperOrderEntity> historyOrders;
   final ShipperWalletSummaryEntity? walletSummary;
+  final String? trackingOrderId;
+  final bool isLiveGpsEnabled;
+  final bool isOnline;
   final String? errorMessage;
   final String? successMessage;
 
@@ -22,6 +25,9 @@ class ShipperState extends Equatable {
     this.activeOrders = const [],
     this.historyOrders = const [],
     this.walletSummary,
+    this.trackingOrderId,
+    this.isLiveGpsEnabled = false,
+    this.isOnline = true,
     this.errorMessage,
     this.successMessage,
   });
@@ -35,6 +41,10 @@ class ShipperState extends Equatable {
     List<ShipperOrderEntity>? activeOrders,
     List<ShipperOrderEntity>? historyOrders,
     ShipperWalletSummaryEntity? walletSummary,
+    String? trackingOrderId,
+    bool clearTrackingOrder = false,
+    bool? isLiveGpsEnabled,
+    bool? isOnline,
     String? errorMessage,
     bool clearError = false,
     String? successMessage,
@@ -49,6 +59,10 @@ class ShipperState extends Equatable {
       activeOrders: activeOrders ?? this.activeOrders,
       historyOrders: historyOrders ?? this.historyOrders,
       walletSummary: walletSummary ?? this.walletSummary,
+      trackingOrderId:
+          clearTrackingOrder ? null : (trackingOrderId ?? this.trackingOrderId),
+      isLiveGpsEnabled: isLiveGpsEnabled ?? this.isLiveGpsEnabled,
+      isOnline: isOnline ?? this.isOnline,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       successMessage:
           clearSuccess ? null : (successMessage ?? this.successMessage),
@@ -65,6 +79,9 @@ class ShipperState extends Equatable {
         activeOrders,
         historyOrders,
         walletSummary,
+        trackingOrderId,
+        isLiveGpsEnabled,
+        isOnline,
         errorMessage,
         successMessage,
       ];

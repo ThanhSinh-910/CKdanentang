@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/dependency/injection.dart';
 import '../../../../core/services/geocoding_service.dart';
+import '../../../../core/services/location_service.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/shipper_entities.dart';
 import '../../domain/repositories/shipper_repository.dart';
@@ -18,6 +20,9 @@ class ShipperCubit extends Cubit<ShipperState> {
   final ReportDeliveryIssueUseCase _reportIssue;
   final GetShipperWalletUseCase _getWallet;
   final SubmitCodSettlementUseCase _submitSettlement;
+  final LocationService _locationService;
+  StreamSubscription<LocationPoint>? _gpsSubscription;
+  DateTime? _lastStreamPush;
 
   ShipperCubit({
     GetAvailableShipperOrdersUseCase? getAvailableOrders,
@@ -30,6 +35,7 @@ class ShipperCubit extends Cubit<ShipperState> {
     ReportDeliveryIssueUseCase? reportIssue,
     GetShipperWalletUseCase? getWallet,
     SubmitCodSettlementUseCase? submitSettlement,
+    LocationService? locationService,
   })  : _getAvailableOrders =
             getAvailableOrders ?? getIt<GetAvailableShipperOrdersUseCase>(),
         _getActiveOrders =
@@ -45,6 +51,10 @@ class ShipperCubit extends Cubit<ShipperState> {
         _getWallet = getWallet ?? getIt<GetShipperWalletUseCase>(),
         _submitSettlement =
             submitSettlement ?? getIt<SubmitCodSettlementUseCase>(),
+        _locationService = locationService ??
+            (isDependencyRegistered<LocationService>()
+                ? getIt<LocationService>()
+                : LocationService()),
         super(const ShipperState());
 
   Future<void> loadDashboard({String? marketId}) async {
@@ -81,6 +91,17 @@ class ShipperCubit extends Cubit<ShipperState> {
 
   void selectTab(int index) {
     emit(state.copyWith(selectedTab: index, clearError: true, clearSuccess: true));
+  }
+
+  void toggleOnlineStatus() {
+    final next = !state.isOnline;
+    emit(state.copyWith(
+      isOnline: next,
+      clearError: true,
+      successMessage: next
+          ? 'Đã bật trạng thái Trực tuyến nhận đơn'
+          : 'Đã chuyển sang Nghỉ ca tạm thời',
+    ));
   }
 
   Future<void> selectMarket(String marketId) async {
@@ -151,6 +172,99 @@ class ShipperCubit extends Cubit<ShipperState> {
         successText: 'Đã cập nhật vị trí GPS cho đơn ${order.orderId}',
       );
     }
+  }
+
+  /// Lấy GPS thực tế từ thiết bị Shipper để cập nhật lên Firestore (fallback bước mô phỏng nếu không có GPS).
+  Future<void> updateShipperGpsFromDevice(ShipperOrderEntity order) async {
+    final res = await _locationService.getCurrentPosition();
+    if (!res.isSuccess || res.point == null) {
+      await advanceShipperGps(order);
+      return;
+    }
+    final pt = res.point!;
+    if (isDependencyRegistered<ShipperRepository>()) {
+      await _runMutation(
+        action: () => getIt<ShipperRepository>().updateShipperLocation(
+          orderId: order.orderId,
+          lat: pt.lat,
+          lng: pt.lng,
+        ),
+        successText:
+            'Đã gửi GPS thật (${pt.lat.toStringAsFixed(4)}, ${pt.lng.toStringAsFixed(4)}) cho đơn ${order.orderId}',
+      );
+    }
+  }
+
+  /// Bật / tắt phát GPS trực tiếp khi đang giao (giới hạn 12 giây / 15m để tiết kiệm Firestore Spark).
+  Future<void> toggleLiveGpsTracking(ShipperOrderEntity order) async {
+    final currentlyTrackingThis =
+        state.isLiveGpsEnabled && state.trackingOrderId == order.orderId;
+    await _gpsSubscription?.cancel();
+    _gpsSubscription = null;
+
+    if (currentlyTrackingThis) {
+      emit(state.copyWith(
+        isLiveGpsEnabled: false,
+        clearTrackingOrder: true,
+        successMessage: 'Đã tắt phát GPS trực tiếp cho đơn ${order.orderId}',
+      ));
+      return;
+    }
+
+    final initialCheck = await _locationService.getCurrentPosition();
+    if (!initialCheck.isSuccess || initialCheck.point == null) {
+      if (!isClosed) {
+        emit(state.copyWith(
+          errorMessage: initialCheck.errorMessage ??
+              'Không thể bật GPS trực tiếp. Hãy cấp quyền vị trí.',
+        ));
+      }
+      return;
+    }
+
+    if (isDependencyRegistered<ShipperRepository>()) {
+      await getIt<ShipperRepository>().updateShipperLocation(
+        orderId: order.orderId,
+        lat: initialCheck.point!.lat,
+        lng: initialCheck.point!.lng,
+      );
+    }
+    _lastStreamPush = DateTime.now();
+
+    _gpsSubscription = _locationService
+        .getPositionStream(distanceFilter: 15)
+        .listen((point) async {
+      final now = DateTime.now();
+      if (_lastStreamPush != null &&
+          now.difference(_lastStreamPush!) < const Duration(seconds: 12)) {
+        return;
+      }
+      _lastStreamPush = now;
+      if (isDependencyRegistered<ShipperRepository>()) {
+        try {
+          await getIt<ShipperRepository>().updateShipperLocation(
+            orderId: order.orderId,
+            lat: point.lat,
+            lng: point.lng,
+          );
+        } catch (_) {}
+      }
+    });
+
+    if (!isClosed) {
+      emit(state.copyWith(
+        isLiveGpsEnabled: true,
+        trackingOrderId: order.orderId,
+        successMessage:
+            'Đang phát GPS trực tiếp cho khách hàng đơn ${order.orderId}',
+      ));
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _gpsSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> reportIssue({

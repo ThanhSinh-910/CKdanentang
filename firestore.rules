@@ -107,6 +107,7 @@ service cloud.firestore {
               'stallName',
               'marketId',
               'favoriteStallIds',
+              'savedAddresses',
               'loyaltyPoints',
               'bankAccount',
               'bankName',
@@ -127,6 +128,9 @@ service cloud.firestore {
             && (!('favoriteStallIds' in request.resource.data.diff(resource.data).affectedKeys())
                 || (request.resource.data.favoriteStallIds is list
                     && request.resource.data.favoriteStallIds.size() <= 100))
+            && (!('savedAddresses' in request.resource.data.diff(resource.data).affectedKeys())
+                || (request.resource.data.savedAddresses is list
+                    && request.resource.data.savedAddresses.size() <= 20))
             && (!('loyaltyPoints' in request.resource.data.diff(resource.data).affectedKeys())
                 || (request.resource.data.loyaltyPoints is int
                     && request.resource.data.loyaltyPoints >= 0

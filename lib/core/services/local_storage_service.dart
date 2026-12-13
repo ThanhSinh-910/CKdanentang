@@ -177,6 +177,22 @@ class LocalStorageService {
   /// Remove user data
   Future<bool> removeUserData() => _deleteSecureAndPrefs(AppConfig.userKey);
 
+  // ==================== Gemini AI Key (Optional User Setting) ====================
+
+  static const String _geminiApiKeyStorageKey = 'dngo_gemini_api_key';
+
+  /// Lưu khóa Gemini AI Studio cá nhân (miễn phí, tùy chọn)
+  Future<bool> saveGeminiApiKey(String key) =>
+      _writeSecureWithFallback(_geminiApiKeyStorageKey, key.trim());
+
+  /// Đọc khóa Gemini AI Studio đã lưu
+  Future<String?> getGeminiApiKey() =>
+      _readSecureWithFallback(_geminiApiKeyStorageKey);
+
+  /// Xóa khóa Gemini AI Studio đã lưu
+  Future<bool> removeGeminiApiKey() =>
+      _deleteSecureAndPrefs(_geminiApiKeyStorageKey);
+
   // ==================== Generic Storage Methods ====================
 
   /// Save string value

@@ -6,7 +6,10 @@ import '../offline/connectivity_service.dart';
 import '../offline/desktop_sqflite_initializer.dart';
 import '../offline/local_database_service.dart';
 import '../offline/sync_manager.dart';
+import '../services/accessibility_service.dart';
+import '../services/address_book_service.dart';
 import '../services/api_service.dart';
+import '../services/location_service.dart';
 import '../services/cloud_image_upload_service.dart';
 import '../services/dispute_service.dart';
 import '../services/favorite_stall_service.dart';
@@ -204,6 +207,18 @@ Future<void> initDependencies() async {
   getIt.registerLazySingleton<GeocodingService>(
     () => GeocodingService(apiService: apiService),
   );
+  getIt.registerLazySingleton<LocationService>(() => LocationService());
+
+  final addressBookService = AddressBookService(
+    localStorage: localStorageService,
+  );
+  await addressBookService.loadAddresses();
+  getIt.registerSingleton<AddressBookService>(addressBookService);
+
+  final accessibilityService = AccessibilityService(
+    localStorage: localStorageService,
+  );
+  getIt.registerSingleton<AccessibilityService>(accessibilityService);
   getIt.registerLazySingleton<VNPayService>(
     () => VNPayService(apiService: apiService, authService: authService),
   );

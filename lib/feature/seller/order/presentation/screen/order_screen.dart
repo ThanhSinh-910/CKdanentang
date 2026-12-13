@@ -28,6 +28,9 @@ class SellerOrderView extends StatefulWidget {
 }
 
 class _SellerOrderViewState extends State<SellerOrderView> {
+  bool _isSearching = false;
+  final TextEditingController _searchController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -36,6 +39,12 @@ class _SellerOrderViewState extends State<SellerOrderView> {
         context.read<SellerOrderCubit>().loadOrders();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -67,7 +76,7 @@ class _SellerOrderViewState extends State<SellerOrderView> {
 
             return Column(
               children: [
-                _buildHeader(context),
+                _buildHeader(context, state),
                 _buildSummaryCard(context, state),
                 _buildStatusTabs(context, state),
                 Expanded(child: _buildOrderList(context, state)),
@@ -79,38 +88,224 @@ class _SellerOrderViewState extends State<SellerOrderView> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, SellerOrderState state) {
+    final hasFilter = state.paymentFilter != 'all' || state.sortByHighValue;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8, offset: const Offset(0, 2)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.arrow_back, size: 24),
-            color: const Color(0xFF1F2937),
+          Row(
+            children: [
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.arrow_back, size: 24),
+                color: const Color(0xFF1F2937),
+              ),
+              const Expanded(
+                child: Text(
+                  'Đơn hàng của tôi',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
+                    color: Color(0xFF1F2937),
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: () => context.read<SellerOrderCubit>().loadOrders(),
+                icon: const Icon(Icons.refresh, size: 22),
+                tooltip: 'Làm mới đơn hàng',
+                color: const Color(0xFF1F2937),
+              ),
+              IconButton(
+                onPressed: () {
+                  setState(() {
+                    _isSearching = !_isSearching;
+                    if (!_isSearching) {
+                      _searchController.clear();
+                      context.read<SellerOrderCubit>().setSearchQuery('');
+                    }
+                  });
+                },
+                icon: Icon(
+                  _isSearching ? Icons.close : Icons.search,
+                  size: 23,
+                  color: _isSearching
+                      ? AppColors.primaryLight
+                      : const Color(0xFF1F2937),
+                ),
+                tooltip: 'Tìm đơn hàng',
+              ),
+              IconButton(
+                onPressed: () => _showFilterSheet(context, state),
+                icon: Badge(
+                  isLabelVisible: hasFilter,
+                  backgroundColor: AppColors.accentOrange,
+                  child: Icon(
+                    Icons.tune,
+                    size: 22,
+                    color: hasFilter
+                        ? AppColors.primaryLight
+                        : const Color(0xFF1F2937),
+                  ),
+                ),
+                tooltip: 'Lọc & Sắp xếp',
+              ),
+            ],
           ),
-          const Expanded(
-            child: Text(
-              'Đơn hàng của tôi',
-              style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 20, color: Color(0xFF1F2937)),
+          if (_isSearching)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+              child: TextField(
+                controller: _searchController,
+                autofocus: true,
+                onChanged: (v) =>
+                    context.read<SellerOrderCubit>().setSearchQuery(v),
+                decoration: InputDecoration(
+                  hintText: 'Tìm mã đơn, tên khách, số điện thoại, món...',
+                  hintStyle: const TextStyle(fontSize: 13),
+                  prefixIcon: const Icon(Icons.search, size: 19),
+                  suffixIcon: state.searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            context.read<SellerOrderCubit>().setSearchQuery('');
+                          },
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: AppColors.mintSurface,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
             ),
-          ),
-          IconButton(
-            onPressed: () => context.read<SellerOrderCubit>().loadOrders(),
-            icon: const Icon(Icons.refresh, size: 24),
-            tooltip: 'Làm mới đơn hàng',
-            color: const Color(0xFF1F2937),
-          ),
-          IconButton(onPressed: () {}, icon: const Icon(Icons.search, size: 24), color: const Color(0xFF1F2937)),
-          IconButton(onPressed: () {}, icon: const Icon(Icons.tune, size: 24), color: const Color(0xFF1F2937)),
         ],
       ),
+    );
+  }
+
+  void _showFilterSheet(BuildContext context, SellerOrderState state) {
+    final cubit = context.read<SellerOrderCubit>();
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            final current = cubit.state;
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Lọc & Sắp xếp đơn hàng',
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.forestInk,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Trạng thái thanh toán',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black54,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final opt in const [
+                          (id: 'all', label: 'Tất cả'),
+                          (id: 'paid', label: 'Đã thanh toán'),
+                          (id: 'unpaid', label: 'Chờ thu / COD'),
+                        ])
+                          ChoiceChip(
+                            label: Text(opt.label),
+                            selected: current.paymentFilter == opt.id,
+                            selectedColor: AppColors.mintSurface,
+                            onSelected: (_) {
+                              cubit.setPaymentFilter(opt.id);
+                              setSheetState(() {});
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Sắp xếp giá trị đơn cao nhất trước',
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                      ),
+                      activeThumbColor: AppColors.primaryLight,
+                      value: current.sortByHighValue,
+                      onChanged: (v) {
+                        cubit.setSortByHighValue(v);
+                        setSheetState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              cubit.resetFilters();
+                              _searchController.clear();
+                              Navigator.of(sheetCtx).pop();
+                            },
+                            child: const Text('Đặt lại'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.of(sheetCtx).pop(),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryLight,
+                              foregroundColor: Colors.white,
+                            ),
+                            child: const Text('Áp dụng'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -119,8 +314,19 @@ class _SellerOrderViewState extends State<SellerOrderView> {
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF2F8000), Color(0xFF2F8000)]),
-        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          colors: [AppColors.primaryVariantLight, AppColors.primaryLight],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryLight.withValues(alpha: 0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -128,14 +334,33 @@ class _SellerOrderViewState extends State<SellerOrderView> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Tổng hôm nay', style: TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xE6FFFFFF))),
+              const Text(
+                'Tổng hôm nay',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  color: Color(0xE6FFFFFF),
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(_formatCurrency(state.totalToday), style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 24, color: Colors.white)),
+              Text(
+                _formatCurrency(state.totalToday),
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 24,
+                  color: Colors.white,
+                ),
+              ),
             ],
           ),
           Container(
-            width: 48, height: 48,
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(24)),
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: const Icon(Icons.receipt_long, color: Colors.white, size: 28),
           ),
         ],

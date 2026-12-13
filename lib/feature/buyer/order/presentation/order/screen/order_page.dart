@@ -51,8 +51,9 @@ class _OrderViewState extends State<OrderView> {
                 builder: (context, state) {
                   if (state is OrderLoading) {
                     return const BuyerLoading(
-              message: 'Đang tải đơn hàng...',
-            );
+                      message: 'Đang tải đơn hàng...',
+                      useSkeleton: true,
+                    );
                   }
 
                   if (state is OrderLoaded) {

@@ -126,6 +126,9 @@ class SellerOrderState extends Equatable {
   final double totalToday;
   final int selectedNavIndex;
   final OrderStatus selectedTab;
+  final String searchQuery;
+  final String paymentFilter; // 'all' | 'paid' | 'unpaid'
+  final bool sortByHighValue;
 
   const SellerOrderState({
     this.isLoading = false,
@@ -134,6 +137,9 @@ class SellerOrderState extends Equatable {
     this.totalToday = 0,
     this.selectedNavIndex = 0,
     this.selectedTab = OrderStatus.pending,
+    this.searchQuery = '',
+    this.paymentFilter = 'all',
+    this.sortByHighValue = false,
   });
 
   /// Factory method để tạo state rỗng
@@ -151,6 +157,9 @@ class SellerOrderState extends Equatable {
     double? totalToday,
     int? selectedNavIndex,
     OrderStatus? selectedTab,
+    String? searchQuery,
+    String? paymentFilter,
+    bool? sortByHighValue,
   }) {
     return SellerOrderState(
       isLoading: isLoading ?? this.isLoading,
@@ -159,29 +168,72 @@ class SellerOrderState extends Equatable {
       totalToday: totalToday ?? this.totalToday,
       selectedNavIndex: selectedNavIndex ?? this.selectedNavIndex,
       selectedTab: selectedTab ?? this.selectedTab,
+      searchQuery: searchQuery ?? this.searchQuery,
+      paymentFilter: paymentFilter ?? this.paymentFilter,
+      sortByHighValue: sortByHighValue ?? this.sortByHighValue,
     );
   }
 
   List<SellerOrder> get filteredOrders {
+    Iterable<SellerOrder> list;
     if (selectedTab == OrderStatus.pending) {
-      return orders.where((order) => order.status == OrderStatus.pending).toList();
-    } else if (selectedTab == OrderStatus.confirmed || selectedTab == OrderStatus.delivering) {
-      // Tab "Đang giao" bao gồm cả đã xác nhận và đang giao
-      return orders.where((order) => 
-        order.status == OrderStatus.confirmed || 
-        order.status == OrderStatus.delivering
-      ).toList();
+      list = orders.where((order) => order.status == OrderStatus.pending);
+    } else if (selectedTab == OrderStatus.confirmed ||
+        selectedTab == OrderStatus.delivering) {
+      list = orders.where((order) =>
+          order.status == OrderStatus.confirmed ||
+          order.status == OrderStatus.delivering);
     } else {
-      return orders.where((order) => order.status == selectedTab).toList();
+      list = orders.where((order) => order.status == selectedTab);
     }
+
+    final q = searchQuery.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      list = list.where((order) {
+        final matchHeader = order.orderId.toLowerCase().contains(q) ||
+            order.customerName.toLowerCase().contains(q) ||
+            order.customerPhone.toLowerCase().contains(q);
+        final matchItem =
+            order.products.any((p) => p.name.toLowerCase().contains(q));
+        return matchHeader || matchItem;
+      });
+    }
+
+    if (paymentFilter == 'paid') {
+      list = list.where((order) => order.isPaid);
+    } else if (paymentFilter == 'unpaid') {
+      list = list.where((order) => !order.isPaid);
+    }
+
+    final result = list.toList();
+    if (sortByHighValue) {
+      result.sort((a, b) => b.amount.compareTo(a.amount));
+    }
+    return result;
   }
 
-  int get pendingCount => orders.where((o) => o.status == OrderStatus.pending).length;
-  int get deliveringCount => orders.where((o) => 
-    o.status == OrderStatus.confirmed || o.status == OrderStatus.delivering
-  ).length;
-  int get completedCount => orders.where((o) => o.status == OrderStatus.completed).length;
+  int get pendingCount =>
+      orders.where((o) => o.status == OrderStatus.pending).length;
+  int get deliveringCount => orders
+      .where((o) =>
+          o.status == OrderStatus.confirmed || o.status == OrderStatus.delivering)
+      .length;
+  int get completedCount =>
+      orders.where((o) => o.status == OrderStatus.completed).length;
+
+  bool get hasActiveFilters =>
+      paymentFilter != 'all' || sortByHighValue || searchQuery.trim().isNotEmpty;
 
   @override
-  List<Object?> get props => [isLoading, errorMessage, orders, totalToday, selectedNavIndex, selectedTab];
+  List<Object?> get props => [
+        isLoading,
+        errorMessage,
+        orders,
+        totalToday,
+        selectedNavIndex,
+        selectedTab,
+        searchQuery,
+        paymentFilter,
+        sortByHighValue,
+      ];
 }

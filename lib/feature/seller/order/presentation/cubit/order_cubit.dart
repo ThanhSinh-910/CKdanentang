@@ -86,6 +86,26 @@ class SellerOrderCubit extends Cubit<SellerOrderState> {
     emit(state.copyWith(selectedTab: tab));
   }
 
+  void setSearchQuery(String query) {
+    emit(state.copyWith(searchQuery: query));
+  }
+
+  void setPaymentFilter(String filter) {
+    emit(state.copyWith(paymentFilter: filter));
+  }
+
+  void setSortByHighValue(bool value) {
+    emit(state.copyWith(sortByHighValue: value));
+  }
+
+  void resetFilters() {
+    emit(state.copyWith(
+      searchQuery: '',
+      paymentFilter: 'all',
+      sortByHighValue: false,
+    ));
+  }
+
   /// Xác nhận đã nhận tiền chuyển khoản VietQR
   Future<bool> confirmVietQrPayment(String orderId) async {
     try {

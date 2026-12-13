@@ -7,6 +7,8 @@ import '../../../../core/dependency/injection.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/auth/auth_service.dart';
 import '../../../../core/services/cloud_image_upload_service.dart';
+import '../../../../core/services/geocoding_service.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/status_formatter.dart';
 import '../../../../core/widgets/order_timeline_widget.dart';
 import '../../../../core/widgets/smart_image.dart';
@@ -42,7 +44,7 @@ class ShipperMainScreen extends StatelessWidget {
 class _ShipperMainView extends StatelessWidget {
   const _ShipperMainView();
 
-  static const Color _brandGreen = Color(0xFF2F8000);
+  static const Color _brandGreen = AppColors.primaryLight;
   static const List<({String id, String name})> _markets = [
     (id: 'ALL', name: 'Tất cả chợ'),
     (id: 'C01', name: 'Chợ Bến Thành'),
@@ -74,17 +76,64 @@ class _ShipperMainView extends StatelessWidget {
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FA),
           appBar: AppBar(
-            backgroundColor: _brandGreen,
+            backgroundColor: state.isOnline
+                ? _brandGreen
+                : const Color(0xFF334155),
             foregroundColor: Colors.white,
+            elevation: 0,
             title: Text(
               switch (state.selectedTab) {
                 0 => 'Đơn chờ nhận',
                 1 => 'Đơn đang giao (${state.activeOrders.length})',
                 _ => 'Ví & Đối soát COD',
               },
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
             ),
             actions: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: InkWell(
+                  onTap: () =>
+                      context.read<ShipperCubit>().toggleOnlineStatus(),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: state.isOnline
+                          ? Colors.white.withValues(alpha: 0.2)
+                          : Colors.amber.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: state.isOnline
+                                ? const Color(0xFF86EFAC)
+                                : Colors.amberAccent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          state.isOnline ? 'Trực tuyến' : 'Nghỉ ca',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               IconButton(
                 tooltip: 'Làm mới',
                 onPressed: () => context.read<ShipperCubit>().loadDashboard(),
@@ -136,8 +185,57 @@ class _ShipperMainView extends StatelessWidget {
   }
 
   Widget _buildAvailableTab(BuildContext context, ShipperState state) {
+    final wallet = state.walletSummary;
     return Column(
       children: [
+        // GrabDriver Partner Performance Banner
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: state.isOnline
+                  ? const [
+                      AppColors.primaryLight,
+                      AppColors.secondaryLight,
+                    ]
+                  : const [
+                      Color(0xFF334155),
+                      Color(0xFF475569),
+                    ],
+            ),
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(20),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _driverBannerStat(
+                  'Thu nhập ship',
+                  _currency(wallet?.totalEarnings ?? 0),
+                  Icons.payments_outlined,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _driverBannerStat(
+                  'Đơn đã giao',
+                  '${wallet?.deliveredCount ?? 0} đơn',
+                  Icons.check_circle_outline,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _driverBannerStat(
+                  'Đánh giá',
+                  '4.9 ★',
+                  Icons.star_outline_rounded,
+                ),
+              ),
+            ],
+          ),
+        ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -149,7 +247,11 @@ class _ShipperMainView extends StatelessWidget {
                 child: ChoiceChip(
                   label: Text(m.name),
                   selected: selected,
-                  selectedColor: _brandGreen.withValues(alpha: 0.16),
+                  selectedColor: AppColors.mintSurface,
+                  labelStyle: TextStyle(
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? AppColors.forestInk : Colors.black87,
+                  ),
                   onSelected: (_) =>
                       context.read<ShipperCubit>().selectMarket(m.id),
                 ),
@@ -158,32 +260,134 @@ class _ShipperMainView extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: state.availableOrders.isEmpty
-              ? const Center(
-                  child: Text(
-                    'Hiện chưa có đơn hàng mới tại khu vực này.',
-                    style: TextStyle(color: Color(0xFF6B7280)),
+          child: !state.isOnline
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 68,
+                          height: 68,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade200,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.bedtime_outlined,
+                            size: 34,
+                            color: Color(0xFF475569),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Bạn đang ở chế độ Nghỉ ca',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1E293B),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Bật Trực tuyến để tiếp tục nhận đơn giao quanh chợ gần nhất.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Color(0xFF64748B)),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () =>
+                              context.read<ShipperCubit>().toggleOnlineStatus(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _brandGreen,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.power_settings_new_rounded),
+                          label: const Text('Bật Trực tuyến ngay'),
+                        ),
+                      ],
+                    ),
                   ),
                 )
-              : RefreshIndicator(
-                  onRefresh: () => context.read<ShipperCubit>().loadDashboard(),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: state.availableOrders.length,
-                    itemBuilder: (context, index) {
-                      final order = state.availableOrders[index];
-                      return _AvailableOrderCard(
-                        order: order,
-                        isSubmitting: state.isSubmitting,
-                        onAccept: () => context
-                            .read<ShipperCubit>()
-                            .acceptOrder(order.orderId),
-                      );
-                    },
-                  ),
-                ),
+              : state.availableOrders.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Hiện chưa có đơn hàng mới tại khu vực này.',
+                        style: TextStyle(color: Color(0xFF6B7280)),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () =>
+                          context.read<ShipperCubit>().loadDashboard(),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: state.availableOrders.length,
+                        itemBuilder: (context, index) {
+                          final order = state.availableOrders[index];
+                          return _AvailableOrderCard(
+                            order: order,
+                            isSubmitting: state.isSubmitting,
+                            onAccept: () => context
+                                .read<ShipperCubit>()
+                                .acceptOrder(order.orderId),
+                            onCallBuyer: () => _callPhone(order.buyerPhone),
+                          );
+                        },
+                      ),
+                    ),
         ),
       ],
+    );
+  }
+
+  Widget _driverBannerStat(String label, String value, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 13, color: const Color(0xFFD1FAE5)),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: Color(0xFFD1FAE5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -202,9 +406,12 @@ class _ShipperMainView extends StatelessWidget {
       itemCount: state.activeOrders.length,
       itemBuilder: (context, index) {
         final order = state.activeOrders[index];
+        final isTrackingThis =
+            state.isLiveGpsEnabled && state.trackingOrderId == order.orderId;
         return _ActiveOrderCard(
           order: order,
           isSubmitting: state.isSubmitting,
+          isLiveGpsTracking: isTrackingThis,
           onToggleStall: (stallId) => context
               .read<ShipperCubit>()
               .markStallPickedUp(order.orderId, stallId),
@@ -213,9 +420,12 @@ class _ShipperMainView extends StatelessWidget {
           onComplete: () => _showCompleteDialog(context, order),
           onReportIssue: () => _showIssueDialog(context, order),
           onShowTimeline: () => _showTimelineModal(context, order),
-          onOpenMaps: () => _openDirections(order.deliveryAddress),
+          onOpenMaps: () => _openDirections(order),
+          onCallBuyer: () => _callPhone(order.buyerPhone),
           onUpdateGps: () =>
-              context.read<ShipperCubit>().advanceShipperGps(order),
+              context.read<ShipperCubit>().updateShipperGpsFromDevice(order),
+          onToggleLiveGps: () =>
+              context.read<ShipperCubit>().toggleLiveGpsTracking(order),
         );
       },
     );
@@ -545,13 +755,24 @@ class _ShipperMainView extends StatelessWidget {
     );
   }
 
-  Future<void> _openDirections(String address) async {
-    final uri = Uri.https('www.google.com', '/maps/dir/', {
-      'api': '1',
-      'destination': address,
-    });
+  Future<void> _openDirections(ShipperOrderEntity order) async {
+    final url = GeocodingService.buildGoogleMapsDirUrl(
+      lat: order.deliveryLat,
+      lng: order.deliveryLng,
+      fallbackAddress: order.deliveryAddress,
+    );
+    final uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Future<void> _callPhone(String phone) async {
+    final cleaned = phone.replaceAll(RegExp(r'[^\d\+]'), '');
+    if (cleaned.isEmpty) return;
+    final uri = Uri(scheme: 'tel', path: cleaned);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
     }
   }
 
@@ -571,68 +792,185 @@ class _AvailableOrderCard extends StatelessWidget {
   final ShipperOrderEntity order;
   final bool isSubmitting;
   final VoidCallback onAccept;
+  final VoidCallback onCallBuyer;
 
   const _AvailableOrderCard({
     required this.order,
     required this.isSubmitting,
     required this.onAccept,
+    required this.onCallBuyer,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.mintBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
                   order.orderId,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color: AppColors.forestInk,
+                  ),
                 ),
-                Chip(
-                  label: Text(order.marketName),
-                  backgroundColor: const Color(0xFFDCFCE7),
-                  visualDensity: VisualDensity.compact,
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.accentOrangeSoft,
+                  borderRadius: BorderRadius.circular(20),
                 ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text('Khách: ${order.buyerName} • ${order.buyerPhone}'),
-            const SizedBox(height: 4),
-            Text(
-              'Giao tới: ${order.deliveryAddress}',
-              style: const TextStyle(color: Color(0xFF4B5563)),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 12,
-              children: [
-                Text('Số sạp lấy: ${order.stallIds.length}'),
-                Text('Phí ship: ${_currency(order.deliveryFee)}'),
-                Text(order.isCod ? 'Thu COD: ${_currency(order.totalAmount)}' : 'Đã trả online'),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: isSubmitting ? null : onAccept,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2F8000),
-                  foregroundColor: Colors.white,
+                child: Text(
+                  'Phí ship ${_currency(order.deliveryFee)}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.accentOrange,
+                  ),
                 ),
-                icon: const Icon(Icons.check),
-                label: const Text('Nhận đơn giao'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Tuyến lấy hàng -> giao hàng kiểu GrabDriver
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Column(
+                children: [
+                  const Icon(
+                    Icons.circle,
+                    size: 12,
+                    color: AppColors.accentOrange,
+                  ),
+                  Container(
+                    width: 2,
+                    height: 22,
+                    color: Colors.grey.shade300,
+                  ),
+                  const Icon(
+                    Icons.location_on,
+                    size: 16,
+                    color: Color(0xFFDC2626),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Lấy hàng: ${order.marketName} (${order.stallIds.length} sạp)',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: AppColors.forestInk,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Giao tới: ${order.deliveryAddress}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Khách: ${order.buyerName}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: order.isCod
+                      ? const Color(0xFFFEF3C7)
+                      : AppColors.mintSurface,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  order.isCod
+                      ? 'Thu COD ${_currency(order.totalAmount)}'
+                      : 'Đã trả online',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: order.isCod
+                        ? const Color(0xFFB45309)
+                        : AppColors.primaryLight,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton(
+                onPressed: onCallBuyer,
+                tooltip: 'Gọi khách',
+                icon: const Icon(
+                  Icons.phone_in_talk_rounded,
+                  size: 19,
+                  color: AppColors.primaryLight,
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: isSubmitting ? null : onAccept,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryLight,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: const Icon(Icons.check_circle_outline),
+              label: const Text(
+                'Nhận đơn giao',
+                style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -641,31 +979,41 @@ class _AvailableOrderCard extends StatelessWidget {
 class _ActiveOrderCard extends StatelessWidget {
   final ShipperOrderEntity order;
   final bool isSubmitting;
+  final bool isLiveGpsTracking;
   final ValueChanged<String> onToggleStall;
   final VoidCallback onStartShipping;
   final VoidCallback onComplete;
   final VoidCallback onReportIssue;
   final VoidCallback onShowTimeline;
   final VoidCallback onOpenMaps;
+  final VoidCallback onCallBuyer;
   final VoidCallback onUpdateGps;
+  final VoidCallback onToggleLiveGps;
 
   const _ActiveOrderCard({
     required this.order,
     required this.isSubmitting,
+    this.isLiveGpsTracking = false,
     required this.onToggleStall,
     required this.onStartShipping,
     required this.onComplete,
     required this.onReportIssue,
     required this.onShowTimeline,
     required this.onOpenMaps,
+    required this.onCallBuyer,
     required this.onUpdateGps,
+    required this.onToggleLiveGps,
   });
 
   @override
   Widget build(BuildContext context) {
+    final totalStalls = order.stallIds.length;
+    final pickedCount = order.pickedUpStallIds.length;
+    final progress = totalStalls > 0 ? pickedCount / totalStalls : 0.0;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -676,25 +1024,82 @@ class _ActiveOrderCard extends StatelessWidget {
               children: [
                 Text(
                   order.orderId,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                ),
-                Text(
-                  StatusFormatter.formatOrderStatus(order.status),
                   style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFD97706),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color: AppColors.forestInk,
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentOrangeSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    StatusFormatter.formatOrderStatus(order.status),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      color: AppColors.accentOrange,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            Text('Khách: ${order.buyerName} (${order.buyerPhone})'),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Khách: ${order.buyerName} (${order.buyerPhone})',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                IconButton(
+                  onPressed: onCallBuyer,
+                  tooltip: 'Gọi khách',
+                  icon: const Icon(
+                    Icons.phone_in_talk_rounded,
+                    color: AppColors.primaryLight,
+                    size: 20,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
             Text('Địa chỉ: ${order.deliveryAddress}'),
             const SizedBox(height: 10),
-            const Text(
-              'Checklist lấy hàng tại sạp:',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Tiến độ gom hàng tại sạp:',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                ),
+                Text(
+                  '$pickedCount/$totalStalls sạp',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                    color: AppColors.primaryLight,
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 7,
+                backgroundColor: AppColors.mintSurface,
+                valueColor:
+                    const AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
+              ),
+            ),
+            const SizedBox(height: 4),
             ...order.stallIds.map((stallId) {
               final picked = order.pickedUpStallIds.contains(stallId);
               final stallName = order.items
@@ -719,7 +1124,11 @@ class _ActiveOrderCard extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: onOpenMaps,
                   icon: const Icon(Icons.directions_outlined, size: 18),
-                  label: const Text('Chỉ đường'),
+                  label: Text(
+                    order.deliveryLat != null && order.deliveryLng != null
+                        ? 'Google Maps (GPS)'
+                        : 'Chỉ đường',
+                  ),
                 ),
                 OutlinedButton.icon(
                   onPressed: onShowTimeline,
@@ -731,6 +1140,34 @@ class _ActiveOrderCard extends StatelessWidget {
                   icon: const Icon(Icons.my_location_outlined, size: 18),
                   label: const Text('Cập nhật GPS'),
                 ),
+                if (order.status == 'dang_giao')
+                  ActionChip(
+                    avatar: Icon(
+                      isLiveGpsTracking
+                          ? Icons.sensors_rounded
+                          : Icons.gps_fixed_rounded,
+                      size: 16,
+                      color: isLiveGpsTracking
+                          ? Colors.white
+                          : const Color(0xFF2F8000),
+                    ),
+                    label: Text(
+                      isLiveGpsTracking
+                          ? 'Đang phát GPS'
+                          : 'Phát GPS trực tiếp',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isLiveGpsTracking
+                            ? Colors.white
+                            : const Color(0xFF2F8000),
+                      ),
+                    ),
+                    backgroundColor: isLiveGpsTracking
+                        ? const Color(0xFF2F8000)
+                        : const Color(0xFFDCFCE7),
+                    onPressed: isSubmitting ? null : onToggleLiveGps,
+                  ),
                 if (order.status != 'dang_giao')
                   ElevatedButton(
                     onPressed:

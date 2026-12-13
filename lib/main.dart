@@ -12,6 +12,7 @@ import 'core/offline/desktop_sqflite_initializer.dart';
 import 'core/offline/sync_manager.dart';
 import 'core/router/app_router.dart';
 import 'core/router/navigation_observer.dart';
+import 'core/services/accessibility_service.dart';
 import 'core/services/auth/auth_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_logger.dart';
@@ -152,10 +153,10 @@ class _MyAppState extends State<MyApp> {
       onGenerateRoute: AppRouter.onGenerateRoute,
       navigatorObservers: [AppNavigationObserver()],
       
-      // Builder for global offline banner, Web responsive frame & error handling
+      // Builder for global offline banner, large-text accessibility, Web responsive frame & error handling
       builder: (context, child) {
         final content = child ?? const SizedBox.shrink();
-        final appBody = isDependencyRegistered<SyncManager>()
+        final rawBody = isDependencyRegistered<SyncManager>()
             ? Column(
                 children: [
                   OfflineStatusBanner(syncManager: getIt<SyncManager>()),
@@ -163,6 +164,24 @@ class _MyAppState extends State<MyApp> {
                 ],
               )
             : content;
+
+        final appBody = isDependencyRegistered<AccessibilityService>()
+            ? ValueListenableBuilder<bool>(
+                valueListenable:
+                    getIt<AccessibilityService>().largeTextNotifier,
+                builder: (ctx, isLargeText, inner) {
+                  if (!isLargeText) return inner!;
+                  final mq = MediaQuery.of(ctx);
+                  return MediaQuery(
+                    data: mq.copyWith(
+                      textScaler: const TextScaler.linear(1.18),
+                    ),
+                    child: inner!,
+                  );
+                },
+                child: rawBody,
+              )
+            : rawBody;
 
         final isWebOrDesktop = kIsWeb ||
             defaultTargetPlatform == TargetPlatform.windows ||

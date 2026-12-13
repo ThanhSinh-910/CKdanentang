@@ -47,7 +47,11 @@ class AdminHomeCubit extends Cubit<AdminHomeState> {
           ? sellersResponse.pagination.total
           : sellersResponse.sellers.length;
 
-      final ordersTodayCount = await _countOrdersToday();
+      final opsCounts = await Future.wait([
+        _countOrdersToday(),
+        _countPendingApprovals(),
+        _countOpenDisputes(),
+      ]);
 
       emit(state.copyWith(
         isLoading: false,
@@ -56,10 +60,12 @@ class AdminHomeCubit extends Cubit<AdminHomeState> {
             : 'Quản lý chợ',
         marketLocation: marketInfo.data?.tenCho ?? 'Chợ',
         activeSellers: activeCount > 0 ? activeCount : totalSellers,
-        ordersToday: ordersTodayCount,
+        ordersToday: opsCounts[0],
         lastMapUpdate: _formatDateTime(DateTime.now()),
         isMapUpdated: true,
         lockedSellers: lockedCount,
+        pendingApprovals: opsCounts[1],
+        openDisputes: opsCounts[2],
       ));
     } catch (e) {
       debugPrint('❌ [ADMIN HOME] Error: $e');
@@ -82,6 +88,34 @@ class AdminHomeCubit extends Cubit<AdminHomeState> {
             isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
           )
           .limit(100)
+          .get();
+      return snap.docs.length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<int> _countPendingApprovals() async {
+    if (!FirebaseBootstrap.isInitialized) return 0;
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('users')
+          .where('approved', isEqualTo: false)
+          .limit(50)
+          .get();
+      return snap.docs.length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<int> _countOpenDisputes() async {
+    if (!FirebaseBootstrap.isInitialized) return 0;
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('disputes')
+          .where('status', isEqualTo: 'open')
+          .limit(50)
           .get();
       return snap.docs.length;
     } catch (_) {

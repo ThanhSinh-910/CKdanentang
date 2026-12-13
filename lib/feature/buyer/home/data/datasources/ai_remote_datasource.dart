@@ -1,33 +1,63 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
+import 'package:firebase_ai/firebase_ai.dart' hide ServerException;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../../core/config/firebase_bootstrap.dart';
+import '../../../../../core/dependency/injection.dart';
 import '../../../../../core/error/app_exception.dart';
 import '../../../../../core/models/chat_ai_model.dart';
 import '../../../../../core/models/llm_chat_models.dart';
 import '../../../../../core/services/llm_chatbot_service.dart';
+import '../../../../../core/services/local_storage_service.dart';
+import '../../../../../core/utils/app_logger.dart';
 import '../../domain/entities/ai_chat_entity.dart';
 
+typedef FirebaseAiRunner = Future<String> Function({
+  required String systemPrompt,
+  required List<AiChatHistoryEntity> history,
+  required String message,
+});
+
 /// Remote DataSource cho Trợ lý AI:
-/// 1. Ưu tiên gọi Firebase Cloud Function Proxy (`AI_PROXY_URL` qua `--dart-define`) để bảo mật GEMINI_API_KEY trên server.
-/// 2. Hoặc gọi trực tiếp Gemini API nếu truyền `GEMINI_API_KEY` qua `--dart-define` khi dev.
-/// 3. Cuối cùng fallback sang `LlmChatbotService` (`/chat/chat`).
+/// 1. `AI_PROXY_URL` qua `--dart-define` (nếu có).
+/// 2. **Firebase AI Logic SDK** (`FirebaseAI.googleAI()`) - tự kết nối Gemini thông qua Firebase project
+///    mà KHÔNG cần dán API Key thủ công, kèm RAG danh mục thật từ Firestore.
+/// 3. Khóa `GEMINI_API_KEY` tùy chọn (`--dart-define` hoặc cài đặt cá nhân).
+/// 4. Tự động fallback sang `LlmChatbotService` (Smart Firestore Engine 0đ) khi ngoại tuyến / chưa bật Firebase AI Logic.
 class AiRemoteDataSource {
   static const String _aiProxyUrl = String.fromEnvironment('AI_PROXY_URL');
   static const String _geminiApiKey = String.fromEnvironment('GEMINI_API_KEY');
 
   final Dio _dio;
   final LlmChatbotService _fallbackService;
+  final FirebaseAiRunner? _firebaseAiRunner;
+  final bool _enableFirebaseAiLogic;
 
   AiRemoteDataSource({
     Dio? dio,
     required LlmChatbotService fallbackService,
+    FirebaseAiRunner? firebaseAiRunner,
+    bool enableFirebaseAiLogic = true,
   })  : _dio = dio ??
             Dio(BaseOptions(
               connectTimeout: const Duration(seconds: 20),
               receiveTimeout: const Duration(seconds: 30),
             )),
-        _fallbackService = fallbackService;
+        _fallbackService = fallbackService,
+        _firebaseAiRunner = firebaseAiRunner,
+        _enableFirebaseAiLogic = enableFirebaseAiLogic;
+
+  Future<String> _resolveGeminiKey() async {
+    if (_geminiApiKey.isNotEmpty) return _geminiApiKey;
+    if (isDependencyRegistered<LocalStorageService>()) {
+      final saved = await getIt<LocalStorageService>().getGeminiApiKey();
+      if (saved != null && saved.trim().isNotEmpty) {
+        return saved.trim();
+      }
+    }
+    return '';
+  }
 
   Future<AiReplyEntity> sendMessage({
     required String message,
@@ -42,13 +72,36 @@ class AiRemoteDataSource {
           history: history,
         );
       }
-      if (_geminiApiKey.isNotEmpty) {
-        return await _sendViaGeminiDirect(
-          message: message,
-          sessionId: sessionId,
-          history: history,
-        );
+
+      if (_enableFirebaseAiLogic &&
+          (_firebaseAiRunner != null || FirebaseBootstrap.isInitialized)) {
+        try {
+          return await _sendViaFirebaseAiLogic(
+            message: message,
+            sessionId: sessionId,
+            history: history,
+          );
+        } catch (e) {
+          AppLogger.warning(
+            '⚠️ [AI] Firebase AI Logic fallback (có thể chưa bật Gemini API trong Console): $e',
+          );
+        }
       }
+
+      final activeGeminiKey = await _resolveGeminiKey();
+      if (activeGeminiKey.isNotEmpty) {
+        try {
+          return await _sendViaGeminiDirect(
+            apiKey: activeGeminiKey,
+            message: message,
+            sessionId: sessionId,
+            history: history,
+          );
+        } catch (e) {
+          AppLogger.warning('⚠️ [AI] Gemini direct fallback: $e');
+        }
+      }
+
       return await _sendViaBackendFallback(
         message: message,
         sessionId: sessionId,
@@ -57,6 +110,63 @@ class AiRemoteDataSource {
     } on DioException catch (e) {
       throw _mapDioError(e);
     }
+  }
+
+  Future<AiReplyEntity> _sendViaFirebaseAiLogic({
+    required String message,
+    String? sessionId,
+    required List<AiChatHistoryEntity> history,
+  }) async {
+    final catalog = await _loadFirestoreCatalogForRag();
+    final systemPrompt = _buildSystemPrompt(catalog);
+
+    final rawText = _firebaseAiRunner != null
+        ? await _firebaseAiRunner(
+            systemPrompt: systemPrompt,
+            history: history,
+            message: message,
+          )
+        : await _invokeFirebaseAiSdk(
+            systemPrompt: systemPrompt,
+            history: history,
+            message: message,
+          );
+
+    if (rawText.trim().isEmpty) {
+      throw Exception('Firebase AI Logic trả về nội dung rỗng');
+    }
+
+    return _parseAndHydrateGeminiResponse(
+      rawText: rawText,
+      catalog: catalog,
+      sessionId: sessionId,
+      idPrefix: 'firebase_ai',
+    );
+  }
+
+  Future<String> _invokeFirebaseAiSdk({
+    required String systemPrompt,
+    required List<AiChatHistoryEntity> history,
+    required String message,
+  }) async {
+    final model = FirebaseAI.googleAI().generativeModel(
+      model: 'gemini-2.5-flash',
+      systemInstruction: Content.system(systemPrompt),
+      generationConfig: GenerationConfig(
+        responseMimeType: 'application/json',
+      ),
+    );
+
+    final contents = <Content>[
+      for (final h in history)
+        h.role == 'assistant'
+            ? Content.model([TextPart(h.content)])
+            : Content.text(h.content),
+      Content.text(message),
+    ];
+
+    final response = await model.generateContent(contents);
+    return response.text ?? '';
   }
 
   Future<AiReplyEntity> _sendViaFirebaseProxy({
@@ -73,7 +183,8 @@ class AiRemoteDataSource {
       _aiProxyUrl,
       data: {
         'message': message,
-        if (sessionId != null && sessionId.isNotEmpty) 'conversation_id': sessionId,
+        if (sessionId != null && sessionId.isNotEmpty)
+          'conversation_id': sessionId,
         'history': history
             .map((h) => {'role': h.role, 'content': h.content})
             .toList(),
@@ -95,12 +206,16 @@ class AiRemoteDataSource {
   }
 
   Future<AiReplyEntity> _sendViaGeminiDirect({
+    required String apiKey,
     required String message,
     String? sessionId,
     required List<AiChatHistoryEntity> history,
   }) async {
     final url =
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$_geminiApiKey';
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey';
+
+    final catalog = await _loadFirestoreCatalogForRag();
+    final systemPrompt = _buildSystemPrompt(catalog);
 
     final contents = [
       ...history.map((h) => {
@@ -122,10 +237,7 @@ class AiRemoteDataSource {
       data: {
         'systemInstruction': {
           'parts': [
-            {
-              'text':
-                  'Bạn là trợ lý đi chợ & đầu bếp thông minh DNGO. Trả lời bằng tiếng Việt và LUÔN trả về JSON: {"response_type":"text"|"suggestions","message":"...","suggestions":{"mon_an":[{"ma_mon_an":"","ten_mon_an":"","hinh_anh":""}],"nguyen_lieu":[{"ma_nguyen_lieu":"","ten_nguyen_lieu":"","don_vi":"","dinh_luong":""}]}}. Khi người dùng hỏi công thức hoặc cách nấu món ăn, trường "message" PHẢI trình bày đầy đủ: Thời gian & khẩu phần, Nguyên liệu định lượng, Sơ chế, và Các bước nấu chi tiết đánh số (Bước 1, Bước 2, Bước 3...).'
-            }
+            {'text': systemPrompt}
           ]
         },
         'contents': contents,
@@ -139,19 +251,156 @@ class AiRemoteDataSource {
         ? (candidates.first['content']?['parts']?[0]?['text'] ?? '').toString()
         : '';
 
+    return _parseAndHydrateGeminiResponse(
+      rawText: firstText,
+      catalog: catalog,
+      sessionId: sessionId,
+      idPrefix: 'gemini',
+    );
+  }
+
+  String _buildSystemPrompt(_RagCatalog catalog) {
+    return '''
+Bạn là trợ lý đi chợ & đầu bếp thông minh DNGO.
+Luôn trả lời bằng tiếng Việt tự nhiên, thực tế và LUÔN trả về JSON chuẩn:
+{"response_type":"suggestions"|"text","message":"...","suggestions":{"mon_an":[{"ma_mon_an":"","ten_mon_an":"","hinh_anh":""}],"nguyen_lieu":[{"ma_nguyen_lieu":"","ten_nguyen_lieu":"","don_vi":"","dinh_luong":""}]}}
+
+Quy tắc bắt buộc:
+1. Ưu tiên chọn mã `ma_mon_an` và `ma_nguyen_lieu` có trong DANH MỤC CHỢ DNGO bên dưới (khớp đúng món, ngân sách và chế độ ăn).
+2. Khi người dùng hỏi cách nấu, trường "message" cần có: Thời gian & khẩu phần, Nguyên liệu & chi phí ước tính, và Các bước nấu đánh số (Bước 1, Bước 2...).
+3. Nếu không có món khớp trong danh mục, vẫn trả lời hướng dẫn nấu ăn trong "message" và gợi ý nguyên liệu liên quan từ danh mục.
+
+${catalog.promptSummary}
+''';
+  }
+
+  AiReplyEntity _parseAndHydrateGeminiResponse({
+    required String rawText,
+    required _RagCatalog catalog,
+    String? sessionId,
+    required String idPrefix,
+  }) {
     Map<String, dynamic> parsed;
     try {
-      parsed = Map<String, dynamic>.from(jsonDecode(firstText) as Map);
+      parsed = Map<String, dynamic>.from(jsonDecode(rawText) as Map);
     } catch (_) {
-      parsed = {'response_type': 'text', 'message': firstText};
+      parsed = {'response_type': 'text', 'message': rawText};
+    }
+
+    final rawSugg = parsed['suggestions'];
+    if (rawSugg is Map) {
+      final rawIngs = rawSugg['nguyen_lieu'];
+      if (rawIngs is List) {
+        final hydrated = <Map<String, dynamic>>[];
+        for (final item in rawIngs) {
+          if (item is! Map) continue;
+          final map = Map<String, dynamic>.from(item);
+          final id = (map['ma_nguyen_lieu'] ?? '').toString();
+          final realIng = catalog.ingredientsById[id];
+          if (realIng != null) {
+            final stallId =
+                (realIng['ma_gian_hang'] ?? realIng['stall_id'] ?? 'GH01')
+                    .toString();
+            final stall = catalog.stallsById[stallId];
+            final price =
+                (realIng['gia_cuoi'] ?? realIng['gia_goc'] ?? 0).toString();
+            final donVi =
+                (realIng['don_vi'] ?? map['don_vi'] ?? 'Phần').toString();
+            map['hinh_anh'] ??= realIng['hinh_anh']?.toString();
+            map['don_vi'] = donVi;
+            map['gian_hang_suggest'] = {
+              'ma_gian_hang': stallId,
+              'ten_gian_hang':
+                  (stall?['ten_gian_hang'] ?? 'Gian hàng DNGO').toString(),
+              'vi_tri': (stall?['vi_tri'] ?? 'Chợ Bến Thành').toString(),
+              'gia': price,
+              'don_vi_ban': donVi,
+              'so_luong': 1,
+            };
+            map['actions'] = {
+              'can_view_detail': true,
+              'can_add_to_cart': true,
+              'detail_endpoint': '/api/buyer/nguyen-lieu/$id',
+              'add_to_cart_endpoint': '/api/buyer/cart/items',
+            };
+          }
+          hydrated.add(map);
+        }
+        rawSugg['nguyen_lieu'] = hydrated;
+      }
+
+      final rawDishes = rawSugg['mon_an'];
+      if (rawDishes is List) {
+        for (final item in rawDishes) {
+          if (item is! Map) continue;
+          final id = (item['ma_mon_an'] ?? '').toString();
+          final realDish = catalog.dishesById[id];
+          if (realDish != null &&
+              (item['hinh_anh'] == null ||
+                  item['hinh_anh'].toString().isEmpty)) {
+            item['hinh_anh'] = realDish['hinh_anh']?.toString() ?? '';
+          }
+        }
+      }
     }
 
     final chatRes = ChatAIResponse.fromJson({
       'success': true,
-      'conversation_id': sessionId ?? 'gemini_${DateTime.now().millisecondsSinceEpoch}',
+      'conversation_id':
+          sessionId ?? '${idPrefix}_${DateTime.now().millisecondsSinceEpoch}',
       ...parsed,
     });
     return _fromLlmResponse(LlmChatResponse.fromChatAIResponse(chatRes));
+  }
+
+  Future<_RagCatalog> _loadFirestoreCatalogForRag() async {
+    if (!FirebaseBootstrap.isInitialized) {
+      return const _RagCatalog.empty();
+    }
+    try {
+      final db = FirebaseFirestore.instance;
+      final results = await Future.wait([
+        db.collection('dishes').limit(25).get(),
+        db.collection('ingredients').limit(40).get(),
+        db.collection('stalls').limit(20).get(),
+      ]);
+      final dishSnap = results[0];
+      final ingSnap = results[1];
+      final stallSnap = results[2];
+
+      final dishesById = <String, Map<String, dynamic>>{};
+      final buf = StringBuffer('DANH MỤC CHỢ DNGO HIỆN CÓ:\nMón ăn:\n');
+      for (final d in dishSnap.docs) {
+        final data = Map<String, dynamic>.from(d.data());
+        final id = (data['ma_mon_an'] ?? d.id).toString();
+        dishesById[id] = data;
+        buf.writeln('- [$id] ${data['ten_mon_an'] ?? ''}');
+      }
+
+      final ingredientsById = <String, Map<String, dynamic>>{};
+      buf.writeln('Nguyên liệu:');
+      for (final i in ingSnap.docs) {
+        final data = Map<String, dynamic>.from(i.data());
+        final id = (data['ma_nguyen_lieu'] ?? i.id).toString();
+        ingredientsById[id] = data;
+        final price = data['gia_cuoi'] ?? data['gia_goc'] ?? 0;
+        final unit = data['don_vi'] ?? 'Phần';
+        buf.writeln('- [$id] ${data['ten_nguyen_lieu'] ?? ''} ($price đ/$unit)');
+      }
+
+      final stallsById = <String, Map<String, dynamic>>{
+        for (final s in stallSnap.docs) s.id: Map<String, dynamic>.from(s.data()),
+      };
+
+      return _RagCatalog(
+        dishesById: dishesById,
+        ingredientsById: ingredientsById,
+        stallsById: stallsById,
+        promptSummary: buf.toString(),
+      );
+    } catch (_) {
+      return const _RagCatalog.empty();
+    }
   }
 
   Future<AiReplyEntity> _sendViaBackendFallback({
@@ -225,4 +474,24 @@ class AiRemoteDataSource {
       statusCode: status,
     );
   }
+}
+
+class _RagCatalog {
+  final Map<String, Map<String, dynamic>> dishesById;
+  final Map<String, Map<String, dynamic>> ingredientsById;
+  final Map<String, Map<String, dynamic>> stallsById;
+  final String promptSummary;
+
+  const _RagCatalog({
+    required this.dishesById,
+    required this.ingredientsById,
+    required this.stallsById,
+    required this.promptSummary,
+  });
+
+  const _RagCatalog.empty()
+      : dishesById = const {},
+        ingredientsById = const {},
+        stallsById = const {},
+        promptSummary = '';
 }
