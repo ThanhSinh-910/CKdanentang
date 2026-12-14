@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>DNGO — Final Capstone Technical Report (VKU-MOB2026)</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      color: #102F28;
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+      font-size: 10.6pt;
+      line-height: 1.62;
+    }
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+    .avoid-break {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    /* Cover Page */
+    .cover {
+      min-height: 254mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 2px solid #047857;
+      border-radius: 16px;
+      padding: 26px 28px;
+      background: linear-gradient(180deg, #F6F8F6 0%, #FFFFFF 36%, #F6F8F6 100%);
+    }
+    .cover-top {
+      text-align: center;
+      border-bottom: 2px solid #B6EAD7;
+      padding-bottom: 16px;
+    }
+    .uni-name {
+      font-size: 11.5pt;
+      font-weight: 800;
+      color: #064E3B;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .dept-name {
+      font-size: 10pt;
+      font-weight: 600;
+      color: #047857;
+      margin-top: 3px;
+    }
+    .cover-center {
+      text-align: center;
+      padding: 24px 8px;
+    }
+    .course-pill {
+      display: inline-block;
+      background: #DCF6EA;
+      color: #064E3B;
+      border: 1px solid #B6EAD7;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 9.2pt;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      margin-bottom: 18px;
+      text-transform: uppercase;
+    }
+    .cover-title {
+      font-size: 25pt;
+      font-weight: 900;
+      color: #063426;
+      line-height: 1.22;
+      margin: 0 0 12px 0;
+    }
+    .cover-sub {
+      font-size: 12.5pt;
+      color: #047857;
+      font-weight: 600;
+      margin: 0 0 18px 0;
+    }
+    .cover-meta {
+      background: #ffffff;
+      border: 1px solid #DEE7E2;
+      border-left: 5px solid #047857;
+      border-radius: 10px;
+      padding: 14px 18px;
+      text-align: left;
+      margin-top: 14px;
+    }
+    .cover-meta p { margin: 5px 0; font-size: 10pt; }
+    .cover-bottom {
+      text-align: center;
+      border-top: 1px solid #DEE7E2;
+      padding-top: 12px;
+      font-size: 9.8pt;
+      color: #586D66;
+      font-weight: 600;
+    }
+    /* Typography */
+    .chapter-banner {
+      background: linear-gradient(135deg, #063426 0%, #047857 100%);
+      color: #ffffff;
+      padding: 14px 18px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      page-break-after: avoid;
+    }
+    .chapter-banner .ch-num {
+      font-size: 8.8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #C9F68F;
+      font-weight: 700;
+    }
+    .chapter-banner h1 {
+      margin: 4px 0 0 0;
+      font-size: 16.5pt;
+      color: #ffffff;
+    }
+    h2 {
+      color: #064E3B;
+      font-size: 13pt;
+      border-bottom: 2px solid #B6EAD7;
+      padding-bottom: 4px;
+      margin: 18px 0 9px 0;
+      page-break-after: avoid;
+    }
+    h3 {
+      color: #047857;
+      font-size: 11pt;
+      margin: 13px 0 6px 0;
+      page-break-after: avoid;
+    }
+    p { margin: 0 0 9px 0; text-align: justify; }
+    ul, ol { margin: 6px 0 11px 0; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 9.2pt;
+      page-break-inside: avoid;
+    }
+    th {
+      background: #064E3B;
+      color: #ffffff;
+      text-align: left;
+      padding: 7px 8px;
+      font-weight: 700;
+    }
+    td {
+      border: 1px solid #DEE7E2;
+      padding: 6px 8px;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #F8FBFA; }
+    .callout {
+      background: #DCF6EA;
+      border-left: 4px solid #047857;
+      padding: 10px 13px;
+      border-radius: 0 10px 10px 0;
+      margin: 10px 0 13px 0;
+      font-size: 9.6pt;
+      page-break-inside: avoid;
+    }
+    .callout-amber {
+      background: #FFF0DA;
+      border-left: 4px solid #AE450D;
+      padding: 10px 13px;
+      border-radius: 0 10px 10px 0;
+      margin: 10px 0 13px 0;
+      font-size: 9.6pt;
+      page-break-inside: avoid;
+    }
+    .diagram-box {
+      border: 1px solid #DEE7E2;
+      background: #FAFDFB;
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+    .fig-caption {
+      font-size: 8.8pt;
+      color: #586D66;
+      font-style: italic;
+      text-align: center;
+      margin-top: 6px;
+    }
+    .shots-2col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin: 12px 0;
+      page-break-inside: avoid;
+    }
+    .shot-frame {
+      border: 1px solid #DEE7E2;
+      border-radius: 12px;
+      padding: 10px;
+      background: #F6F8F6;
+      text-align: center;
+    }
+    .shot-frame img {
+      width: 78%;
+      max-height: 148mm;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid #C8D7D0;
+      box-shadow: 0 3px 10px rgba(6,52,38,0.10);
+    }
+    .shot-frame .cap {
+      font-size: 8.8pt;
+      color: #064E3B;
+      font-weight: 700;
+      margin-top: 7px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 12px 0 16px 0;
+      page-break-inside: avoid;
+    }
+    .kpi-card {
+      background: #F6F8F6;
+      border: 1px solid #DEE7E2;
+      border-top: 3px solid #047857;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .kpi-card .num { font-size: 14.5pt; font-weight: 800; color: #064E3B; }
+    .kpi-card .lbl { font-size: 8.2pt; color: #586D66; margin-top: 2px; }
+    .swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid #94A3B8;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+    code {
+      background: #EEF4F1;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 8.8pt;
+      color: #064E3B;
+    }
+    pre {
+      background: #063426;
+      color: #DCF6EA;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      font-size: 8.3pt;
+      line-height: 1.45;
+      overflow-x: auto;
+      page-break-inside: avoid;
+    }
+    .bar-bg { width: 100%; background: #E5ECE8; height: 9px; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #047857; border-radius: 99px; }
+    .toc-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dotted #C8D7D0;
+      padding: 4px 0;
+      font-size: 9.8pt;
+    }
+    .toc-row.major { font-weight: 700; color: #064E3B; margin-top: 6px; }
+    .toc-row.sub { padding-left: 16px; color: #102F28; }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE 1: COVER PAGE -->
+  <div class="cover">
+    <div class="cover-top">
+      <div class="uni-name">Trường Đại học Công nghệ Thông tin và Truyền thông Việt – Hàn (VKU)</div>
+      <div class="dept-name">Khoa Khoa học Máy tính • Bộ môn Kỹ thuật Phần mềm</div>
+    </div>
+
+    <div class="cover-center">
+      <div class="course-pill">Đồ án Môn học • VKU-MOB2026 (Milestone 4 — 60%)</div>
+      <h1 class="cover-title">DNGO — NỀN TẢNG ĐI CHỢ ONLINE<br/>KẾT NỐI CHỢ TRUYỀN THỐNG</h1>
+      <p class="cover-sub">Ứng dụng Di động Đa nền tảng Flutter tích hợp Clean Architecture, Offline-First SQLite,<br/>Google ML Kit On-Device AI &amp; Gemini Streaming RAG</p>
+
+      <div class="cover-meta">
+        <p><strong>Học phần:</strong> Phát triển Ứng dụng Di động Đa nền tảng (Cross-Platform Mobile App Development)</p>
+        <p><strong>Giảng viên hướng dẫn:</strong> TS. Nguyễn Thành Tuấn (Dr. Nguyen Thanh Tuan)</p>
+        <p><strong>Nhóm thực hiện:</strong></p>
+        <ul>
+          <li>Trần Khim Bá Triều — MSSV: <code>23IT287</code> (Nhóm trưởng)</li>
+          <li>Nguyễn Thành Sinh — MSSV: <code>23IT.B188</code></li>
+          <li>Trần Văn Định — MSSV: <code>23IT.B042</code></li>
+          <li>Nguyễn Thanh Long — MSSV: <code>23IT.B120</code></li>
+        </ul>
+        <p><strong>Phiên bản phát hành:</strong> <code>v1.0.0+1</code> • <strong>Figma Prototype:</strong> <code>week-7 / node-id=51-8924 (540 frames)</code></p>
+      </div>
+    </div>
+
+    <div class="cover-bottom">
+      Đà Nẵng, Tháng 12 Năm 2026 • Hồ sơ Bảo vệ Đồ án Chính thức
+    </div>
+  </div>
+
+  <!-- PAGE 2: DECLARATION & TEAM CONTRIBUTION -->
+  <div class="page-break"></div>
+  <h2>Lời Cam Đoan &amp; Phân Công Nhiệm Vụ Nhóm</h2>
+  <p>Nhóm thực hiện xin cam đoan toàn bộ mã nguồn ứng dụng <strong>DNGO</strong>, tệp cấu hình quy tắc bảo mật <code>firestore.rules</code>, bộ kiểm thử tự động và các số liệu đo đạc hiệu năng/độ phủ trong báo cáo này là kết quả nghiên cứu, thiết kế và triển khai thực tế của nhóm dưới sự hướng dẫn của Giảng viên bộ môn. Các số liệu về bài kiểm thử, độ trễ AI, độ phủ dòng lệnh (LCOV) và mã băm SHA-256 tệp phát hành đều được trích xuất trực tiếp từ công cụ chuẩn của Flutter SDK và Android SDK.</p>
+
+  <h3>Bảng Phân Công &amp; Tỷ Lệ Đóng Góp Thành Viên</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:6%;">STT</th>
+        <th style="width:24%;">Họ và Tên</th>
+        <th style="width:14%;">MSSV</th>
+        <th style="width:42%;">Phân hệ &amp; Trách nhiệm Kỹ thuật</th>
+        <th style="width:14%;">Đóng góp (%)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>Trần Khim Bá Triều</td>
+        <td>23IT287</td>
+        <td>Trưởng nhóm, Clean Architecture, Bếp AI Streaming RAG &amp; On-Device ML Kit Telemetry, Ký số phát hành, CI/CD GitHub Actions &amp; Fastlane.</td>
+        <td>25%</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Nguyễn Thành Sinh</td>
+        <td>23IT.B188</td>
+        <td>Cơ sở dữ liệu Cloud Firestore 16 Collections, Bảo mật <code>firestore.rules</code> RBAC, Động cơ Offline-First SQLite (<code>SyncManager</code>, <code>ConflictResolver</code>).</td>
+        <td>25%</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Trần Văn Định</td>
+        <td>23IT.B042</td>
+        <td>Hệ thống UI/UX Figma <code>week-7</code> Light/Dark Mode, Phân hệ Người mua &amp; Tiểu thương, Bản đồ CartoDB + OSRM &amp; Sổ địa chỉ.</td>
+        <td>25%</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>Nguyễn Thanh Long</td>
+        <td>23IT.B120</td>
+        <td>Phân hệ Shipper COD, Quản lý chợ 4 tab (Duyệt đối tác, Sơ đồ sạp, Thu thuế, Sổ thu chi, CSV UTF-8 BOM) &amp; Kiểm thử tự động 178 tests.</td>
+        <td>25%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>Xác nhận tỷ lệ đóng góp &amp; Minh bạch số liệu:</strong> Bốn thành viên thống nhất mức đóng góp ngang bằng (<strong>25% / thành viên</strong>). Toàn bộ mã nguồn, kết quả <code>178 / 178</code> tests và thông số LCOV được trích xuất trực tiếp từ công cụ chuẩn của Flutter SDK &amp; Android SDK.
+  </div>
+
+  <h3>Tổng hợp Các Mốc Báo Cáo Đã Hoàn Thành</h3>
+  <table>
+    <thead><tr><th>Mốc</th><th>Trọng số</th><th>Hạn mốc</th><th>Nội dung trọng tâm</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Report 1 (M1)</strong></td><td>10%</td><td>Tuần 4</td><td>Đề xuất đề tài, 4 User Personas, FR/NFR, Figma Prototype 540 frames</td><td>Hoàn thành</td></tr>
+      <tr><td><strong>Report 2 (M2)</strong></td><td>15%</td><td>Tuần 8</td><td>Clean Architecture, 16 Firestore Collections ERD, <code>firestore.rules</code> RBAC</td><td>Hoàn thành</td></tr>
+      <tr><td><strong>Report 3 (M3)</strong></td><td>15%</td><td>Tuần 11</td><td>AI kép (ML Kit + Gemini RAG), Offline Sync, Benchmark &amp; 178 Unit/Widget Tests</td><td>Hoàn thành</td></tr>
+      <tr><td><strong>Report 4 (M4)</strong></td><td>60%</td><td>Tuần 13</td><td>Báo cáo kỹ thuật tổng hợp, Slide bảo vệ 12 trang, Signed APK/AAB &amp; Kit Demo</td><td>Hoàn thành</td></tr>
+    </tbody>
+  </table>
+
+  <!-- PAGE 3: ABSTRACT -->
+  <div class="page-break"></div>
+  <h2>Tóm Tắt Đề Tài (Abstract)</h2>
+  <h3>Tóm tắt (Tiếng Việt)</h3>
+  <p>Tại Việt Nam, chợ truyền thống đóng vai trò trụ cột trong chuỗi cung ứng thực phẩm tươi sống hằng ngày, nhưng phần lớn hoạt động kết nối giữa người nội trợ, tiểu thương quầy sạp, shipper nội khu và ban quản lý chợ vẫn vận hành thủ công. Hệ quả là người mua khó ước lượng nguyên liệu theo thực đơn và dễ gián đoạn thao tác khi sóng di động yếu trong chợ/chung cư; tiểu thương thiếu cảnh báo tồn kho và công cụ tiếp nhận đơn trực tuyến; shipper thiếu quy trình gom đơn đa sạp kèm đối soát tiền thu hộ COD; còn ban quản lý thiếu công cụ duyệt đối tác, theo dõi sơ đồ mặt bằng sạp và thu thuế minh bạch.</p>
+  <p>Đồ án xây dựng ứng dụng di động đa nền tảng <strong>DNGO</strong> bằng <strong>Flutter &amp; Dart</strong> theo mô hình <strong>Clean Architecture 3 tầng</strong> (<code>presentation / domain / data</code>) kết hợp <strong>BLoC/Cubit</strong> và <strong>GetIt</strong>. Giao diện ứng dụng được đồng bộ trực tiếp từ hệ thống thiết kế <strong>Figma <code>week-7</code> (540 frames)</strong> theo bảng màu DNGO Emerald hỗ trợ đầy đủ <strong>Light Mode</strong> và <strong>Dark Mode</strong> cho tất cả bốn vai trò. Về kỹ thuật lõi, DNGO tích hợp cơ chế <strong>Offline-First SQLite</strong> (4 bảng cục bộ kèm hàng đợi đồng bộ <code>SyncManager</code> tối đa 3 lần thử lại và <code>ConflictResolver</code> chiến lược <em>Last-Write-Wins</em>), mô hình <strong>AI kép</strong> gồm <strong>On-Device AI (Google ML Kit Image Labeling &amp; OCR)</strong> đo độ trễ thực bằng <code>Stopwatch</code> đạt <strong>100.00%</strong> độ chính xác trên 28 mẫu thử nghiệm (độ trễ trung bình <strong>1.902 ms</strong>, P95 <strong>9.440 ms</strong>) song song với <strong>Gemini 2.5 Flash Streaming + Catalog RAG</strong>, bản đồ tương tác <strong>CartoDB + OSRM</strong> và lớp bảo mật <strong>Cloud Firestore RBAC</strong> trên 16 collections/subcollections.</p>
+  <p>Kết quả kiểm chứng tự động ghi nhận <strong>0 lỗi phân tích tĩnh</strong> (<code>flutter analyze</code>), <strong>178 / 178 bài kiểm thử pass</strong>, độ phủ dòng lệnh đạt <strong>80.53%</strong> ở phân hệ AI Scanner, <strong>95.18%</strong> trên toàn bộ tầng Domain và <strong>67.12%</strong> ở lõi Offline Sync, đồng thời đóng gói ký số thành công bản phát hành Android <code>DNGO-v1.0.0-signed.apk</code> và <code>DNGO-v1.0.0-signed.aab</code>.</p>
+
+  <h3>Abstract (English)</h3>
+  <p><strong>DNGO</strong> is a cross-platform Flutter application engineered to modernize Vietnam's traditional fresh food markets by uniting four stakeholders—Buyers, Stall Sellers, Local Shippers, and Market Administrators—inside a single cohesive ecosystem. Following Feature-First Clean Architecture with <code>flutter_bloc</code>, <code>GetIt</code>, and a 540-frame Figma design system supporting both Material 3 Light and Dark themes, DNGO ensures continuous shopping operations under unstable mobile connectivity through an SQLite Offline-First persistence engine powered by a FIFO synchronization queue and Last-Write-Wins conflict resolution.</p>
+  <p>To deliver both intelligent meal planning and zero-cost offline ingredient discovery, the system implements a dual-track AI pipeline combining real-time <strong>Gemini 2.5 Flash Streaming with Catalog RAG</strong> and <strong>On-Device Google ML Kit Image Labeling &amp; OCR</strong> backed by a bilingual semantic matcher. Empirical evaluation demonstrates <strong>100.00%</strong> matching accuracy across 28 benchmark cases (mean pipeline latency <strong>1.902 ms</strong>, P95 <strong>9.440 ms</strong>), <strong>178 / 178</strong> passing automated tests with zero static analysis diagnostics, strict Row-Level Security across 16 Firestore collections/subcollections, and cryptographically signed Android APK/AAB release artifacts ready for production distribution.</p>
+
+  <p><strong>Từ khóa:</strong> <em>Flutter, Clean Architecture, Offline-First SQLite, Google ML Kit, On-Device AI, Gemini Streaming RAG, Cloud Firestore RBAC, Cross-Platform Mobile Development.</em></p>
+
+  <!-- PAGE 4: TABLE OF CONTENTS -->
+  <div class="page-break"></div>
+  <h2>Mục Lục Tổng Hợp (Table of Contents)</h2>
+  <div class="toc-row major"><span>Lời Cam Đoan &amp; Bảng Phân Công Thành Viên</span><span>Trang 2</span></div>
+  <div class="toc-row major"><span>Tóm Tắt Đề Tài (Abstract VI / EN)</span><span>Trang 3</span></div>
+  <div class="toc-row major"><span>Chương 1: Giới Thiệu Đề Tài &amp; Bài Toán Thực Tiễn</span><span>Chương 1</span></div>
+  <div class="toc-row sub"><span>1.1 Bối cảnh thị trường chợ truyền thống &amp; Nhu cầu chuyển đổi số</span><span>§1.1</span></div>
+  <div class="toc-row sub"><span>1.2 Điểm nghẽn của 4 nhóm chủ thể &amp; Mục tiêu đề tài (CLO1–CLO4)</span><span>§1.2</span></div>
+  <div class="toc-row sub"><span>1.3 Đối chiếu DNGO với các mô hình hiện hữu</span><span>§1.3</span></div>
+  <div class="toc-row major"><span>Chương 2: Phân Tích Yêu Cầu &amp; Thiết Kế UI/UX Đa Vai Trò</span><span>Chương 2</span></div>
+  <div class="toc-row sub"><span>2.1 Chân dung người dùng (User Personas) &amp; Đặc tả chức năng (FR/NFR)</span><span>§2.1</span></div>
+  <div class="toc-row sub"><span>2.2 Luồng nghiệp vụ liên thông 4 vai trò (Sequence Diagram)</span><span>§2.2</span></div>
+  <div class="toc-row sub"><span>2.3 Hệ thống Design Tokens từ Figma week-7 &amp; Material 3 Light/Dark Mode</span><span>§2.3</span></div>
+  <div class="toc-row sub"><span>2.4 Bộ ảnh chụp màn hình Flutter thực tế cho cả 4 vai trò (Hình 2.1 – 2.10)</span><span>§2.4</span></div>
+  <div class="toc-row major"><span>Chương 3: Thiết Kế Hệ Thống, Kiến Trúc Sạch &amp; Bảo Mật Dữ Liệu</span><span>Chương 3</span></div>
+  <div class="toc-row sub"><span>3.1 Clean Architecture 3 tầng, Cây thư mục &amp; Dependency Injection (GetIt)</span><span>§3.1</span></div>
+  <div class="toc-row sub"><span>3.2 Thiết kế Cơ sở dữ liệu Cloud Firestore (16 Collections) &amp; SQLite DDL</span><span>§3.2</span></div>
+  <div class="toc-row sub"><span>3.3 Chính sách Bảo mật Row-Level Security (firestore.rules)</span><span>§3.3</span></div>
+  <div class="toc-row sub"><span>3.4 Kiến trúc Offline-First SQLite, SyncManager &amp; ConflictResolver</span><span>§3.4</span></div>
+  <div class="toc-row major"><span>Chương 4: Công Nghệ Nâng Cao &amp; Trí Tuệ Nhân Tạo</span><span>Chương 4</span></div>
+  <div class="toc-row sub"><span>4.1 Pipeline AI Kép: On-Device Google ML Kit &amp; Đo lường Latency Stopwatch</span><span>§4.1</span></div>
+  <div class="toc-row sub"><span>4.2 Trợ lý Bếp AI Streaming (Gemini 2.5 Flash) &amp; Catalog RAG</span><span>§4.2</span></div>
+  <div class="toc-row sub"><span>4.3 Bản đồ Tương tác (CartoDB + OSRM) &amp; Điều phối Shipper / Quản lý Chợ</span><span>§4.3</span></div>
+  <div class="toc-row major"><span>Chương 5: Kiểm Thử Tự Động, Đo Đạc Hiệu Năng &amp; Phát Hành</span><span>Chương 5</span></div>
+  <div class="toc-row sub"><span>5.1 Chiến lược Kiểm thử Đa tầng &amp; Kết quả Benchmark AI On-Device</span><span>§5.1</span></div>
+  <div class="toc-row sub"><span>5.2 Phân tích Độ phủ Mã nguồn LCOV thực tế (coverage/lcov.info)</span><span>§5.2</span></div>
+  <div class="toc-row sub"><span>5.3 Ký số Production APK/AAB, CI/CD GitHub Actions &amp; Tính minh bạch kiểm thử</span><span>§5.3</span></div>
+  <div class="toc-row major"><span>Chương 6: Kết Luận, Bài Học Kinh Nghiệm &amp; Hướng Phát Triển</span><span>Chương 6</span></div>
+  <div class="toc-row major"><span>Tài Liệu Tham Khảo &amp; Phụ Lục A, B</span><span>Phụ lục</span></div>
+
+  <h3>Danh Mục Sơ Đồ &amp; Bảng Biểu Chính</h3>
+  <ul>
+    <li><strong>Hình 2.1 – 2.10:</strong> Bộ 10 màn hình ứng dụng Flutter thực tế độ phân giải cao (Light &amp; Dark Mode cho 4 vai trò).</li>
+    <li><strong>Hình 2.0 (Sequence Diagram):</strong> Luồng đơn hàng khép kín Buyer → Seller → Shipper → Admin COD Settlement.</li>
+    <li><strong>Hình 3.1:</strong> Kiến trúc Clean Architecture 3 tầng &amp; Dependency Injection GetIt.</li>
+    <li><strong>Hình 3.2:</strong> Sơ đồ Thực thể Kết hợp (ERD) 16 Cloud Firestore Collections &amp; 4 SQLite Tables.</li>
+    <li><strong>Hình 3.3:</strong> Máy trạng thái Offline-First SyncQueue &amp; Last-Write-Wins Conflict Resolver.</li>
+    <li><strong>Hình 4.1:</strong> Pipeline AI Kép (Google ML Kit On-Device + Gemini 2.5 Flash Streaming RAG).</li>
+    <li><strong>Hình 5.1:</strong> Biểu đồ Độ phủ LCOV thực tế theo từng phân hệ cốt lõi.</li>
+  </ul>
+
+  <!-- CHAPTER 1 -->
+  <div class="page-break"></div>
+  <div class="chapter-banner">
+    <div class="ch-num">Chapter 1</div>
+    <h1>Introduction &amp; Problem Space</h1>
+  </div>
+
+  <h2>1.1 Bối Cảnh Thị Trường Chợ Truyền Thống &amp; Nhu Cầu Số Hóa</h2>
+  <p>Chợ truyền thống tại các thành phố lớn ở Việt Nam như Chợ Hàn, Chợ Cồn (Đà Nẵng) hay Chợ Bến Thành (TP.HCM) mang lại giá trị đặc thù về độ tươi ngon, đa dạng mặt hàng theo mùa và giá cả hợp lý. Tuy vậy, quá trình đô thị hóa và nhịp sống công nghiệp đặt ra áp lực thời gian rất lớn cho người tiêu dùng trẻ, đồng thời khiến tiểu thương truyền thống mất dần thị phần vào các siêu thị bán lẻ hiện đại do thiếu hạ tầng đặt hàng trực tuyến.</p>
+  <p>Trong thực tế vận hành, một phiên đi chợ truyền thống khác biệt căn bản với thương mại điện tử thông thường ở ba khía cạnh: (1) <strong>tính liên kết theo món ăn:</strong> người dùng thường nghĩ đến thực đơn bữa tối hoặc mâm cơm trước khi liệt kê từng nguyên liệu lẻ; (2) <strong>tính đa sạp nội khu:</strong> một đơn hàng đi chợ hiếm khi mua tại một cửa hàng duy nhất mà phải gom từ nhiều quầy (thịt, cá, rau, gia vị) trong cùng một chợ; và (3) <strong>điều kiện mạng không đồng đều:</strong> khu vực sạp bên trong lồng chợ hoặc tầng hầm chung cư thường suy giảm tín hiệu 4G/Wi-Fi đột ngột.</p>
+
+  <h2>1.2 Điểm Nghẽn Vận Hành Trên 4 Nhóm Chủ Thể</h2>
+  <table>
+    <thead><tr><th style="width:18%;">Chủ thể</th><th style="width:41%;">Vấn đề thực tế chưa được giải quyết</th><th style="width:41%;">Cách tiếp cận của DNGO</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Người mua</strong><br/>(Buyer)</td>
+        <td>Mất thời gian lên thực đơn; khó nhập tay từng món từ giấy ghi chú đi chợ; dễ mất giỏ hàng hoặc lỗi mạng khi đang thao tác trong lồng chợ.</td>
+        <td>Bếp AI Streaming gợi ý mâm cơm gắn sẵn RAG nguyên liệu thật; Quét AI On-Device ML Kit nhận diện ảnh &amp; OCR danh sách; Giỏ hàng SQLite Offline-First tự đồng bộ.</td>
+      </tr>
+      <tr>
+        <td><strong>Tiểu thương</strong><br/>(Seller)</td>
+        <td>Không kiểm soát được tồn kho sắp hết; ghi chép đơn hàng thủ công dễ sai sót tổng tiền và phương thức thanh toán (COD / VietQR).</td>
+        <td>Dashboard KPI doanh thu ngày, cảnh báo tồn kho &lt; 10 đơn vị, xử lý đơn theo tab trạng thái và hành trình đơn hàng trực quan.</td>
+      </tr>
+      <tr>
+        <td><strong>Shipper</strong><br/>(Giao nhận)</td>
+        <td>Đơn đi chợ cần lấy hàng ở nhiều sạp dễ bỏ sót món; không có công cụ theo dõi khoản tiền thu hộ COD đã nộp hay đang giữ.</td>
+        <td>Bộ lọc đơn theo khu chợ, checklist lấy hàng từng sạp (<code>pickedUpStalls</code>), cập nhật tọa độ giao GPS và phiếu đối soát <code>cod_settlements</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Quản lý chợ</strong><br/>(Admin)</td>
+        <td>Quản lý mặt bằng quầy sạp trên giấy rời rạc; thu thuế sạp hàng tháng dễ thất lạc biên lai; tổng hợp sổ thu chi mất nhiều công sức.</td>
+        <td>Bản đồ lưới sơ đồ sạp (<code>flutter_map</code>), xét duyệt đối tác mới, thu thuế theo kỳ (<code>tax_receipts</code>), sổ thu chi và xuất CSV chuẩn UTF-8 BOM.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <h2>1.3 Mục Tiêu Đề Tài &amp; Ánh Xạ Chuẩn Đầu Ra (VKU-MOB2026)</h2>
+  <p>Đề tài đặt mục tiêu hoàn thiện một sản phẩm di động đa nền tảng sẵn sàng vận hành thực tế và đáp ứng trọn vẹn bốn chuẩn đầu ra (Course Learning Outcomes) của học phần <strong>VKU-MOB2026</strong>:</p>
+  <table>
+    <thead><tr><th style="width:12%;">Chuẩn CLO</th><th style="width:38%;">Nội dung yêu cầu học phần</th><th style="width:50%;">Minh chứng đáp ứng trong DNGO</th></tr></thead>
+    <tbody>
+      <tr><td><strong>CLO1</strong></td><td>Thiết kế UI/UX di động hiện đại, đồng bộ Design System và Responsive đa kích thước</td><td>Đồng bộ từ 540 frames Figma <code>week-7</code>, triển khai <code>DngoThemeX</code> Light/Dark Mode trên toàn hệ thống, hỗ trợ khung Mobile &amp; Web Desktop (max-width <code>520px</code>).</td></tr>
+      <tr><td><strong>CLO2</strong></td><td>Xây dựng kiến trúc ứng dụng sạch (Clean Architecture), quản lý state và bảo mật Cloud DB</td><td>Clean Architecture 3 tầng + <code>flutter_bloc</code> + <code>GetIt</code>, Cloud Firestore 16 collections kèm 450 dòng <code>firestore.rules</code> RBAC.</td></tr>
+      <tr><td><strong>CLO3</strong></td><td>Tích hợp tính năng nâng cao: AI, Offline-First Sync &amp; GPS/Maps</td><td>Google ML Kit On-Device (Image + OCR), Gemini 2.5 Flash Streaming RAG, SQLite <code>SyncManager</code> (LWW) và CartoDB + OSRM Routing.</td></tr>
+      <tr><td><strong>CLO4</strong></td><td>Kiểm thử tự động toàn diện, đánh giá hiệu năng, CI/CD &amp; đóng gói phát hành</td><td><code>0</code> lỗi <code>flutter analyze</code>, <code>178/178</code> tests pass, đo đạc LCOV thật, ký số thành công <code>APK/AAB</code> và thiết lập GitHub Actions + Fastlane.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>1.4 So Sánh DNGO Với Các Nền Tảng Hiện Hữu</h2>
+  <table>
+    <thead><tr><th>Tiêu chí đánh giá</th><th>Ứng dụng Giao đồ ăn đại trà</th><th>Mua bán Chợ truyền thống trực tiếp</th><th>Hệ thống DNGO (Đề xuất)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Hỗ trợ gom nhiều sạp / đơn</strong></td><td>Thường giới hạn 1 cửa hàng / đơn</td><td>Người mua tự đi từng sạp</td><td><strong>Có</strong> — Checklist gom đa sạp cho Shipper</td></tr>
+      <tr><td><strong>Hoạt động khi mất mạng (Offline)</strong></td><td>Hạn chế, thường báo lỗi mạng</td><td>Không áp dụng số hóa</td><td><strong>Toàn diện</strong> — SQLite + <code>SyncQueue</code> + LWW</td></tr>
+      <tr><td><strong>On-Device AI (0đ API / Offline)</strong></td><td>Không hỗ trợ</td><td>Không</td><td><strong>Có</strong> — ML Kit Image + OCR + đo <code>ms</code></td></tr>
+      <tr><td><strong>Quản trị Ban Quản lý Chợ</strong></td><td>Không cung cấp</td><td>Sổ sách giấy truyền thống</td><td><strong>Tích hợp</strong> — Sơ đồ sạp, Thuế, Sổ thu chi CSV</td></tr>
+    </tbody>
+  </table>
+
+  <!-- CHAPTER 2 -->
+  <div class="page-break"></div>
+  <div class="chapter-banner">
+    <div class="ch-num">Chapter 2</div>
+    <h1>Requirements Analysis &amp; Mobile UI/UX Design</h1>
+  </div>
+
+  <h2>2.1 Phân Tích Chân Dung Người Dùng (4 Vai Trò Hệ Sinh Thái)</h2>
+  <ul>
+    <li><strong>Người mua (<code>nguoi_mua</code>):</strong> Cần trải nghiệm tìm kiếm nguyên liệu nhanh, tư vấn món ăn từ AI theo ngân sách, quét danh sách viết tay/ảnh thực phẩm bằng camera, giỏ hàng hoạt động ổn định khi mất mạng và theo dõi trạng thái đơn minh bạch.</li>
+    <li><strong>Tiểu thương (<code>nguoi_ban</code>):</strong> Cần quản lý danh mục nguyên liệu của sạp, theo dõi doanh thu trong ngày, nhận cảnh báo mặt hàng sắp hết (<code>stock &lt; 10</code>), xác nhận hoặc từ chối đơn kèm lý do chuẩn hóa.</li>
+    <li><strong>Shipper (<code>shipper</code> / <code>nguoi_giao_hang</code>):</strong> Cần bật trạng thái trực tuyến, lọc danh sách đơn chờ nhận theo chợ, tick tiến độ gom từng quầy sạp, chỉ đường GPS đến người mua và đối soát ví tiền thu hộ COD.</li>
+    <li><strong>Quản lý chợ (<code>quan_ly_cho</code>):</strong> Cần giám sát hoạt động toàn chợ theo thời gian thực, duyệt hồ sơ đăng ký mới của Tiểu thương/Shipper, cập nhật vị trí quầy trên sơ đồ chợ, thu thuế định kỳ và xuất báo cáo CSV.</li>
+  </ul>
+
+  <h2>2.2 Đặc Tả Yêu Cầu Chức Năng (FR) &amp; Phi Chức Năng (NFR)</h2>
+  <table>
+    <thead><tr><th style="width:9%;">Mã</th><th style="width:23%;">Tên chức năng</th><th style="width:15%;">Vai trò</th><th style="width:53%;">Mô tả logic &amp; Nghiệp vụ cốt lõi</th></tr></thead>
+    <tbody>
+      <tr><td><strong>FR-01</strong></td><td>Đăng ký &amp; RBAC 4 vai trò</td><td>Tất cả</td><td>Xác thực Firebase Auth; kiểm tra trường <code>role</code> và <code>status == approved</code> cho đối tác trước khi vào dashboard.</td></tr>
+      <tr><td><strong>FR-02</strong></td><td>Duyệt chợ &amp; Kho nguyên liệu</td><td>Người mua</td><td>Lọc nguyên liệu theo Chợ, Sạp, Danh mục, Flash Sale cuối chợ &amp; Mâm cơm 1 chạm; hỗ trợ bộ đệm SQLite offline.</td></tr>
+      <tr><td><strong>FR-03</strong></td><td>Trợ lý Bếp AI Streaming + RAG</td><td>Người mua</td><td><code>Gemini 2.5 Flash</code> stream từng chữ, đối chiếu RAG danh mục sạp chợ thực tế và kèm nút thêm nguyên liệu.</td></tr>
+      <tr><td><strong>FR-04</strong></td><td>Quét AI On-Device (Ảnh &amp; OCR)</td><td>Người mua</td><td>Google ML Kit chạy cục bộ, bóc tách số lượng + đơn vị tiếng Việt, gắn nhãn độ trễ (<code>ms • On-Device</code>).</td></tr>
+      <tr><td><strong>FR-05</strong></td><td>Giỏ hàng Offline &amp; Đồng bộ nền</td><td>Người mua</td><td>Lưu thay đổi vào <code>cart_local</code> &amp; <code>sync_queue</code> SQLite; tự xả hàng đợi khi trực tuyến với <code>Last-Write-Wins</code>.</td></tr>
+      <tr><td><strong>FR-06</strong></td><td>Bản đồ &amp; Định tuyến OSRM</td><td>Người mua</td><td>Ghim địa chỉ trên bản đồ <code>CartoDB Voyager</code>, tính khoảng cách km thực tế qua OSRM (fallback Haversine).</td></tr>
+      <tr><td><strong>FR-07</strong></td><td>Đặt đơn, Thanh toán &amp; Hủy Offline</td><td>Người mua</td><td>Hỗ trợ COD / VietQR / VNPay, timeline 5 bước và xếp hàng đợi hủy đơn nếu mất kết nối.</td></tr>
+      <tr><td><strong>FR-08</strong></td><td>Cổng Tiểu thương (CRUD &amp; Đơn)</td><td>Tiểu thương</td><td>Quản lý nguyên liệu, KPI doanh thu hôm nay, cảnh báo tồn kho thấp, xác nhận/từ chối đơn mới.</td></tr>
+      <tr><td><strong>FR-09</strong></td><td>Cổng Shipper (Gom sạp &amp; Ví COD)</td><td>Shipper</td><td>Nhận đơn theo chợ, tick lấy hàng từng sạp, cập nhật vị trí GPS và tạo phiếu đối soát COD.</td></tr>
+      <tr><td><strong>FR-10</strong></td><td>Cổng Quản lý chợ (Thuế &amp; Sơ đồ)</td><td>Quản lý chợ</td><td>Duyệt đối tác, cập nhật sơ đồ lưới chợ, thu thuế sạp, ghi sổ thu chi và xuất file CSV UTF-8 BOM.</td></tr>
+      <tr><td><strong>FR-11</strong></td><td>Chat Realtime, Đánh giá &amp; Khiếu nại</td><td>Mua/Bán/Admin</td><td>Phòng chat <code>chat_rooms</code>, đánh giá đơn hàng <code>reviews</code> và xử lý tranh chấp <code>disputes</code>.</td></tr>
+      <tr><td><strong>FR-12</strong></td><td>Material 3 Light &amp; Dark Mode</td><td>Tất cả</td><td>Đảo màu tức thì bằng nút Sáng/Tối đồng bộ <code>DngoThemeX</code> theo hệ thống token Figma <code>week-7</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <h3>Yêu cầu Phi chức năng (Non-Functional Requirements)</h3>
+  <ul>
+    <li><strong>NFR-01 (Tính mô-đun):</strong> Tách biệt hoàn toàn tầng <code>domain</code> thuần Dart không chứa phụ thuộc UI hay SDK ngoài; tất cả service sử dụng DI thông qua <code>GetIt</code>.</li>
+    <li><strong>NFR-02 (Khả năng chịu lỗi mạng):</strong> Thời gian phản hồi AI On-Device trung bình dưới <code>16.6 ms</code> (đạt chuẩn 60 FPS), bộ đệm SQLite đảm bảo không mất dữ liệu giỏ hàng khi ngắt mạng đột ngột.</li>
+    <li><strong>NFR-03 (An toàn bảo mật):</strong> Chặn hoàn toàn việc ghi đè trường <code>role</code> hay <code>status</code> từ client qua <code>firestore.rules</code>; không đưa khóa ký số hay bí mật vào Git repository.</li>
+    <li><strong>NFR-04 (Đa nền tảng):</strong> Đóng gói chạy gốc trên Android (APK/AAB ký số), sẵn sàng cấu hình Fastlane cho iOS và giao diện Web responsive.</li>
+    <li><strong>NFR-05 (Chất lượng kiểm thử):</strong> <code>flutter analyze</code> đạt <code>0</code> cảnh báo/lỗi; toàn bộ <code>178</code> test tự động vượt qua 100%.</li>
+  </ul>
+
+  <h2>2.3 Luồng Nghiệp Vụ Liên Thông 4 Vai Trò (Sequence Flow)</h2>
+  <div class="diagram-box">
+    <svg width="670" height="275" viewBox="0 0 670 275" xmlns="http://www.w3.org/2000/svg">
+      <!-- Actors -->
+      <rect x="20" y="10" width="110" height="32" rx="8" fill="#DCF6EA" stroke="#047857" stroke-width="1.5"/>
+      <text x="75" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">Người mua</text>
+      <line x1="75" y1="42" x2="75" y2="255" stroke="#94A3B8" stroke-dasharray="4,3"/>
+
+      <rect x="180" y="10" width="110" height="32" rx="8" fill="#FFF0DA" stroke="#AE450D" stroke-width="1.5"/>
+      <text x="235" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#AE450D">Tiểu thương</text>
+      <line x1="235" y1="42" x2="235" y2="255" stroke="#94A3B8" stroke-dasharray="4,3"/>
+
+      <rect x="340" y="10" width="110" height="32" rx="8" fill="#DCF6EA" stroke="#047857" stroke-width="1.5"/>
+      <text x="395" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">Shipper</text>
+      <line x1="395" y1="42" x2="395" y2="255" stroke="#94A3B8" stroke-dasharray="4,3"/>
+
+      <rect x="500" y="10" width="140" height="32" rx="8" fill="#F6F8F6" stroke="#064E3B" stroke-width="1.5"/>
+      <text x="570" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">Firestore &amp; Admin</text>
+      <line x1="570" y1="42" x2="570" y2="255" stroke="#94A3B8" stroke-dasharray="4,3"/>
+
+      <!-- Messages -->
+      <line x1="75" y1="68" x2="564" y2="68" stroke="#047857" stroke-width="1.7"/>
+      <polygon points="570,68 561,64 561,72" fill="#047857"/>
+      <text x="310" y="62" text-anchor="middle" font-size="8.6" font-weight="600" fill="#102F28">1. Đặt đơn hàng (chua_xac_nhan) + Offline SyncQueue</text>
+
+      <line x1="570" y1="98" x2="241" y2="98" stroke="#AE450D" stroke-width="1.7"/>
+      <polygon points="235,98 244,94 244,102" fill="#AE450D"/>
+      <text x="405" y="92" text-anchor="middle" font-size="8.6" font-weight="600" fill="#102F28">2. Realtime Stream đơn mới tới Sạp</text>
+
+      <line x1="235" y1="128" x2="564" y2="128" stroke="#AE450D" stroke-width="1.7"/>
+      <polygon points="570,128 561,124 561,132" fill="#AE450D"/>
+      <text x="405" y="122" text-anchor="middle" font-size="8.6" font-weight="600" fill="#102F28">3. Tiểu thương Xác nhận đơn (da_xac_nhan)</text>
+
+      <line x1="395" y1="158" x2="564" y2="158" stroke="#047857" stroke-width="1.7"/>
+      <polygon points="570,158 561,154 561,162" fill="#047857"/>
+      <text x="482" y="152" text-anchor="middle" font-size="8.6" font-weight="600" fill="#102F28">4. Shipper Nhận đơn &amp; Tick gom từng sạp</text>
+
+      <line x1="395" y1="188" x2="81" y2="188" stroke="#047857" stroke-width="1.7"/>
+      <polygon points="75,188 84,184 84,192" fill="#047857"/>
+      <text x="235" y="182" text-anchor="middle" font-size="8.6" font-weight="600" fill="#102F28">5. Giao hàng GPS (dang_giao) &amp; Thu COD -&gt; hoan_tat</text>
+
+      <line x1="395" y1="218" x2="564" y2="218" stroke="#064E3B" stroke-width="1.7"/>
+      <polygon points="570,218 561,214 561,222" fill="#064E3B"/>
+      <text x="482" y="212" text-anchor="middle" font-size="8.6" font-weight="600" fill="#102F28">6. Gửi phiếu Đối soát COD (cod_settlements)</text>
+
+      <line x1="570" y1="244" x2="81" y2="244" stroke="#586D66" stroke-width="1.4" stroke-dasharray="3,2"/>
+      <polygon points="75,244 84,240 84,248" fill="#586D66"/>
+      <text x="320" y="239" text-anchor="middle" font-size="8.5" fill="#586D66">7. Người mua Đánh giá sao (reviews) &amp; Admin lưu Sổ thu chi</text>
+    </svg>
+    <div class="fig-caption">Hình 2.0 — Luồng tương tác liên thông giữa 4 vai trò trên Cloud Firestore</div>
+  </div>
+
+  <h2>2.4 Hệ Thống Design Tokens Đồng Bộ Từ Figma <code>week-7</code></h2>
+  <p>Giao diện toàn dự án được chuẩn hóa trực tiếp theo tài liệu thiết kế <strong>Figma <code>week-7</code></strong> (<code>node-id=51-8924</code>, tổng cộng <strong>540 frames</strong> chia cho Buyer 292 frames, Seller 82 frames, Shipper 47 frames, Admin 71 frames và Android tokens 48 frames). Lớp mở rộng <code>DngoThemeX</code> trong <code>lib/core/theme/app_theme.dart</code> cung cấp đồng nhất 9 thuộc tính màu ngữ nghĩa cho cả chế độ Sáng và Tối.</p>
+
+  <table>
+    <thead><tr><th>Token / Vai trò màu</th><th>Light Mode (Figma)</th><th>Dark Mode (Emerald Dark)</th><th>Ứng dụng trong UI</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Primary Emerald</strong></td><td><span class="swatch" style="background:#047857;"></span><code>#047857</code></td><td><span class="swatch" style="background:#10B981;"></span><code>#10B981</code></td><td>Nút hành động chính, Tab đang chọn, Progress bar</td></tr>
+      <tr><td><strong>Header Deep Pine</strong></td><td><span class="swatch" style="background:#064E3B;"></span><code>#064E3B</code></td><td><span class="swatch" style="background:#063426;"></span><code>#063426</code></td><td>Gradient Header Buyer/Shipper/Admin &amp; Login</td></tr>
+      <tr><td><strong>Canvas Background</strong></td><td><span class="swatch" style="background:#F6F8F6;"></span><code>#F6F8F6</code></td><td><span class="swatch" style="background:#0B1612;"></span><code>#0B1612</code></td><td>Nền chính các màn hình danh sách &amp; biểu mẫu</td></tr>
+      <tr><td><strong>Card Surface</strong></td><td><span class="swatch" style="background:#FFFFFF;"></span><code>#FFFFFF</code></td><td><span class="swatch" style="background:#13241E;"></span><code>#13241E</code></td><td>Thẻ đơn hàng, thẻ nguyên liệu, thẻ KPI</td></tr>
+      <tr><td><strong>Mint Pill &amp; Ink</strong></td><td><span class="swatch" style="background:#DCF6EA;"></span><code>#DCF6EA</code></td><td><span class="swatch" style="background:#10382B;"></span><code>#10382B</code></td><td>Badge trạng thái AI / Đã thanh toán / Thẻ phụ</td></tr>
+      <tr><td><strong>Amber Warning Pill</strong></td><td><span class="swatch" style="background:#FFF0DA;"></span><code>#FFF0DA</code> / <code>#AE450D</code></td><td><span class="swatch" style="background:#3B2510;"></span><code>#3B2510</code></td><td>Cảnh báo COD, tồn kho thấp, chờ duyệt đối tác</td></tr>
+      <tr><td><strong>Typography &amp; Radius</strong></td><td colspan="2">Font <strong>Roboto</strong> • Input radius <code>15px</code> • Button radius <code>16px</code> • Card radius <code>20px</code></td><td>Thống nhất hệ thống Material 3 đa nền tảng</td></tr>
+    </tbody>
+  </table>
+
+  <!-- PAGE 11-15: 10 REAL APP SCREENSHOTS (2 PER ROW) -->
+  <div class="page-break"></div>
+  <h2>2.5 Giao Diện Thực Tế Trên Flutter Engine (Light &amp; Dark Mode)</h2>
+  <p>Tất cả ảnh màn hình dưới đây được kết xuất trực tiếp từ mã nguồn widget thực tế của DNGO ở độ phân giải chuẩn điện thoại (<code>390x844 @ 2x DPR = 780x1688px</code>) cùng font Roboto &amp; MaterialIcons gốc.</p>
+
+  <div class="shots-2col">
+    <div class="shot-frame">
+      <img src="../screenshots/01_login_light.png" alt="01_login_light"/>
+      <div class="cap">Hình 2.1 — Đăng nhập DNGO Emerald (Light Mode)</div>
+    </div>
+    <div class="shot-frame">
+      <img src="../screenshots/02_login_dark.png" alt="02_login_dark"/>
+      <div class="cap">Hình 2.2 — Đăng nhập DNGO Emerald (Dark Mode)</div>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+  <div class="shots-2col">
+    <div class="shot-frame">
+      <img src="../screenshots/03_buyer_home_light.png" alt="03_buyer_home_light"/>
+      <div class="cap">Hình 2.3 — Trang chủ Người mua &amp; Trợ lý Bếp AI Streaming</div>
+    </div>
+    <div class="shot-frame">
+      <img src="../screenshots/04_buyer_ai_scanner_light.png" alt="04_buyer_ai_scanner_light"/>
+      <div class="cap">Hình 2.4 — Quét AI On-Device ML Kit &amp; Badge độ trễ ms</div>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+  <div class="shots-2col">
+    <div class="shot-frame">
+      <img src="../screenshots/05_buyer_home_dark.png" alt="05_buyer_home_dark"/>
+      <div class="cap">Hình 2.5 — Trang chủ Người mua &amp; Flash Sale (Dark Mode)</div>
+    </div>
+    <div class="shot-frame">
+      <img src="../screenshots/06_buyer_cart_dark.png" alt="06_buyer_cart_dark"/>
+      <div class="cap">Hình 2.6 — Giỏ hàng Offline-First theo Sạp (Dark Mode)</div>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+  <div class="shots-2col">
+    <div class="shot-frame">
+      <img src="../screenshots/07_seller_orders_light.png" alt="07_seller_orders_light"/>
+      <div class="cap">Hình 2.7 — Quản lý Đơn hàng Tiểu thương (Multi-tab &amp; KPI)</div>
+    </div>
+    <div class="shot-frame">
+      <img src="../screenshots/08_shipper_home_light.png" alt="08_shipper_home_light"/>
+      <div class="cap">Hình 2.8 — Bảng điều khiển Shipper &amp; Thẻ nhận đơn COD</div>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+  <div class="shots-2col">
+    <div class="shot-frame">
+      <img src="../screenshots/09_admin_tax_light.png" alt="09_admin_tax_light"/>
+      <div class="cap">Hình 2.9 — Quản lý Chợ: Thu thuế gian hàng &amp; Xuất CSV</div>
+    </div>
+    <div class="shot-frame">
+      <img src="../screenshots/10_admin_home_dark.png" alt="10_admin_home_dark"/>
+      <div class="cap">Hình 2.10 — Trung tâm Điều hành Chợ (Admin Dark Mode)</div>
+    </div>
+  </div>
+
+  <!-- CHAPTER 3 -->
+  <div class="page-break"></div>
+  <div class="chapter-banner">
+    <div class="ch-num">Chapter 3</div>
+    <h1>System Design &amp; Clean Architecture</h1>
+  </div>
+
+  <h2>3.1 Kiến Trúc Clean Architecture 3 Tầng &amp; Dependency Injection</h2>
+  <p>DNGO áp dụng <strong>Feature-First Clean Architecture</strong> phân tách rõ trách nhiệm của mỗi lớp nhằm tối ưu khả năng kiểm thử đơn vị và mở rộng đa nền tảng. Tầng <code>domain</code> chỉ chứa Pure Dart Entities, Abstract Repository Contracts và UseCases đơn nhiệm (ví dụ: <code>GetTaxOverviewUseCase</code>, <code>CollectStallTaxUseCase</code>, <code>AcceptShipperOrderUseCase</code>, <code>AnalyzeIngredientImageUseCase</code>).</p>
+  <p>Quản lý phụ thuộc được cấu hình tập trung tại <code>lib/core/dependency/injection.dart</code> thông qua <code>GetIt</code>, cho phép hoán đổi linh hoạt giữa triển khai Firestore thực tế trên thiết bị và bản Mock/Fake trong môi trường kiểm thử tự động (<code>flutter test</code>).</p>
+
+  <div class="diagram-box">
+    <svg width="670" height="190" viewBox="0 0 670 190" xmlns="http://www.w3.org/2000/svg">
+      <rect x="12" y="16" width="196" height="156" rx="12" fill="#DCF6EA" stroke="#047857" stroke-width="1.6"/>
+      <text x="110" y="39" text-anchor="middle" font-size="11" font-weight="700" fill="#064E3B">Presentation Layer</text>
+      <text x="110" y="59" text-anchor="middle" font-size="9" fill="#102F28">Buyer / Seller / Shipper / Admin UI</text>
+      <text x="110" y="77" text-anchor="middle" font-size="9" fill="#102F28">Material 3 + DngoThemeX</text>
+      <text x="110" y="95" text-anchor="middle" font-size="9" fill="#102F28">BLoC / Cubit State Emitters</text>
+      <text x="110" y="113" text-anchor="middle" font-size="9" fill="#102F28">OfflineStatusBanner Widget</text>
+      <rect x="28" y="130" width="164" height="26" rx="6" fill="#047857"/>
+      <text x="110" y="147" text-anchor="middle" font-size="8.8" font-weight="700" fill="#fff">UI -&gt; UseCase (Zero DB calls)</text>
+
+      <line x1="210" y1="94" x2="235" y2="94" stroke="#047857" stroke-width="2"/>
+
+      <rect x="237" y="16" width="196" height="156" rx="12" fill="#FFF0DA" stroke="#AE450D" stroke-width="1.6"/>
+      <text x="335" y="39" text-anchor="middle" font-size="11" font-weight="700" fill="#AE450D">Domain Layer (Pure Dart)</text>
+      <text x="335" y="59" text-anchor="middle" font-size="9" fill="#102F28">Entities (Equatable)</text>
+      <text x="335" y="77" text-anchor="middle" font-size="9" fill="#102F28">UseCases (Single Action)</text>
+      <text x="335" y="95" text-anchor="middle" font-size="9" fill="#102F28">Repository Interfaces</text>
+      <text x="335" y="113" text-anchor="middle" font-size="9" fill="#102F28">Zero Flutter / Firebase imports</text>
+      <rect x="253" y="130" width="164" height="26" rx="6" fill="#AE450D"/>
+      <text x="335" y="147" text-anchor="middle" font-size="8.8" font-weight="700" fill="#fff">95.18% Line Coverage (32 files)</text>
+
+      <line x1="435" y1="94" x2="460" y2="94" stroke="#047857" stroke-width="2"/>
+
+      <rect x="462" y="16" width="196" height="156" rx="12" fill="#F6F8F6" stroke="#064E3B" stroke-width="1.6"/>
+      <text x="560" y="39" text-anchor="middle" font-size="11" font-weight="700" fill="#064E3B">Data &amp; Core Services</text>
+      <text x="560" y="59" text-anchor="middle" font-size="9" fill="#102F28">Firestore + Firebase Auth</text>
+      <text x="560" y="77" text-anchor="middle" font-size="9" fill="#102F28">SQLite + SyncQueueService</text>
+      <text x="560" y="95" text-anchor="middle" font-size="9" fill="#102F28">OnDeviceAiRepositoryImpl</text>
+      <text x="560" y="113" text-anchor="middle" font-size="9" fill="#102F28">Gemini AI + OSRM Routing</text>
+      <rect x="478" y="130" width="164" height="26" rx="6" fill="#064E3B"/>
+      <text x="560" y="147" text-anchor="middle" font-size="8.8" font-weight="700" fill="#fff">Registered via GetIt DI</text>
+    </svg>
+    <div class="fig-caption">Hình 3.1 — Kiến trúc Clean Architecture 3 tầng và Luồng phụ thuộc trong DNGO</div>
+  </div>
+
+  <h3>Cấu Trúc Thư Mục Mã Nguồn Theo Feature (Module Breakdown)</h3>
+  <pre>lib/
+├── core/
+│   ├── config/          # FirebaseBootstrap, AppConfig
+│   ├── dependency/      # GetIt injection container (injection.dart)
+│   ├── offline/         # LocalDatabase, SyncQueueService, SyncManager, ConflictResolver
+│   ├── services/        # AuthService, GeminiService, CartApiService, MarketManagerService...
+│   ├── theme/           # AppColors, AppTheme (Light/Dark Material 3 + DngoThemeX)
+│   └── widgets/         # OfflineStatusBanner, OrderTimelineWidget, BuyerLoading
+├── feature/
+│   ├── buyer/           # home (AI Chat RAG), ai_scanner (ML Kit), cart, order, payment, ingredient
+│   ├── seller/          # home (KPI), ingredient (CRUD), order (Multi-tab), revenue
+│   ├── shipper/         # domain + data + ShipperCubit + ShipperMainScreen (COD &amp; Multi-stall)
+│   ├── admin/           # home (Market Admin), tax_ledger (Tax &amp; Market Ledger + CSV BOM)
+│   ├── chat/            # Realtime buyer-seller messaging (Firestore chat_rooms)
+│   ├── login/, signup/, user/   # Onboarding, RBAC routing &amp; User account settings</pre>
+
+  <div class="page-break"></div>
+
+  <h2>3.2 Thiết Kế Cơ Sở Dữ Liệu Cloud Firestore (16 Collections) &amp; SQLite</h2>
+  <p>Hệ thống lưu trữ kết hợp <strong>Cloud Firestore</strong> (16 collection/subcollection chính thức được quản lý trong <code>firestore.rules</code>) với <strong>4 bảng SQLite cục bộ</strong> phục vụ vận hành Offline-First.</p>
+
+  <div class="diagram-box">
+    <svg width="670" height="230" viewBox="0 0 670 230" xmlns="http://www.w3.org/2000/svg">
+      <rect x="12" y="12" width="148" height="62" rx="8" fill="#DCF6EA" stroke="#047857"/>
+      <text x="86" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">users/{uid}</text>
+      <text x="86" y="45" text-anchor="middle" font-size="8" fill="#102F28">role, status, fullName, phone</text>
+      <text x="86" y="59" text-anchor="middle" font-size="8" fill="#586D66">Buyer / Seller / Shipper / Admin</text>
+
+      <rect x="176" y="12" width="152" height="62" rx="8" fill="#F6F8F6" stroke="#064E3B"/>
+      <text x="252" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">markets &amp; stalls</text>
+      <text x="252" y="45" text-anchor="middle" font-size="8" fill="#102F28">marketId, ownerId, lat/lng</text>
+      <text x="252" y="59" text-anchor="middle" font-size="8" fill="#586D66">gridColumns, gridRows, stallCode</text>
+
+      <rect x="344" y="12" width="160" height="62" rx="8" fill="#F6F8F6" stroke="#064E3B"/>
+      <text x="424" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">ingredients &amp; dishes</text>
+      <text x="424" y="45" text-anchor="middle" font-size="8" fill="#102F28">categories, dish_categories</text>
+      <text x="424" y="59" text-anchor="middle" font-size="8" fill="#586D66">deals, vouchers (Khuyến mãi)</text>
+
+      <rect x="518" y="12" width="140" height="62" rx="8" fill="#DCF6EA" stroke="#047857"/>
+      <text x="588" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">carts/{uid}/items</text>
+      <text x="588" y="45" text-anchor="middle" font-size="8" fill="#102F28">qty, stallId, price, updatedAt</text>
+      <text x="588" y="59" text-anchor="middle" font-size="8" fill="#586D66">Mirrored in SQLite cart_local</text>
+
+      <rect x="12" y="96" width="210" height="68" rx="8" fill="#FFF0DA" stroke="#AE450D"/>
+      <text x="117" y="114" text-anchor="middle" font-size="9.8" font-weight="700" fill="#AE450D">orders/{orderId}</text>
+      <text x="117" y="129" text-anchor="middle" font-size="8" fill="#102F28">buyerId, sellerIds[], shipperId, status</text>
+      <text x="117" y="143" text-anchor="middle" font-size="8" fill="#102F28">totalAmount, deliveryFee, isCod, lat/lng</text>
+      <text x="117" y="156" text-anchor="middle" font-size="8" fill="#586D66">Linked: reviews &amp; disputes</text>
+
+      <rect x="236" y="96" width="212" height="68" rx="8" fill="#F6F8F6" stroke="#064E3B"/>
+      <text x="342" y="114" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">Tài chính &amp; Điều phối</text>
+      <text x="342" y="129" text-anchor="middle" font-size="8.2" fill="#102F28">cod_settlements/{id} (Đối soát Shipper)</text>
+      <text x="342" y="143" text-anchor="middle" font-size="8.2" fill="#102F28">tax_receipts/{id} (Biên lai thuế sạp)</text>
+      <text x="342" y="156" text-anchor="middle" font-size="8.2" fill="#102F28">market_ledger/{id} (Sổ thu chi chợ)</text>
+
+      <rect x="462" y="96" width="196" height="68" rx="8" fill="#DCF6EA" stroke="#047857"/>
+      <text x="560" y="114" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">Chat &amp; AI Sessions</text>
+      <text x="560" y="129" text-anchor="middle" font-size="8.2" fill="#102F28">chat_rooms/{roomId}/messages</text>
+      <text x="560" y="143" text-anchor="middle" font-size="8.2" fill="#102F28">chat_sessions/{id}/messages</text>
+      <text x="560" y="156" text-anchor="middle" font-size="8" fill="#586D66">Realtime Stream + Gemini History</text>
+
+      <rect x="12" y="180" width="646" height="40" rx="8" fill="#063426"/>
+      <text x="335" y="204" text-anchor="middle" font-size="9" font-weight="700" fill="#DCF6EA">Local SQLite Engine (sqflite / sqflite_common_ffi): cart_local | sync_queue | cached_orders | cached_catalog</text>
+    </svg>
+    <div class="fig-caption">Hình 3.2 — Sơ đồ Dữ liệu Tổng thể (16 Cloud Firestore Collections &amp; 4 Bảng SQLite Offline)</div>
+  </div>
+
+  <h3>Đặc Tả 4 Bảng Lưu Trữ Cục Bộ SQLite (<code>core/offline/</code>)</h3>
+  <table>
+    <thead><tr><th>Tên bảng SQLite</th><th>Khóa chính &amp; Cột chính</th><th>Vai trò đồng bộ</th></tr></thead>
+    <tbody>
+      <tr><td><code>cart_local</code></td><td><code>id</code>, <code>ingredient_id</code>, <code>stall_id</code>, <code>qty</code>, <code>updated_at</code></td><td>Lưu giỏ hàng đa sạp ngay lập tức không cần Internet</td></tr>
+      <tr><td><code>sync_queue</code></td><td><code>queue_id</code>, <code>action_type</code>, <code>payload</code>, <code>retry_count</code>, <code>created_at</code></td><td>Hàng đợi FIFO chứa thao tác chờ đẩy lên Cloud (tối đa 3 lần retry)</td></tr>
+      <tr><td><code>cached_orders</code></td><td><code>order_id</code>, <code>json_body</code>, <code>cached_at</code></td><td>Đảm bảo xem chi tiết đơn và trạng thái giao khi ngoại tuyến</td></tr>
+      <tr><td><code>cached_catalog</code></td><td><code>cache_key</code>, <code>json_body</code>, <code>cached_at</code></td><td>Phục vụ danh mục chợ &amp; khớp nguyên liệu Quét AI ML Kit offline</td></tr>
+    </tbody>
+  </table>
+
+  <!-- PAGE 18-19: FIRESTORE SECURITY RULES -->
+  <div class="page-break"></div>
+  <h2>3.3 Chính Sách Bảo Mật Row-Level Security (<code>firestore.rules</code>)</h2>
+  <p>Tệp <code>firestore.rules</code> (450 dòng) kiểm soát truy cập ở mức bản ghi (Row-Level Security) ngay tại máy chủ Firebase, đảm bảo không có bất kỳ thao tác trái phép nào có thể thực hiện ngay cả khi kẻ tấn công gọi API trực tiếp thay vì qua giao diện ứng dụng.</p>
+
+  <h3>Hệ thống Hàm Kiểm Tra Quyền (Security Helpers)</h3>
+  <ul>
+    <li><code>isSignedIn()</code>: Yêu cầu <code>request.auth != null</code> cho mọi thao tác nhạy cảm.</li>
+    <li><code>isOwner(uid)</code>: Đối chiếu chính chủ <code>request.auth.uid == uid</code>.</li>
+    <li><code>isApproved()</code>: Kiểm tra hồ sơ trong <code>/users/{uid}</code> không bị khóa hoặc từ chối đối tác.</li>
+    <li><code>isAdmin()</code>, <code>isSeller()</code>, <code>isShipper()</code>: Kiểm tra chính xác trường <code>role</code> đã lưu trên server.</li>
+    <li><code>hasOnlyAllowedKeys()</code> &amp; <code>changedKeysOnly()</code>: Chặn việc gửi thêm các trường ẩn như tự sửa <code>role</code>, <code>totalAmount</code> hoặc duyệt <code>status</code>.</li>
+  </ul>
+
+  <table>
+    <thead><tr><th style="width:28%;">Đường dẫn Collection</th><th style="width:26%;">Quyền Đọc (Read)</th><th style="width:46%;">Quyền Ghi (Create / Update / Delete)</th></tr></thead>
+    <tbody>
+      <tr><td><code>/users/{uid}</code></td><td><code>isOwner(uid) || isAdmin()</code></td><td>Tạo tài khoản hợp lệ; cập nhật profile cá nhân nhưng cấm thay đổi <code>role</code> hay tự đặt <code>status = approved</code>.</td></tr>
+      <tr><td><code>/markets, /stalls, /categories, /dish_categories, /dishes, /ingredients</code></td><td>Công khai (<code>true</code>) cho duyệt danh mục chợ</td><td>Chỉ <code>isAdmin()</code> hoặc tiểu thương <code>isSeller()</code> sở hữu quầy sạp tương ứng mới có quyền sửa/xóa.</td></tr>
+      <tr><td><code>/carts/{uid}/items/{itemId}</code></td><td>Chỉ <code>isOwner(uid)</code></td><td>Chỉ <code>isOwner(uid)</code> — cô lập hoàn toàn giỏ hàng giữa các tài khoản.</td></tr>
+      <tr><td><code>/orders/{orderId}</code></td><td>Buyer, Seller thuộc đơn, Shipper hoặc Admin</td><td>Buyer tạo đơn hợp lệ; Seller chuyển <code>da_xac_nhan/da_huy</code>; Shipper nhận đơn &amp; cập nhật <code>dang_giao/hoan_tat/lat/lng</code>.</td></tr>
+      <tr><td><code>/cod_settlements/{settlementId}</code></td><td>Shipper chủ phiếu hoặc <code>isAdmin()</code></td><td>Chỉ <code>isShipper()</code> đã duyệt được gửi phiếu đối soát; chỉ <code>isAdmin()</code> được chốt duyệt đối soát.</td></tr>
+      <tr><td><code>/tax_receipts/{id}</code> &amp; <code>/market_ledger/{id}</code></td><td><code>isAdmin()</code> (chủ sạp xem biên lai của sạp mình)</td><td>Độc quyền <code>isAdmin()</code> để bảo toàn tính toàn vẹn số liệu tài chính &amp; thuế chợ.</td></tr>
+      <tr><td><code>/reviews, /deals, /vouchers, /disputes, /chat_rooms, /chat_sessions</code></td><td>Thành viên tham gia phòng / chủ đơn / Admin</td><td>Đánh giá sau hoàn tất đơn; chỉ bên liên quan gửi tin nhắn vào phòng chat hoặc mở khiếu nại.</td></tr>
+      <tr><td><code>/{document=**}</code></td><td><strong><code>false</code></strong></td><td><strong>Default Deny:</strong> Cấm mọi collection chưa được khai báo.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>Lưu ý triển khai:</strong> Quy tắc <code>firestore.rules</code> nằm tại thư mục gốc repository đã được kiểm tra đầy đủ cú pháp; quản trị viên cần bấm <strong>Publish</strong> trên Firebase Console (mục Firestore Database → Rules) trước khi thử nghiệm thực tế trên Cloud.
+  </div>
+
+  <!-- PAGE 20: OFFLINE-FIRST ENGINE -->
+  <div class="page-break"></div>
+  <h2>3.4 Kiến Trúc Offline-First, SyncManager &amp; ConflictResolver</h2>
+  <p>Phân hệ <code>lib/core/offline/</code> (đạt <strong>67.12%</strong> line coverage trên 6 tệp cốt lõi) đảm bảo ứng dụng duy trì trải nghiệm liên tục kể cả khi thiết bị chuyển sang Chế độ máy bay hoặc di chuyển vào vùng mất sóng di động.</p>
+
+  <div class="diagram-box">
+    <svg width="670" height="165" viewBox="0 0 670 165" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="25" width="142" height="105" rx="10" fill="#DCF6EA" stroke="#047857" stroke-width="1.6"/>
+      <text x="81" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#064E3B">Thao tác Offline</text>
+      <text x="81" y="67" text-anchor="middle" font-size="8.5" fill="#102F28">Thêm/sửa giỏ hàng</text>
+      <text x="81" y="83" text-anchor="middle" font-size="8.5" fill="#102F28">Hủy đơn / Lưu nháp chat</text>
+      <text x="81" y="102" text-anchor="middle" font-size="8.5" font-weight="700" fill="#047857">Ghi SQLite + updatedAt</text>
+
+      <line x1="154" y1="77" x2="180" y2="77" stroke="#047857" stroke-width="2"/>
+
+      <rect x="182" y="25" width="146" height="105" rx="10" fill="#FFF0DA" stroke="#AE450D" stroke-width="1.6"/>
+      <text x="255" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#AE450D">ConnectivityService</text>
+      <text x="255" y="67" text-anchor="middle" font-size="8.5" fill="#102F28">Hiện OfflineStatusBanner</text>
+      <text x="255" y="83" text-anchor="middle" font-size="8.5" fill="#102F28">Theo dõi luồng mạng</text>
+      <text x="255" y="102" text-anchor="middle" font-size="8.5" font-weight="700" fill="#AE450D">Chờ tín hiệu Online</text>
+
+      <line x1="330" y1="77" x2="356" y2="77" stroke="#047857" stroke-width="2"/>
+
+      <rect x="358" y="25" width="146" height="105" rx="10" fill="#F6F8F6" stroke="#064E3B" stroke-width="1.6"/>
+      <text x="431" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#064E3B">SyncManager (FIFO)</text>
+      <text x="431" y="67" text-anchor="middle" font-size="8.5" fill="#102F28">Xả bảng sync_queue</text>
+      <text x="431" y="83" text-anchor="middle" font-size="8.5" fill="#102F28">Retry tối đa 3 lần</text>
+      <text x="431" y="102" text-anchor="middle" font-size="8.5" font-weight="700" fill="#064E3B">Đẩy dữ liệu lên Cloud</text>
+
+      <line x1="506" y1="77" x2="532" y2="77" stroke="#047857" stroke-width="2"/>
+
+      <rect x="534" y="25" width="126" height="105" rx="10" fill="#DCF6EA" stroke="#047857" stroke-width="1.6"/>
+      <text x="597" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#064E3B">ConflictResolver</text>
+      <text x="597" y="67" text-anchor="middle" font-size="8.5" fill="#102F28">Chiến lược LWW</text>
+      <text x="597" y="83" text-anchor="middle" font-size="8.5" fill="#102F28">Last-Write-Wins</text>
+      <text x="597" y="102" text-anchor="middle" font-size="8.5" font-weight="700" fill="#047857">Nhất quán Server-Client</text>
+    </svg>
+    <div class="fig-caption">Hình 3.3 — Máy trạng thái Đồng bộ Hàng đợi Offline-First và Giải quyết Xung đột Last-Write-Wins</div>
+  </div>
+
+  <p>Nhờ sử dụng kết hợp <code>sqflite</code> trên di động và <code>sqflite_common_ffi</code> trong kiểm thử máy chủ CI/CD, toàn bộ quy trình lưu cục bộ, hàng đợi đồng bộ 3 lần thử lại và xử lý xung đột thời gian đều được kiểm chứng tự động bằng Unit Test mà không phụ thuộc vào kết nối mạng thật.</p>
+
+  <!-- CHAPTER 4 -->
+  <div class="page-break"></div>
+  <div class="chapter-banner">
+    <div class="ch-num">Chapter 4</div>
+    <h1>Advanced Capabilities &amp; Artificial Intelligence</h1>
+  </div>
+
+  <h2>4.1 Pipeline AI Kép: On-Device Google ML Kit &amp; Đo Độ Trễ Thực Tế</h2>
+  <p>Để cân bằng giữa trí tuệ hội thoại sâu rộng và chi phí vận hành bằng không cho các tác vụ thị giác tức thời, DNGO thiết kế kiến trúc AI hai luồng độc lập nhưng tương hỗ chặt chẽ:</p>
+
+  <div class="diagram-box">
+    <svg width="670" height="190" viewBox="0 0 670 190" xmlns="http://www.w3.org/2000/svg">
+      <rect x="14" y="14" width="310" height="160" rx="12" fill="#DCF6EA" stroke="#047857" stroke-width="1.6"/>
+      <text x="169" y="38" text-anchor="middle" font-size="10.8" font-weight="700" fill="#064E3B">Luồng 1: On-Device AI (0đ API / Offline Ready)</text>
+      <text x="169" y="58" text-anchor="middle" font-size="9" fill="#102F28">1. Ảnh Camera / Ghi chú -&gt; Google ML Kit (Labeling &amp; OCR)</text>
+      <text x="169" y="77" text-anchor="middle" font-size="9" fill="#102F28">2. IngredientSemanticMatcher (Song ngữ EN-VI + Số lượng/Đơn vị)</text>
+      <text x="169" y="96" text-anchor="middle" font-size="9" fill="#102F28">3. Đối chiếu Catalog sạp chợ (Online hoặc SQLite Offline)</text>
+      <text x="169" y="115" text-anchor="middle" font-size="9" fill="#102F28">4. Stopwatch Telemetry -&gt; AiScanResultEntity.inferenceLatencyMs</text>
+      <rect x="44" y="132" width="250" height="26" rx="6" fill="#047857"/>
+      <text x="169" y="149" text-anchor="middle" font-size="8.8" font-weight="700" fill="#fff">28/28 (100.00%) • Avg 1.902 ms • P95 9.440 ms</text>
+
+      <rect x="346" y="14" width="310" height="160" rx="12" fill="#FFF0DA" stroke="#AE450D" stroke-width="1.6"/>
+      <text x="501" y="38" text-anchor="middle" font-size="10.8" font-weight="700" fill="#AE450D">Luồng 2: Cloud Streaming LLM + Catalog RAG</text>
+      <text x="501" y="58" text-anchor="middle" font-size="9" fill="#102F28">1. Câu hỏi nấu ăn / ngân sách (vd: Mâm cơm 150k)</text>
+      <text x="501" y="77" text-anchor="middle" font-size="9" fill="#102F28">2. Bơm ngữ cảnh RAG danh mục &amp; giá sạp thật</text>
+      <text x="501" y="96" text-anchor="middle" font-size="9" fill="#102F28">3. Gemini 2.5 Flash generateContentStream() từng chữ</text>
+      <text x="501" y="115" text-anchor="middle" font-size="9" fill="#102F28">4. Fallback thông minh nội bộ nếu mất kết nối Internet</text>
+      <rect x="376" y="132" width="250" height="26" rx="6" fill="#AE450D"/>
+      <text x="501" y="149" text-anchor="middle" font-size="8.8" font-weight="700" fill="#fff">Streaming Token UX + 1-Tap Add to Cart</text>
+    </svg>
+    <div class="fig-caption">Hình 4.1 — Kiến trúc AI Kép tích hợp Đo lường Độ trễ Telemetry trên DNGO</div>
+  </div>
+
+  <h3>Telemetry Đo Độ Trễ Trực Tiếp Trên Thiết Bị</h3>
+  <p>Trong <code>OnDeviceAiRepositoryImpl</code> (<code>lib/feature/buyer/ai_scanner/data/repositories/on_device_ai_repository_impl.dart</code>), mỗi lượt phân tích ảnh nguyên liệu, quét ảnh ghi chú OCR hoặc phân tích chuỗi văn bản đều được bọc trong đối tượng <code>Stopwatch</code> để gán chính xác giá trị <code>inferenceLatencyMs</code> vào <code>AiScanResultEntity</code>. Giao diện <code>AiScannerScreen</code> tự động hiển thị huy hiệu <code>&lt;ms&gt; ms • On-Device</code> giúp người dùng và Hội đồng quan sát trực tiếp tốc độ suy luận tức thì ngay trên màn hình (xem Hình 2.4).</p>
+
+  <h3>Bộ Ánh Xạ Ngữ Nghĩa Song Ngữ &amp; Trích Xuất Định Lượng (Semantic Matcher)</h3>
+  <table>
+    <thead><tr><th>Nhóm đầu vào (ML Kit Label / OCR Text)</th><th>Kết quả chuẩn hóa &amp; Bóc tách</th><th>Từ khóa khớp Catalog Sạp</th></tr></thead>
+    <tbody>
+      <tr><td><code>Tomato</code> / <code>Vegetable</code> / <code>"3 quả cà chua"</code></td><td>Nhãn: Cà chua • SL: <code>3</code></td><td>Cà chua Đà Lạt sạch (Vựa Rau Chú Bảy)</td></tr>
+      <tr><td><code>Chicken breast</code> / <code>Poultry</code> / <code>"500g đùi gà"</code></td><td>Nhãn: Thịt gà • SL: <code>500g</code></td><td>Đùi gà tươi thả vườn (Gia cầm cô Lan)</td></tr>
+      <tr><td><code>Shrimp</code> / <code>Seafood</code> / <code>"1kg tôm sú"</code></td><td>Nhãn: Tôm sú • SL: <code>1kg</code></td><td>Tôm sú tươi sống (Hải sản Tươi Cửa Đại)</td></tr>
+      <tr><td><code>"2 bó rau muống, 500g thịt ba chỉ"</code></td><td>Multi-line parser → 2 items tách biệt</td><td>Rau muống + Thịt heo ba rọi rút sườn</td></tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <h2>4.2 Bản Đồ Tương Tác (CartoDB + OSRM) &amp; Điều Phối Tài Chính Chợ</h2>
+  <ol>
+    <li><strong>Bản đồ Định vị &amp; Tính phí giao hàng (<code>MapAddressPickerSheet</code>):</strong> Sử dụng thư viện <code>flutter_map</code> kết hợp nền bản đồ <strong>CartoDB Voyager</strong>, định vị GPS qua <code>geolocator</code> và gọi dịch vụ định tuyến <strong>OSRM</strong> tính khoảng cách thực tế theo đường bộ (có công thức Haversine dự phòng khi ngoại tuyến).</li>
+    <li><strong>Điều phối Shipper Đa Gian Hàng (<code>ShipperCubit</code>):</strong> Shipper có thể lọc đơn chờ nhận theo khu chợ, đánh dấu hoàn thành gom hàng cho từng sạp bằng <code>markStallPickedUp</code> trước khi chuyển trạng thái <code>dang_giao</code> và nộp đối soát tiền mặt thu hộ <code>cod_settlements</code>.</li>
+    <li><strong>Thuế Sạp Hàng Tháng &amp; Sổ Thu Chi (<code>AdminTaxScreen</code>):</strong> Ban Quản lý chợ theo dõi tổng thuế phải thu / đã thu / tỷ lệ hoàn thành theo tháng, ghi nhận biên lai mới vào <code>tax_receipts</code>, cân đối thu chi trên <code>market_ledger</code> và xuất tệp CSV kèm ký tự nhận diện <strong>UTF-8 BOM (<code>\uFEFF</code>)</strong> để mở chuẩn font tiếng Việt trên Microsoft Excel.</li>
+  </ol>
+
+  <!-- CHAPTER 5 -->
+  <div class="page-break"></div>
+  <div class="chapter-banner">
+    <div class="ch-num">Chapter 5</div>
+    <h1>Testing, Performance Profiling &amp; Release Verification</h1>
+  </div>
+
+  <h2>5.1 Kiểm Thử Tự Động Toàn Diện &amp; Kết Quả Benchmark AI</h2>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="num">0</div><div class="lbl">Flutter Analyze Issues</div></div>
+    <div class="kpi-card"><div class="num">178 / 178</div><div class="lbl">Automated Tests Passed</div></div>
+    <div class="kpi-card"><div class="num">100.00%</div><div class="lbl">AI Benchmark (28/28 Cases)</div></div>
+    <div class="kpi-card"><div class="num">1.902 ms</div><div class="lbl">Avg Latency (P95: 9.440 ms)</div></div>
+  </div>
+
+  <h3>Chi tiết Nhóm Kiểm thử Đã Triển Khai</h3>
+  <ul>
+    <li><strong>AI Semantic &amp; OCR Benchmark (<code>test/feature/buyer/ai_scanner/ai_benchmark_test.dart</code>):</strong> Kiểm chứng 28 ca thực phẩm đa dạng từ nhãn tiếng Anh ML Kit (<code>Chicken breast</code>, <code>Tomato</code>, <code>Shrimp</code>, <code>Beef</code>...) đến ghi chú đi chợ tiếng Việt có đơn vị định lượng (<code>500g</code>, <code>2 bó</code>, <code>1kg</code>). Ghi nhận kết quả: <code>[AI_BENCHMARK] total=28 correct=28 accuracy=100.00% avgLatencyMs=1.902 p95LatencyMs=9.440</code>.</li>
+    <li><strong>Dark Mode &amp; Theme Rendering (<code>test/widget/dark_mode_rendering_test.dart</code>):</strong> Xác minh các màn hình trọng yếu hiển thị chính xác bảng màu <code>AppTheme.darkTheme</code> không xảy ra lỗi tràn viền hay tương phản kém.</li>
+    <li><strong>Offline Persistence &amp; Conflict Resolution Tests:</strong> Kiểm thử các kịch bản lưu giỏ hàng cục bộ trên SQLite FFI, xếp hàng đợi <code>sync_queue</code> và cơ chế <code>Last-Write-Wins</code> của <code>ConflictResolver</code>.</li>
+    <li><strong>Shipper &amp; Admin Tax Ledger Tests:</strong> Kiểm thử toàn bộ vòng đời nhận đơn đa sạp, đối soát COD, tính toán doanh thu/thuế tháng và định dạng chuỗi xuất CSV UTF-8 BOM.</li>
+  </ul>
+
+  <h2>5.2 Báo Cáo Độ Phủ Mã Nguồn LCOV Thực Tế</h2>
+  <p>Tất cả số liệu độ phủ dòng lệnh được trích xuất trực tiếp từ tệp <code>coverage/lcov.info</code> sinh ra bởi lệnh <code>flutter test --no-pub --coverage</code> (đã lưu đối chiếu tại <code>deliverables/metrics_snapshot.json</code>):</p>
+
+  <table>
+    <thead><tr><th style="width:33%;">Phân hệ / Tầng kiến trúc</th><th style="width:19%;">Dòng phủ / Tổng</th><th style="width:14%;">Tỷ lệ (%)</th><th style="width:34%;">Biểu đồ trực quan</th></tr></thead>
+    <tbody>
+      <tr><td><strong>AI Scanner (<code>ai_scanner</code> — 10 files)</strong></td><td>546 / 678</td><td><strong>80.53%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:80.53%;"></div></div></td></tr>
+      <tr><td><strong>All Domain Layers (32 files)</strong></td><td>434 / 456</td><td><strong>95.18%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:95.18%;"></div></div></td></tr>
+      <tr><td><strong>Admin Tax &amp; Ledger (12 files)</strong></td><td>543 / 807</td><td><strong>67.29%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:67.29%;"></div></div></td></tr>
+      <tr><td><strong>Offline Sync Core (6 files)</strong></td><td>298 / 444</td><td><strong>67.12%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:67.12%;"></div></div></td></tr>
+      <tr><td><strong>Shipper Logistics (8 files)</strong></td><td>845 / 1345</td><td><strong>62.83%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:62.83%;"></div></div></td></tr>
+      <tr><td><strong>Realtime Chat (7 files)</strong></td><td>164 / 470</td><td><strong>34.89%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:34.89%;"></div></div></td></tr>
+      <tr><td><strong>Toàn bộ Repository (330 files, gồm UI)</strong></td><td>8767 / 30581</td><td><strong>28.67%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:28.67%;"></div></div></td></tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <h2>5.3 Ký Số Production APK/AAB &amp; Quy Trình CI/CD</h2>
+  <p>Ứng dụng được biên dịch ở chế độ phát hành tối ưu (<code>--release</code>) và ký bằng chứng chỉ PKCS12 nội bộ (<code>upload-keystore.jks</code> được giữ bí mật ngoài Git qua <code>.gitignore</code>), thông qua cấu hình ký chuẩn tại <code>android/app/build.gradle.kts</code>.</p>
+
+  <table>
+    <thead><tr><th>Tệp phát hành</th><th>Dung lượng chính xác</th><th>Xác thực chữ ký số</th><th>SHA-256 Checksum</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>DNGO-v1.0.0-signed.apk</code></td>
+        <td>178,773,509 bytes<br/>(<strong>170.49 MB</strong>)</td>
+        <td><code>apksigner</code> Verified<br/>(v2 scheme, CN=DNGO Release)</td>
+        <td><code>681268735A30AA1B47BD884B7AF09BFF4FB257A053A225541C74E2115E0DBDBF</code></td>
+      </tr>
+      <tr>
+        <td><code>DNGO-v1.0.0-signed.aab</code></td>
+        <td>128,883,851 bytes<br/>(<strong>122.91 MB</strong>)</td>
+        <td><code>jarsigner</code> Verified<br/>(jar verified)</td>
+        <td><code>71AB3C05782144CAF4C2745640256F014E2536546AB89A7760BB648B821ED31B</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Đồng thời, kho mã nguồn đã tích hợp sẵn hạ tầng tự động hóa <strong>CI/CD</strong> tại <code>.github/workflows/ci.yml</code> (chạy <code>flutter analyze</code> và <code>flutter test</code> tự động khi đẩy mã), <code>.github/workflows/release.yml</code>, <code>android/fastlane/Fastfile</code> và <code>ios/fastlane/Fastfile</code> phục vụ phát hành đa nền tảng.</p>
+
+  <div class="diagram-box">
+    <svg width="670" height="115" viewBox="0 0 670 115" xmlns="http://www.w3.org/2000/svg">
+      <rect x="12" y="20" width="138" height="72" rx="10" fill="#DCF6EA" stroke="#047857" stroke-width="1.5"/>
+      <text x="81" y="45" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">1. Git Push / PR</text>
+      <text x="81" y="63" text-anchor="middle" font-size="8.2" fill="#102F28">ci.yml Trigger</text>
+      <text x="81" y="78" text-anchor="middle" font-size="8.2" fill="#586D66">Flutter Setup + Pub</text>
+
+      <line x1="152" y1="56" x2="178" y2="56" stroke="#047857" stroke-width="2"/>
+
+      <rect x="180" y="20" width="150" height="72" rx="10" fill="#FFF0DA" stroke="#AE450D" stroke-width="1.5"/>
+      <text x="255" y="45" text-anchor="middle" font-size="9.5" font-weight="700" fill="#AE450D">2. Static &amp; Unit QA</text>
+      <text x="255" y="63" text-anchor="middle" font-size="8.2" fill="#102F28">flutter analyze (0 issues)</text>
+      <text x="255" y="78" text-anchor="middle" font-size="8.2" fill="#102F28">flutter test (178/178 pass)</text>
+
+      <line x1="332" y1="56" x2="358" y2="56" stroke="#047857" stroke-width="2"/>
+
+      <rect x="360" y="20" width="144" height="72" rx="10" fill="#F6F8F6" stroke="#064E3B" stroke-width="1.5"/>
+      <text x="432" y="45" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">3. Keystore Sign</text>
+      <text x="432" y="63" text-anchor="middle" font-size="8.2" fill="#102F28">release.yml + Fastlane</text>
+      <text x="432" y="78" text-anchor="middle" font-size="8.2" fill="#102F28">APK + AAB Production</text>
+
+      <line x1="506" y1="56" x2="532" y2="56" stroke="#047857" stroke-width="2"/>
+
+      <rect x="534" y="20" width="124" height="72" rx="10" fill="#DCF6EA" stroke="#047857" stroke-width="1.5"/>
+      <text x="596" y="45" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">4. Artifacts</text>
+      <text x="596" y="63" text-anchor="middle" font-size="8.2" fill="#102F28">SHA-256 Checksum</text>
+      <text x="596" y="78" text-anchor="middle" font-size="8.2" fill="#102F28">GitHub Release / Play</text>
+    </svg>
+    <div class="fig-caption">Hình 5.2 — Quy trình Tự động hóa CI/CD &amp; Đóng gói Ký số trên GitHub Actions + Fastlane</div>
+  </div>
+
+  <h2>5.4 Tính Minh Bạch Về Môi Trường Kiểm Thử Vật Lý</h2>
+  <div class="callout-amber">
+    <strong>Ghi chú minh bạch kỹ thuật:</strong> Trong quá trình tự động hóa kiểm thử trên môi trường Windows headless runner, trình giả lập Android Emulator (<code>Medium_Phone_API_36</code>) gặp sự cố khởi tạo đồ họa Qt/OpenGL (dừng khi chưa khởi động xong hệ điều hành Android). Do không có thiết bị điện thoại Android cắm USB trực tiếp tại máy trạm tự động, việc quay video màn hình <code>DNGO-Demo-HD.mp4</code> trên <em>thiết bị vật lý thật</em> được bàn giao lại cho nhóm thông qua bộ cài <code>DNGO-v1.0.0-signed.apk</code>, kịch bản chi tiết <code>deliverables/video/DEMO_SCRIPT.md</code> và script quay ADB tự động 1 chạm <code>deliverables/video/record_demo_usb.ps1</code>.
+  </div>
+
+  <!-- CHAPTER 6 -->
+  <div class="page-break"></div>
+  <div class="chapter-banner">
+    <div class="ch-num">Chapter 6</div>
+    <h1>Conclusion, Lessons Learned &amp; Future Work</h1>
+  </div>
+
+  <h2>6.1 Đánh Giá Kết Quả Đạt Được</h2>
+  <p>Sau 13 tuần phát triển và hoàn thiện theo lộ trình 4 mốc của học phần <strong>VKU-MOB2026</strong>, đồ án <strong>DNGO</strong> đã đạt được toàn bộ các mục tiêu đề ra:</p>
+  <ol>
+    <li>Hoàn thiện hệ sinh thái ứng dụng thống nhất 4 vai trò (<strong>Người mua, Tiểu thương, Shipper, Quản lý chợ</strong>) đồng bộ với hệ thống thiết kế Figma 540 frames trên cả <strong>Light Mode</strong> và <strong>Dark Mode</strong>.</li>
+    <li>Vận hành tin cậy động cơ <strong>Offline-First SQLite</strong> và hàng đợi đồng bộ thông minh giúp bảo toàn giỏ hàng và thao tác đặt/hủy đơn trong điều kiện mất sóng tại chợ.</li>
+    <li>Ứng dụng thành công mô hình <strong>AI kép</strong> vừa cung cấp khả năng trò chuyện gợi ý món ăn trực tiếp theo token vừa nhận diện nguyên liệu và quét ghi chú đi chợ hoàn toàn ngoại tuyến bằng <strong>Google ML Kit</strong> với độ trễ trung bình chỉ <code>1.902 ms</code>.</li>
+    <li>Bảo vệ toàn bộ dữ liệu thực tế bằng <code>firestore.rules</code> 450 dòng phân quyền chặt chẽ, vượt qua <code>178 / 178</code> bài kiểm thử tự động và đóng gói ký số sẵn sàng phân phối qua <code>APK / AAB</code>.</li>
+  </ol>
+
+  <h2>6.2 Bài Học Kinh Nghiệm Kỹ Thuật</h2>
+  <ul>
+    <li><strong>Tách bạch Domain &amp; Dependency Injection từ đầu:</strong> Giúp nhóm viết được 178 bài test tự động nhanh chóng và đạt độ phủ 95.18% trên toàn bộ nghiệp vụ lõi mà không cần mở trình giả lập nặng nề.</li>
+    <li><strong>Thiết kế Token Theme tập trung:</strong> Việc quy hoạch toàn bộ màu sắc qua <code>DngoThemeX</code> rút ngắn đáng kể thời gian đồng bộ hóa giao diện Figma sang cả Light và Dark Mode mà không phải sửa lẻ từng màu cứng.</li>
+    <li><strong>Cân bằng Cloud AI và On-Device AI:</strong> Tận dụng ML Kit chạy cục bộ giúp triệt tiêu chi phí API và loại bỏ phụ thuộc Internet cho tác vụ nhận diện thực phẩm, trong khi vẫn giữ Gemini Streaming cho hội thoại phức tạp.</li>
+  </ul>
+
+  <h2>6.3 Hướng Phát Triển Tương Lai</h2>
+  <ul>
+    <li>Triển khai <strong>Firebase Cloud Functions</strong> gửi thông báo đẩy FCM (Firebase Cloud Messaging) ngay khi trạng thái đơn hàng chuyển sang tiểu thương xác nhận hoặc shipper đang đến giao.</li>
+    <li>Hoàn thiện tích hợp cổng thanh toán <strong>VNPay / VietQR Webhook IPN</strong> thực tế để tự động đối soát trạng thái thanh toán không dùng tiền mặt.</li>
+    <li>Thu thập tập ảnh thực phẩm đặc sản vùng miền Việt Nam (từ rau củ, thủy hải sản chợ miền Trung) để tinh chỉnh thêm mô hình <strong>TensorFlow Lite</strong> chạy kết hợp cùng ML Kit.</li>
+    <li>Hoàn thiện quy trình ký số và đẩy bản thử nghiệm TestFlight cho nền tảng <strong>iOS</strong> bằng <code>ios/fastlane/Fastfile</code> trên môi trường macOS + Xcode.</li>
+  </ul>
+
+  <!-- REFERENCES & APPENDICES -->
+  <div class="page-break"></div>
+  <h2>Tài Liệu Tham Khảo (References)</h2>
+  <ol>
+    <li>Google Flutter Team. <em>Flutter Architectural Overview &amp; Material 3 Design Documentation</em>. Truy cập tại https://docs.flutter.dev/</li>
+    <li>Robert C. Martin (2017). <em>Clean Architecture: A Craftsman's Guide to Software Structure and Design</em>. Prentice Hall.</li>
+    <li>Felix Angelov. <em>BLoC State Management Library Documentation</em>. Truy cập tại https://bloclibrary.dev/</li>
+    <li>Google Firebase. <em>Cloud Firestore Security Rules &amp; Role-Based Access Control</em>. Truy cập tại https://firebase.google.com/docs/firestore/security/get-started</li>
+    <li>Google Developers. <em>ML Kit On-Device Vision: Image Labeling &amp; Text Recognition v2</em>. Truy cập tại https://developers.google.com/ml-kit</li>
+    <li>Google AI Logic. <em>Gemini 2.5 Flash Streaming &amp; Retrieval-Augmented Generation Patterns</em>. Truy cập tại https://ai.google.dev/</li>
+    <li>VKU Cross-Platform Course Portal. <em>VKU-MOB2026 Capstone Specifications &amp; Evaluation Rubric</em>. Truy cập tại https://teaching.tuannguyen.dev/course/mobile-crossplatform</li>
+  </ol>
+
+  <h2>Phụ Lục A: Danh Mục 5 Sản Phẩm Nộp Bảo Vệ Đồ Án VKU-MOB2026</h2>
+  <table>
+    <thead><tr><th>STT</th><th>Sản phẩm yêu cầu</th><th>Đường dẫn trong dự án</th><th>Tình trạng &amp; Xác thực</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Báo cáo Kỹ thuật Cuối kỳ (PDF, 25–40 trang) + M1–M3</td><td><code>deliverables/reports/Capstone-Report-4-Final-Defense.pdf</code></td><td>Đã kết xuất A4 kèm đủ sơ đồ &amp; ảnh thật</td></tr>
+      <tr><td>2</td><td>Bộ Slide Bảo vệ Đồ án (10–12 slides)</td><td><code>deliverables/slides/DNGO-Oral-Defense-Slides.pdf</code></td><td>Đúng 12 slides (16:9) + <code>SPEAKER_NOTES_QA.md</code></td></tr>
+      <tr><td>3</td><td>Bộ cài Phát hành Ký số (APK / AAB)</td><td><code>deliverables/builds/DNGO-v1.0.0-signed.apk</code> &amp; <code>.aab</code></td><td>Đã ký <code>upload-keystore.jks</code> &amp; kiểm tra SHA-256</td></tr>
+      <tr><td>4</td><td>Kho Mã nguồn Sạch (GitHub <code>main</code> branch)</td><td>Thư mục gốc dự án (chờ thành viên kiểm tra &amp; đẩy)</td><td>Không lưu bí mật/keystore; <code>0</code> analyzer issues</td></tr>
+      <tr><td>5</td><td>Video Demo HD (3–5 phút) trên thiết bị thật</td><td><code>deliverables/video/DEMO_SCRIPT.md</code> &amp; <code>record_demo_usb.ps1</code></td><td>Sẵn kịch bản 03:45 &amp; script ADB chờ quay USB</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Phụ Lục B: Tài Khoản Demo 4 Vai Trò &amp; Hướng Dẫn Quay Video Nhanh</h2>
+  <table>
+    <thead><tr><th>Vai trò</th><th>Tên đăng nhập / Username</th><th>Mật khẩu mặc định</th><th>Chức năng kiểm thử trọng tâm</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Người mua</strong></td><td><code>nguoimua</code></td><td><code>Dngo@123456</code></td><td>Bếp AI Streaming, Quét AI ML Kit, Giỏ hàng Offline, Thanh toán</td></tr>
+      <tr><td><strong>Tiểu thương</strong></td><td><code>nguoiban</code></td><td><code>Dngo@123456</code></td><td>KPI Doanh thu, Cảnh báo tồn kho, Xác nhận / Từ chối đơn</td></tr>
+      <tr><td><strong>Shipper</strong></td><td><code>shipper</code></td><td><code>Dngo@123456</code></td><td>Nhận đơn theo chợ, Checklist lấy hàng đa sạp, Đối soát COD</td></tr>
+      <tr><td><strong>Quản lý chợ</strong></td><td><code>admin</code></td><td><code>Dngo@123456</code></td><td>Duyệt đối tác, Sơ đồ chợ, Thu thuế sạp &amp; Xuất CSV UTF-8 BOM</td></tr>
+    </tbody>
+  </table>
+  <pre># Lệnh cài đặt APK ký số &amp; quay video demo HD trực tiếp qua USB trên điện thoại Android:
+adb install -r deliverables\builds\DNGO-v1.0.0-signed.apk
+powershell -ExecutionPolicy Bypass -File deliverables\video\record_demo_usb.ps1</pre>
+</body>
+</html>

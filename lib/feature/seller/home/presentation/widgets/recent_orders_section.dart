@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/config/route_name.dart';
 import '../../../../../core/router/app_router.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
 import '../../../../../core/models/seller_order_model.dart' as model;
@@ -51,8 +52,9 @@ class RecentOrdersSection extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.subtleBorder),
         boxShadow: const [
           BoxShadow(
             color: Colors.black12,
@@ -67,7 +69,7 @@ class RecentOrdersSection extends StatelessWidget {
             width: 60,
             height: 60,
             decoration: BoxDecoration(
-              color: Colors.grey[100],
+              color: context.subtleCardBg,
               borderRadius: BorderRadius.circular(12),
               image: order.chiTietDonHang.isNotEmpty && order.chiTietDonHang[0].hinhAnh != null ? DecorationImage(
                 image: NetworkImage(order.chiTietDonHang[0].hinhAnh!),
@@ -83,14 +85,14 @@ class RecentOrdersSection extends StatelessWidget {
               children: [
                 Text(
                   order.chiTietDonHang.isNotEmpty ? order.chiTietDonHang[0].tenNguyenLieu : 'Đơn hàng',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: context.inkPrimary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '#${order.maDonHang} • ${_formatTime(order.thoiGianGiaoHang)}',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  style: TextStyle(fontSize: 12, color: context.inkSecondary),
                 ),
                 const SizedBox(height: 4),
                 Text(

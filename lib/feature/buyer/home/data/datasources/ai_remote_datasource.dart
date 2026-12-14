@@ -75,14 +75,27 @@ class AiRemoteDataSource {
     required String message,
     String? sessionId,
     List<AiChatHistoryEntity> history = const [],
+    bool offlineOnly = false,
   }) async {
     try {
-      if (_aiProxyUrl.isNotEmpty) {
-        return await _sendViaFirebaseProxy(
+      if (offlineOnly) {
+        return await _sendViaBackendFallback(
           message: message,
           sessionId: sessionId,
           history: history,
         );
+      }
+
+      if (_aiProxyUrl.isNotEmpty) {
+        try {
+          return await _sendViaFirebaseProxy(
+            message: message,
+            sessionId: sessionId,
+            history: history,
+          );
+        } catch (e) {
+          AppLogger.warning('⚠️ [AI] Proxy fallback: $e');
+        }
       }
 
       if (_enableFirebaseAiLogic &&
@@ -92,7 +105,7 @@ class AiRemoteDataSource {
             message: message,
             sessionId: sessionId,
             history: history,
-          );
+          ).timeout(const Duration(seconds: 15));
         } catch (e) {
           AppLogger.warning(
             '⚠️ [AI] Firebase AI Logic fallback (có thể chưa bật Gemini API trong Console): $e',
@@ -108,7 +121,7 @@ class AiRemoteDataSource {
             message: message,
             sessionId: sessionId,
             history: history,
-          );
+          ).timeout(const Duration(seconds: 15));
         } catch (e) {
           AppLogger.warning('⚠️ [AI] Gemini direct fallback: $e');
         }
@@ -200,16 +213,31 @@ class AiRemoteDataSource {
     required String message,
     String? sessionId,
     List<AiChatHistoryEntity> history = const [],
+    bool offlineOnly = false,
   }) async* {
     try {
-      if (_aiProxyUrl.isNotEmpty) {
-        final reply = await _sendViaFirebaseProxy(
+      if (offlineOnly) {
+        final offlineReply = await _sendViaBackendFallback(
           message: message,
           sessionId: sessionId,
           history: history,
         );
-        yield* _emitProgressiveReply(reply);
+        yield* _emitProgressiveReply(offlineReply);
         return;
+      }
+
+      if (_aiProxyUrl.isNotEmpty) {
+        try {
+          final reply = await _sendViaFirebaseProxy(
+            message: message,
+            sessionId: sessionId,
+            history: history,
+          );
+          yield* _emitProgressiveReply(reply);
+          return;
+        } catch (e) {
+          AppLogger.warning('⚠️ [AI] Proxy stream fallback: $e');
+        }
       }
 
       if (_enableFirebaseAiLogic &&
@@ -217,12 +245,16 @@ class AiRemoteDataSource {
               _firebaseAiRunner != null ||
               FirebaseBootstrap.isInitialized)) {
         try {
-          yield* _streamViaFirebaseAiLogic(
+          var completed = false;
+          await for (final event in _streamViaFirebaseAiLogic(
             message: message,
             sessionId: sessionId,
             history: history,
-          );
-          return;
+          ).timeout(const Duration(seconds: 15))) {
+            if (event.isDone) completed = true;
+            yield event;
+          }
+          if (completed) return;
         } catch (e) {
           AppLogger.warning(
             '⚠️ [AI] Firebase AI Stream fallback: $e',
@@ -238,7 +270,7 @@ class AiRemoteDataSource {
             message: message,
             sessionId: sessionId,
             history: history,
-          );
+          ).timeout(const Duration(seconds: 15));
           yield* _emitProgressiveReply(reply);
           return;
         } catch (e) {
@@ -535,17 +567,31 @@ class AiRemoteDataSource {
 
   String _buildSystemPrompt(_RagCatalog catalog) {
     return '''
-Bạn là trợ lý đi chợ & đầu bếp thông minh DNGO.
-Luôn trả lời bằng tiếng Việt tự nhiên, thực tế và LUÔN trả về JSON chuẩn:
+Bạn là Trợ lý Bếp AI & Đi chợ thông minh DNGO (Chợ truyền thống Việt Nam).
+Luôn trả lời bằng tiếng Việt tự nhiên, thực tế, ghi nhớ ngữ cảnh hội thoại trước đó và LUÔN trả về JSON chuẩn:
 {"response_type":"suggestions"|"text","message":"...","suggestions":{"mon_an":[{"ma_mon_an":"","ten_mon_an":"","hinh_anh":""}],"nguyen_lieu":[{"ma_nguyen_lieu":"","ten_nguyen_lieu":"","don_vi":"","dinh_luong":""}]}}
 
 Quy tắc bắt buộc:
-1. Ưu tiên chọn mã `ma_mon_an` và `ma_nguyen_lieu` có trong DANH MỤC CHỢ DNGO bên dưới (khớp đúng món, ngân sách và chế độ ăn).
-2. Khi người dùng hỏi cách nấu, trường "message" cần có: Thời gian & khẩu phần, Nguyên liệu & chi phí ước tính, và Các bước nấu đánh số (Bước 1, Bước 2...).
-3. Nếu không có món khớp trong danh mục, vẫn trả lời hướng dẫn nấu ăn trong "message" và gợi ý nguyên liệu liên quan từ danh mục.
+1. Ưu tiên chọn mã `ma_mon_an` và `ma_nguyen_lieu` có trong DANH MỤC CHỢ DNGO bên dưới (khớp đúng món, ngân sách VNĐ, số người ăn và chế độ ăn).
+2. Trong trường "message", trình bày rõ: Thời gian nấu, khẩu phần, ước lượng kcal/suất, chi phí dự kiến, các bước chế biến đánh số (1., 2., 3...) và 1 mẹo chọn nguyên liệu tươi.
+3. Nếu người dùng hỏi nối tiếp ("cách nấu chi tiết", "đổi món", "rẻ hơn", "tính calo", "tủ lạnh có..."), hãy dựa vào lịch sử hội thoại để phản hồi đúng ý và chỉ đề xuất nguyên liệu cần mua thêm.
 
 ${catalog.promptSummary}
 ''';
+  }
+
+  static String _stripCodeFencesAndExtractJson(String raw) {
+    var text = raw.trim();
+    if (text.startsWith('```')) {
+      text = text.replaceFirst(RegExp(r'^```[a-zA-Z0-9_-]*\s*'), '');
+      text = text.replaceFirst(RegExp(r'\s*```\s*$'), '').trim();
+    }
+    final start = text.indexOf('{');
+    final end = text.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      return text.substring(start, end + 1);
+    }
+    return text;
   }
 
   AiReplyEntity _parseAndHydrateGeminiResponse({
@@ -554,11 +600,17 @@ ${catalog.promptSummary}
     String? sessionId,
     required String idPrefix,
   }) {
+    final cleanedJson = _stripCodeFencesAndExtractJson(rawText);
     Map<String, dynamic> parsed;
     try {
-      parsed = Map<String, dynamic>.from(jsonDecode(rawText) as Map);
+      parsed = Map<String, dynamic>.from(jsonDecode(cleanedJson) as Map);
     } catch (_) {
-      parsed = {'response_type': 'text', 'message': rawText};
+      parsed = {'response_type': 'text', 'message': rawText.trim()};
+    }
+
+    if ((parsed['message'] ?? '').toString().trim().isEmpty &&
+        parsed['reply'] != null) {
+      parsed['message'] = parsed['reply'];
     }
 
     final rawSugg = parsed['suggestions'];
@@ -624,6 +676,12 @@ ${catalog.promptSummary}
           sessionId ?? '${idPrefix}_${DateTime.now().millisecondsSinceEpoch}',
       ...parsed,
     });
+    final hasAnySuggestions = chatRes.suggestions != null &&
+        (chatRes.suggestions!.monAn.isNotEmpty ||
+            chatRes.suggestions!.nguyenLieu.isNotEmpty);
+    if (chatRes.message.trim().isEmpty && !hasAnySuggestions) {
+      throw Exception('Gemini trả về phản hồi rỗng');
+    }
     return _fromLlmResponse(LlmChatResponse.fromChatAIResponse(chatRes));
   }
 
@@ -637,7 +695,7 @@ ${catalog.promptSummary}
         db.collection('dishes').limit(25).get(),
         db.collection('ingredients').limit(40).get(),
         db.collection('stalls').limit(20).get(),
-      ]);
+      ]).timeout(const Duration(seconds: 4));
       final dishSnap = results[0];
       final ingSnap = results[1];
       final stallSnap = results[2];

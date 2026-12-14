@@ -89,7 +89,7 @@ class _CartViewState extends State<CartView> {
         }
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: context.canvasBg,
         body: SafeArea(
           child: Stack(
             children: [
@@ -142,13 +142,14 @@ class _CartViewState extends State<CartView> {
 
   /// Header đẹp hơn với Material Icons
   Widget _buildHeader(BuildContext context) {
+    final primary = context.colorScheme.primary;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.24 : 0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -162,27 +163,27 @@ class _CartViewState extends State<CartView> {
               if (Navigator.of(context).canPop())
                 GestureDetector(
                   onTap: () => Navigator.of(context).pop(),
-                  child: const Icon(
+                  child: Icon(
                     Icons.arrow_back,
                     size: 24,
-                    color: Colors.black,
+                    color: context.inkPrimary,
                   ),
                 )
               else
                 const SizedBox(width: 40),
               const Spacer(),
-              const Text(
+              Text(
                 'Giỏ hàng',
                 style: TextStyle(
                   fontFamily: 'Roboto',
                   fontWeight: FontWeight.w700,
                   fontSize: 20,
-                  color: Color(0xFF1C1C1E),
+                  color: context.inkPrimary,
                 ),
               ),
               const Spacer(),
               IconButton(
-                icon: const Icon(Icons.refresh, color: Color(0xFF00B40F), size: 22),
+                icon: Icon(Icons.refresh, color: primary, size: 22),
                 tooltip: 'Làm mới giỏ hàng',
                 onPressed: () => context.read<CartCubit>().loadCart(),
               ),
@@ -392,14 +393,14 @@ class _CartViewState extends State<CartView> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: cubit.isAllSelected 
-                      ? const Color(0xFF00B40F) 
-                      : const Color(0xFFE0E0E0),
+                  color: cubit.isAllSelected
+                      ? context.colorScheme.primary
+                      : context.subtleBorder,
                   width: 2,
                 ),
-                color: cubit.isAllSelected 
-                    ? const Color(0xFF00B40F) 
-                    : Colors.white,
+                color: cubit.isAllSelected
+                    ? context.colorScheme.primary
+                    : context.cardBg,
               ),
               child: cubit.isAllSelected
                   ? const Icon(
@@ -411,13 +412,13 @@ class _CartViewState extends State<CartView> {
             ),
           ),
           const SizedBox(width: 12),
-          const Text(
+          Text(
             'Chọn tất cả',
             style: TextStyle(
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w600,
               fontSize: 15,
-              color: Color(0xFF1C1C1E),
+              color: context.inkPrimary,
             ),
           ),
         ],
@@ -438,13 +439,15 @@ class _CartViewState extends State<CartView> {
     final allShopItemsSelected = items.every((item) => item.isSelected);
     final someShopItemsSelected = items.any((item) => item.isSelected);
     
+    final primary = context.colorScheme.primary;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.getCardBackground(),
-        borderRadius: BorderRadius.circular(12),
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.subtleBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.22 : 0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -457,9 +460,9 @@ class _CartViewState extends State<CartView> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF00B40F).withValues(alpha: 0.1),
+              color: context.mintPillBg,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(12),
+                top: Radius.circular(16),
               ),
             ),
             child: Row(
@@ -470,7 +473,7 @@ class _CartViewState extends State<CartView> {
                     // Nếu tất cả đã chọn → bỏ chọn tất cả
                     // Nếu chưa chọn hoặc chọn một phần → chọn tất cả
                     final shouldSelect = !allShopItemsSelected;
-                    
+
                     for (final item in items) {
                       // Chỉ toggle nếu trạng thái khác với trạng thái mong muốn
                       if (item.isSelected != shouldSelect) {
@@ -484,16 +487,14 @@ class _CartViewState extends State<CartView> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: allShopItemsSelected 
-                            ? const Color(0xFF00B40F) 
+                        color: allShopItemsSelected
+                            ? primary
                             : someShopItemsSelected
-                                ? const Color(0xFF00B40F).withValues(alpha: 0.5)
-                                : const Color(0xFFE0E0E0),
+                                ? primary.withValues(alpha: 0.5)
+                                : context.subtleBorder,
                         width: 2,
                       ),
-                      color: allShopItemsSelected 
-                          ? const Color(0xFF00B40F) 
-                          : Colors.white,
+                      color: allShopItemsSelected ? primary : context.cardBg,
                     ),
                     child: allShopItemsSelected
                         ? const Icon(
@@ -504,8 +505,8 @@ class _CartViewState extends State<CartView> {
                         : someShopItemsSelected
                             ? Container(
                                 margin: const EdgeInsets.all(6),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF00B40F),
+                                decoration: BoxDecoration(
+                                  color: primary,
                                   shape: BoxShape.circle,
                                 ),
                               )
@@ -513,27 +514,27 @@ class _CartViewState extends State<CartView> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Icon(
+                Icon(
                   Icons.store,
                   size: 20,
-                  color: Color(0xFF00B40F),
+                  color: primary,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     shopName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Roboto',
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
-                      color: Color(0xFF1C1C1E),
+                      color: context.inkPrimary,
                     ),
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right,
                   size: 20,
-                  color: Color(0xFF8E8E93),
+                  color: context.inkSecondary,
                 ),
               ],
             ),
@@ -577,14 +578,14 @@ class _CartViewState extends State<CartView> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: item.isSelected 
-                      ? const Color(0xFF00B40F) 
-                      : const Color(0xFFE0E0E0),
+                  color: item.isSelected
+                      ? context.colorScheme.primary
+                      : context.subtleBorder,
                   width: 2,
                 ),
-                color: item.isSelected 
-                    ? const Color(0xFF00B40F) 
-                    : Colors.white,
+                color: item.isSelected
+                    ? context.colorScheme.primary
+                    : context.cardBg,
               ),
               child: item.isSelected
                   ? const Icon(
@@ -596,14 +597,14 @@ class _CartViewState extends State<CartView> {
             ),
           ),
           const SizedBox(width: 12),
-          
+
           // Product image
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: _buildProductImage(item.productImage),
           ),
           const SizedBox(width: 12),
-          
+
           // Product info
           Expanded(
             child: Column(
@@ -611,11 +612,11 @@ class _CartViewState extends State<CartView> {
               children: [
                 Text(
                   item.productName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Roboto',
                     fontWeight: FontWeight.w500,
                     fontSize: 15,
-                    color: Color(0xFF1C1C1E),
+                    color: context.inkPrimary,
                     height: 1.4,
                   ),
                   maxLines: 2,
@@ -664,6 +665,7 @@ class _CartViewState extends State<CartView> {
     return Row(
       children: [
         _buildQtyButton(
+          context,
           icon: Icons.remove,
           enabled: !isDecrementDisabled,
           onTap: () {
@@ -676,15 +678,16 @@ class _CartViewState extends State<CartView> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             '${item.quantity}',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Roboto',
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF1C1C1E),
+              color: context.inkPrimary,
             ),
           ),
         ),
         _buildQtyButton(
+          context,
           icon: Icons.add,
           enabled: true,
           onTap: () => cubit.updateQuantity(item.id, item.quantity + 1),
@@ -693,28 +696,30 @@ class _CartViewState extends State<CartView> {
     );
   }
 
-  Widget _buildQtyButton({
+  Widget _buildQtyButton(
+    BuildContext context, {
     required IconData icon,
     required bool enabled,
     required VoidCallback onTap,
   }) {
+    final primary = context.colorScheme.primary;
     return GestureDetector(
       onTap: enabled ? onTap : null,
       child: Container(
         width: 28,
         height: 28,
         decoration: BoxDecoration(
-          color: enabled ? const Color(0xFF00B40F).withValues(alpha: 0.1) : Colors.grey[200],
+          color: enabled ? primary.withValues(alpha: 0.14) : context.subtleCardBg,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: enabled ? const Color(0xFF00B40F) : Colors.grey[300]!,
+            color: enabled ? primary : context.subtleBorder,
             width: 1,
           ),
         ),
         child: Icon(
           icon,
           size: 16,
-          color: enabled ? const Color(0xFF00B40F) : Colors.grey[400],
+          color: enabled ? primary : context.inkSecondary,
         ),
       ),
     );
@@ -950,10 +955,10 @@ class _CartViewState extends State<CartView> {
 
         return Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.cardBg,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
+                color: Colors.black.withValues(alpha: context.isDarkMode ? 0.25 : 0.1),
                 blurRadius: 8,
                 offset: const Offset(0, -2),
               ),
@@ -977,13 +982,13 @@ class _CartViewState extends State<CartView> {
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: cubit.isAllSelected
-                                ? const Color(0xFF00B40F)
-                                : const Color(0xFFE0E0E0),
+                                ? context.colorScheme.primary
+                                : context.subtleBorder,
                             width: 2,
                           ),
                           color: cubit.isAllSelected
-                              ? const Color(0xFF00B40F)
-                              : Colors.white,
+                              ? context.colorScheme.primary
+                              : context.cardBg,
                         ),
                         child: cubit.isAllSelected
                             ? const Icon(
@@ -994,13 +999,13 @@ class _CartViewState extends State<CartView> {
                             : null,
                       ),
                       const SizedBox(width: 8),
-                      const Text(
+                      Text(
                         'Tất cả',
                         style: TextStyle(
                           fontFamily: 'Roboto',
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: Color(0xFF1C1C1E),
+                          color: context.inkPrimary,
                         ),
                       ),
                     ],
@@ -1103,15 +1108,15 @@ class _CartViewState extends State<CartView> {
                           );
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00B40F),
+                    backgroundColor: context.colorScheme.primary,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: Colors.grey[300],
+                    disabledBackgroundColor: context.subtleCardBg,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 15,
                       vertical: 12,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     elevation: 0,
                   ),

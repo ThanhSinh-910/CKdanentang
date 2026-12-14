@@ -1,0 +1,49 @@
+{
+  "total_tests_passed": 178,
+  "analyzer_issues": 0,
+  "ai_benchmark": "[AI_BENCHMARK] total=28 correct=28 accuracy=100.00% avgLatencyMs=1.902 p95LatencyMs=9.440",
+  "coverage": {
+    "overall": {
+      "lf": 30581,
+      "lh": 8767,
+      "pct": 28.67,
+      "files": 330
+    },
+    "core_offline": {
+      "lf": 444,
+      "lh": 298,
+      "pct": 67.12,
+      "files": 6
+    },
+    "all_domain": {
+      "lf": 456,
+      "lh": 434,
+      "pct": 95.18,
+      "files": 32
+    },
+    "ai_scanner": {
+      "lf": 678,
+      "lh": 546,
+      "pct": 80.53,
+      "files": 10
+    },
+    "shipper": {
+      "lf": 1345,
+      "lh": 845,
+      "pct": 62.83,
+      "files": 8
+    },
+    "admin_tax_ledger": {
+      "lf": 807,
+      "lh": 543,
+      "pct": 67.29,
+      "files": 12
+    },
+    "chat": {
+      "lf": 470,
+      "lh": 164,
+      "pct": 34.89,
+      "files": 7
+    }
+  }
+}

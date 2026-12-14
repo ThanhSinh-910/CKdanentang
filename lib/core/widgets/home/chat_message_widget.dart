@@ -142,7 +142,7 @@ class ChatMessageWidget extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: SizedBox(
-                      height: 260,
+                      height: 282,
                       child: ListView.builder(
                         scrollDirection: Axis.horizontal,
                         itemCount: message.nguyenLieuSuggestions!.length,

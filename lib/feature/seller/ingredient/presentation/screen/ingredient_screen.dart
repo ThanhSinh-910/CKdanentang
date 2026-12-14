@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/config/route_name.dart';
 import '../../../../../core/router/app_router.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/dngo_image.dart';
 import '../cubit/ingredient_cubit.dart';
 import '../cubit/ingredient_state.dart';
@@ -330,11 +331,12 @@ class _SellerIngredientView extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.subtleBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.2 : 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -366,7 +368,7 @@ class _SellerIngredientView extends StatelessWidget {
                       height: 80,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey[200]!),
+                        border: Border.all(color: context.subtleBorder),
                       ),
                       child: DngoImage(
                         imagePath: ingredient.imageUrl,
@@ -377,8 +379,8 @@ class _SellerIngredientView extends StatelessWidget {
                         fallbackWidget: Container(
                           width: 80,
                           height: 80,
-                          color: Colors.grey[100],
-                          child: Icon(Icons.image, size: 32, color: Colors.grey[400]),
+                          color: context.subtleCardBg,
+                          child: Icon(Icons.image, size: 32, color: context.inkSecondary),
                         ),
                       ),
                     ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/buyer_loading.dart';
 import '../../../../../core/widgets/dngo_image.dart';
 import '../cubit/revenue_cubit.dart';
@@ -95,13 +96,13 @@ class SellerRevenueView extends StatelessWidget {
                   const SizedBox(height: 16),
                   _buildDateRangeSelector(context, state),
                   const SizedBox(height: 20),
-                  _buildMainRevenueCard(state),
+                  _buildMainRevenueCard(context, state),
                   const SizedBox(height: 24),
-                  _buildTrendChart(state),
+                  _buildTrendChart(context, state),
                   const SizedBox(height: 24),
-                  _buildStatsRow(state),
+                  _buildStatsRow(context, state),
                   const SizedBox(height: 24),
-                  _buildBestSellingSection(state),
+                  _buildBestSellingSection(context, state),
                   const SizedBox(height: 40),
                 ],
               ),
@@ -116,7 +117,7 @@ class SellerRevenueView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFE5E7EB),
+        color: context.subtleCardBg,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -146,7 +147,7 @@ class SellerRevenueView extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isActive ? Colors.white : Colors.transparent,
+            color: isActive ? context.cardBg : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             boxShadow: isActive
                 ? [
@@ -164,7 +165,7 @@ class SellerRevenueView extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-              color: isActive ? const Color(0xFFF97316) : const Color(0xFF6B7280),
+              color: isActive ? const Color(0xFFF97316) : context.inkSecondary,
             ),
           ),
         ),
@@ -196,38 +197,40 @@ class SellerRevenueView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: context.subtleBorder),
       ),
       child: Row(
         children: [
-          const Icon(Icons.calendar_today, size: 18, color: Color(0xFF6B7280)),
+          Icon(Icons.calendar_today, size: 18, color: context.inkSecondary),
           const SizedBox(width: 10),
           Text(
             dateRangeText,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: Color(0xFF1F2937),
+              color: context.inkPrimary,
               fontWeight: FontWeight.w500,
             ),
           ),
           const Spacer(),
-          const Icon(Icons.keyboard_arrow_down, size: 20, color: Color(0xFF6B7280)),
+          Icon(Icons.keyboard_arrow_down, size: 20, color: context.inkSecondary),
         ],
       ),
     );
   }
 
-  Widget _buildMainRevenueCard(SellerRevenueState state) {
+  Widget _buildMainRevenueCard(BuildContext context, SellerRevenueState state) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFDCFCE7), Color(0xFFF0FDF4)],
+          colors: context.isDarkMode
+              ? const [Color(0xFF12382B), Color(0xFF192723)]
+              : const [Color(0xFFDCFCE7), Color(0xFFF0FDF4)],
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
@@ -252,29 +255,29 @@ class SellerRevenueView extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'TỔNG DOANH THU',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF166534),
+                  color: context.isDarkMode ? const Color(0xFF86EFAC) : const Color(0xFF166534),
                   letterSpacing: 1.2,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 '${_formatCurrency(state.paidBalance)}đ',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFF14532D),
+                  color: context.isDarkMode ? AppColors.textPrimaryDark : const Color(0xFF14532D),
                 ),
               ),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.cardBg,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -293,9 +296,9 @@ class SellerRevenueView extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       _comparisonPeriodLabel(state.selectedDateFilter),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF6B7280),
+                        color: context.inkSecondary,
                       ),
                     ),
                   ],
@@ -308,12 +311,13 @@ class SellerRevenueView extends StatelessWidget {
     );
   }
 
-  Widget _buildTrendChart(SellerRevenueState state) {
+  Widget _buildTrendChart(BuildContext context, SellerRevenueState state) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.subtleBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -328,16 +332,16 @@ class SellerRevenueView extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Biểu đồ xu hướng',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1F2937),
+                  color: context.inkPrimary,
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.more_horiz, color: Color(0xFF6B7280)),
+                icon: Icon(Icons.more_horiz, color: context.inkSecondary),
                 onPressed: () {},
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
@@ -379,45 +383,45 @@ class SellerRevenueView extends StatelessWidget {
     );
   }
 
-  Widget _buildStatsRow(SellerRevenueState state) {
+  Widget _buildStatsRow(BuildContext context, SellerRevenueState state) {
     return Row(
       children: [
-        _buildStatCard('ĐƠN HÀNG', state.orderCount.toString()),
+        _buildStatCard(context, 'ĐƠN HÀNG', state.orderCount.toString()),
         const SizedBox(width: 12),
-        _buildStatCard('GIÁ TRỊ TB', '${(state.averageOrderValue / 1000).toStringAsFixed(0)}k'),
+        _buildStatCard(context, 'GIÁ TRỊ TB', '${(state.averageOrderValue / 1000).toStringAsFixed(0)}k'),
         const SizedBox(width: 12),
-        _buildStatCard('CHUYỂN ĐỔI', '${state.conversionRate}%'),
+        _buildStatCard(context, 'CHUYỂN ĐỔI', '${state.conversionRate}%'),
       ],
     );
   }
 
-  Widget _buildStatCard(String label, String value) {
+  Widget _buildStatCard(BuildContext context, String label, String value) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFF3F4F6)),
+          border: Border.all(color: context.subtleBorder),
         ),
         child: Column(
           children: [
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF9CA3AF),
+                color: context.inkSecondary,
                 letterSpacing: 0.5,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF1F2937),
+                color: context.inkPrimary,
               ),
             ),
           ],
@@ -426,19 +430,19 @@ class SellerRevenueView extends StatelessWidget {
     );
   }
 
-  Widget _buildBestSellingSection(SellerRevenueState state) {
+  Widget _buildBestSellingSection(BuildContext context, SellerRevenueState state) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Sản phẩm bán chạy',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1F2937),
+                color: context.inkPrimary,
               ),
             ),
             TextButton(
@@ -451,18 +455,19 @@ class SellerRevenueView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        ...state.bestSellingProducts.map((product) => _buildProductItem(product)),
+        ...state.bestSellingProducts.map((product) => _buildProductItem(context, product)),
       ],
     );
   }
 
-  Widget _buildProductItem(BestSellingProduct product) {
+  Widget _buildProductItem(BuildContext context, BestSellingProduct product) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.subtleBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -482,8 +487,8 @@ class SellerRevenueView extends StatelessWidget {
             fallbackWidget: Container(
               width: 60,
               height: 60,
-              color: const Color(0xFFF3F4F6),
-              child: const Icon(Icons.image_outlined, color: Color(0xFF9CA3AF)),
+              color: context.subtleCardBg,
+              child: Icon(Icons.image_outlined, color: context.inkSecondary),
             ),
           ),
           const SizedBox(width: 16),
@@ -493,16 +498,16 @@ class SellerRevenueView extends StatelessWidget {
               children: [
                 Text(
                   product.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1F2937),
+                    color: context.inkPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${product.orderCount} đơn hàng',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                  style: TextStyle(fontSize: 12, color: context.inkSecondary),
                 ),
               ],
             ),
@@ -512,10 +517,10 @@ class SellerRevenueView extends StatelessWidget {
             children: [
               Text(
                 '${(product.totalAmount / 1000000).toStringAsFixed(1)}M',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFF1F2937),
+                  color: context.inkPrimary,
                 ),
               ),
               const SizedBox(height: 4),

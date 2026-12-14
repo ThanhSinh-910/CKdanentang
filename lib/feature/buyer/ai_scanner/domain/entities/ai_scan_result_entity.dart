@@ -56,6 +56,7 @@ class AiScanResultEntity {
   final List<MatchedIngredientEntity> matchedIngredients;
   final DateTime createdAt;
   final String engineName;
+  final int? inferenceLatencyMs;
 
   const AiScanResultEntity({
     required this.id,
@@ -67,6 +68,7 @@ class AiScanResultEntity {
     this.matchedIngredients = const [],
     required this.createdAt,
     this.engineName = 'Google ML Kit On-Device',
+    this.inferenceLatencyMs,
   });
 }
 

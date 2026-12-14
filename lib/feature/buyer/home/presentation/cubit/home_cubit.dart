@@ -92,7 +92,8 @@ class HomeCubit extends Cubit<HomeState> {
     if (isClosed) return;
     emit(state.copyWith(
       userName: userName,
-      chatMessages: [welcomeMessage],
+      chatMessages:
+          state.chatMessages.isEmpty ? [welcomeMessage] : state.chatMessages,
       flashSales: flashSales,
       budgetCombos: DefaultMarketDeals.defaultBudgetCombos,
       favoriteStalls: favoriteStalls,
@@ -300,6 +301,40 @@ class HomeCubit extends Cubit<HomeState> {
       if (!isClosed) {
         emit(state.copyWith(clearAddingComboId: true));
       }
+      return addedCount;
+    }
+  }
+
+  /// Thêm tất cả nguyên liệu AI gợi ý vào giỏ hàng chỉ trong 1 chạm
+  Future<int> addSuggestedIngredientsToCart(
+    List<NguyenLieuSuggestion> items,
+  ) async {
+    if (_addToCartUseCase == null || items.isEmpty) return 0;
+    var addedCount = 0;
+    try {
+      for (final ing in items) {
+        final shop = ing.gianHangSuggest;
+        final qty =
+            shop?.soLuong ?? double.tryParse(ing.dinhLuong ?? '1') ?? 1.0;
+        final price = double.tryParse(shop?.gia ?? '0') ?? 0;
+        await _addToCartUseCase(AddToCartParams(
+          ingredientId: ing.maNguyenLieu,
+          stallId: shop?.maGianHang ?? 'GH01',
+          quantity: qty > 0 ? qty : 1.0,
+          stallName: shop?.tenGianHang ?? 'Gian hàng DNGO',
+          ingredientName: ing.tenNguyenLieu,
+          imageUrl: ing.hinhAnh ?? '',
+          price: price,
+        ));
+        addedCount++;
+      }
+      refreshCartBadge();
+      if (!isClosed && addedCount > 0) {
+        emit(state.copyWith(cartItemCount: state.cartItemCount + addedCount));
+      }
+      return addedCount;
+    } catch (e) {
+      debugPrint('❌ [HOME] Lỗi thêm danh sách gợi ý AI: $e');
       return addedCount;
     }
   }

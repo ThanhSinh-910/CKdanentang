@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
 import '../widgets/home_header.dart';
@@ -59,17 +60,16 @@ class _SellerHomeView extends StatelessWidget {
           );
         }
 
-        final cs = Theme.of(context).colorScheme;
         final isDark = Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
           backgroundColor: state.isStoreOpen
-              ? (isDark ? cs.surface : const Color(0xFFF5F9F6))
+              ? context.canvasBg
               : (isDark ? const Color(0xFF2D1215) : Colors.red[50]),
           body: Stack(
             children: [
               RefreshIndicator(
                 onRefresh: () => context.read<SellerHomeCubit>().refreshData(),
-                color: const Color(0xFF26CD3A),
+                color: context.colorScheme.primary,
                 child: CustomScrollView(
                   slivers: [
                     HomeHeader(state: state),
@@ -81,20 +81,22 @@ class _SellerHomeView extends StatelessWidget {
                           children: [
                             // Shop Status Toggle
                             Container(
-                              margin: const EdgeInsets.only(bottom: 16),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              margin: const EdgeInsets.only(bottom: 14),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
                               decoration: BoxDecoration(
-                                color: state.isStoreOpen ? Colors.white : Colors.red[100],
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
+                                color: state.isStoreOpen
+                                    ? context.cardBg
+                                    : (isDark
+                                        ? const Color(0xFF3B1517)
+                                        : Colors.red[50]),
+                                borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                  color: state.isStoreOpen ? Colors.transparent : Colors.red,
+                                  color: state.isStoreOpen
+                                      ? context.subtleBorder
+                                      : Colors.red,
                                   width: 1,
                                 ),
                               ),

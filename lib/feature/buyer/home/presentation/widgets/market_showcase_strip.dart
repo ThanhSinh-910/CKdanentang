@@ -52,12 +52,12 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.mintBorder),
+        border: Border.all(color: context.subtleBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.22 : 0.05),
             blurRadius: 12,
             offset: const Offset(0, 3),
           ),
@@ -133,7 +133,7 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
                       _isExpanded
                           ? Icons.keyboard_arrow_up_rounded
                           : Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.textSecondaryLight,
+                      color: context.inkSecondary,
                     ),
                   ),
                 ),
@@ -187,12 +187,12 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
-            const Icon(Icons.storefront_outlined, color: AppColors.primaryLight),
+            Icon(Icons.storefront_outlined, color: context.colorScheme.primary),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Text(
                 'Thả tim gian hàng quen hoặc đặt đơn đầu tiên để hiện Sạp ruột & món hay mua tại đây!',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF374151)),
+                style: TextStyle(fontSize: 12.5, color: context.inkSecondary),
               ),
             ),
             const SizedBox(width: 8),
@@ -230,9 +230,15 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
               width: 175,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F2),
+                color: context.isDarkMode
+                    ? const Color(0xFF331820)
+                    : const Color(0xFFFFF1F2),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFFECDD3)),
+                border: Border.all(
+                  color: context.isDarkMode
+                      ? const Color(0xFF6B2336)
+                      : const Color(0xFFFECDD3),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,10 +253,12 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
                           stall.stallName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF881337),
+                            color: context.isDarkMode
+                                ? const Color(0xFFFDA4AF)
+                                : const Color(0xFF881337),
                           ),
                         ),
                       ),
@@ -260,7 +268,7 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
                     stall.viTri.isNotEmpty ? stall.viTri : 'Sạp ruột của bạn',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                    style: TextStyle(fontSize: 11.5, color: context.inkSecondary),
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -296,9 +304,9 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
           width: 175,
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: AppColors.mintSurface,
+            color: context.mintPillBg,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.mintBorder),
+            border: Border.all(color: context.subtleBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,10 +316,10 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
                 recent.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.forestInk,
+                  color: context.inkPrimary,
                 ),
               ),
               Row(
@@ -359,7 +367,7 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -381,7 +389,7 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
+                          color: context.subtleBorder,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -391,10 +399,10 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
                       _selectedTab == 0
                           ? 'Flash Sale cuối chợ hôm nay'
                           : 'Gợi ý Mâm cơm theo ngân sách',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.forestInk,
+                        color: context.inkPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -402,9 +410,9 @@ class _MarketShowcaseStripState extends State<MarketShowcaseStrip> {
                       _selectedTab == 0
                           ? 'Hàng tươi trong ngày giảm giá trước giờ đóng sạp'
                           : 'Bấm 1 chạm để thêm đủ nguyên liệu vào giỏ hàng',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textSecondaryLight,
+                        color: context.inkSecondary,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -482,7 +490,7 @@ class _SegmentTabButton extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? activeColor : const Color(0xFFF1F5F9),
+          color: isSelected ? activeColor : context.subtleCardBg,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -491,7 +499,7 @@ class _SegmentTabButton extends StatelessWidget {
             Icon(
               icon,
               size: 15,
-              color: isSelected ? Colors.white : AppColors.textSecondaryLight,
+              color: isSelected ? Colors.white : context.inkSecondary,
             ),
             const SizedBox(width: 5),
             Text(
@@ -499,7 +507,7 @@ class _SegmentTabButton extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: isSelected ? Colors.white : AppColors.textSecondaryLight,
+                color: isSelected ? Colors.white : context.inkSecondary,
               ),
             ),
           ],
@@ -526,7 +534,7 @@ class _FlashSaleMiniCard extends StatelessWidget {
       width: 224,
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColors.accentOrangeSoft,
+        color: context.amberPillBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: AppColors.accentOrange.withValues(alpha: 0.28),
@@ -576,19 +584,19 @@ class _FlashSaleMiniCard extends StatelessWidget {
                   item.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.forestInk,
+                    color: context.inkPrimary,
                     height: 1.2,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   'Còn ${item.remainingStock} ${item.unit}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.5,
-                    color: AppColors.textSecondaryLight,
+                    color: context.inkSecondary,
                   ),
                 ),
                 const Spacer(),
@@ -672,9 +680,9 @@ class _BudgetComboMiniCard extends StatelessWidget {
       width: 248,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.mintSurface,
+        color: context.mintPillBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.mintBorder),
+        border: Border.all(color: context.subtleBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -702,10 +710,10 @@ class _BudgetComboMiniCard extends StatelessWidget {
                   combo.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.forestInk,
+                    color: context.inkPrimary,
                   ),
                 ),
               ),
@@ -716,9 +724,9 @@ class _BudgetComboMiniCard extends StatelessWidget {
             combo.subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
-              color: AppColors.textSecondaryLight,
+              color: context.inkSecondary,
             ),
           ),
           const Spacer(),
@@ -798,7 +806,7 @@ class _FlashSaleSheetCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.accentOrangeSoft,
+        color: context.amberPillBg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: AppColors.accentOrange.withValues(alpha: 0.28),
@@ -819,18 +827,18 @@ class _FlashSaleSheetCard extends StatelessWidget {
               children: [
                 Text(
                   item.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.forestInk,
+                    color: context.inkPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${item.stallName} • Còn ${item.remainingStock} ${item.unit}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondaryLight,
+                    color: context.inkSecondary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -892,9 +900,9 @@ class _BudgetComboSheetCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.mintSurface,
+        color: context.mintPillBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.mintBorder),
+        border: Border.all(color: context.subtleBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -904,10 +912,10 @@ class _BudgetComboSheetCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   combo.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.forestInk,
+                    color: context.inkPrimary,
                   ),
                 ),
               ),
@@ -931,9 +939,9 @@ class _BudgetComboSheetCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${combo.budgetLabel} • ${combo.subtitle}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
-              color: AppColors.textSecondaryLight,
+              color: context.inkSecondary,
             ),
           ),
           const SizedBox(height: 8),
@@ -945,11 +953,11 @@ class _BudgetComboSheetCard extends StatelessWidget {
                   (ing) => Chip(
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     visualDensity: VisualDensity.compact,
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: AppColors.mintBorder),
+                    backgroundColor: context.cardBg,
+                    side: BorderSide(color: context.subtleBorder),
                     label: Text(
                       '${ing.name} (${PriceFormatter.formatPrice(ing.price)})',
-                      style: const TextStyle(fontSize: 11.5),
+                      style: TextStyle(fontSize: 11.5, color: context.inkPrimary),
                     ),
                   ),
                 )

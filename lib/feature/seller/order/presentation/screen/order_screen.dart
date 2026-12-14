@@ -93,10 +93,10 @@ class _SellerOrderViewState extends State<SellerOrderView> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.24 : 0.08),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -110,16 +110,16 @@ class _SellerOrderViewState extends State<SellerOrderView> {
               IconButton(
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.arrow_back, size: 24),
-                color: const Color(0xFF1F2937),
+                color: context.inkPrimary,
               ),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Đơn hàng của tôi',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontWeight: FontWeight.w700,
                     fontSize: 20,
-                    color: Color(0xFF1F2937),
+                    color: context.inkPrimary,
                   ),
                 ),
               ),
@@ -127,7 +127,7 @@ class _SellerOrderViewState extends State<SellerOrderView> {
                 onPressed: () => context.read<SellerOrderCubit>().loadOrders(),
                 icon: const Icon(Icons.refresh, size: 22),
                 tooltip: 'Làm mới đơn hàng',
-                color: const Color(0xFF1F2937),
+                color: context.inkPrimary,
               ),
               IconButton(
                 onPressed: () {
@@ -399,7 +399,7 @@ class _SellerOrderViewState extends State<SellerOrderView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Flexible(
-                  child: Text(label, style: TextStyle(fontFamily: 'Inter', fontWeight: isActive ? FontWeight.w700 : FontWeight.w500, fontSize: 14, color: isActive ? const Color(0xFF2F8000) : const Color(0xFF6B7280)), textAlign: TextAlign.center),
+                  child: Text(label, style: TextStyle(fontFamily: 'Inter', fontWeight: isActive ? FontWeight.w700 : FontWeight.w500, fontSize: 14, color: isActive ? context.colorScheme.primary : context.inkSecondary), textAlign: TextAlign.center),
                 ),
                 if (count > 0) ...[
                   const SizedBox(width: 6),
@@ -407,8 +407,8 @@ class _SellerOrderViewState extends State<SellerOrderView> {
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
                       color: isActive
-                          ? const Color(0xFF2F8000)
-                          : const Color(0xFFE5E7EB),
+                          ? context.colorScheme.primary
+                          : context.subtleCardBg,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -417,7 +417,7 @@ class _SellerOrderViewState extends State<SellerOrderView> {
                         fontFamily: 'Inter',
                         fontWeight: FontWeight.w700,
                         fontSize: 11,
-                        color: isActive ? Colors.white : const Color(0xFF374151),
+                        color: isActive ? Colors.white : context.inkPrimary,
                       ),
                     ),
                   ),
@@ -501,9 +501,10 @@ class _SellerOrderViewState extends State<SellerOrderView> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 2))],
+        border: Border.all(color: context.subtleBorder),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: context.isDarkMode ? 0.2 : 0.06), blurRadius: 10, offset: const Offset(0, 2))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -515,9 +516,9 @@ class _SellerOrderViewState extends State<SellerOrderView> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(order.orderId, style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 16, color: Color(0xFF1F2937))),
+                  Text(order.orderId, style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 16, color: context.inkPrimary)),
                   const SizedBox(height: 4),
-                  Text(order.orderTime, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: Color(0xFF9CA3AF))),
+                  Text(order.orderTime, style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: context.inkSecondary)),
                 ],
               ),
               Container(
@@ -531,22 +532,22 @@ class _SellerOrderViewState extends State<SellerOrderView> {
           // Customer Section
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFFF9FAFB), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: context.subtleCardBg, borderRadius: BorderRadius.circular(12)),
             child: Row(
               children: [
                 Container(
                   width: 44, height: 44,
-                  decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFE5E7EB), Color(0xFFD1D5DB)]), borderRadius: BorderRadius.circular(22)),
-                  child: const Icon(Icons.person, color: Color(0xFF6B7280), size: 24),
+                  decoration: BoxDecoration(color: context.cardBg, borderRadius: BorderRadius.circular(22), border: Border.all(color: context.subtleBorder)),
+                  child: Icon(Icons.person, color: context.inkSecondary, size: 24),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(order.customerName, style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w500, fontSize: 15, color: Color(0xFF1F2937))),
+                      Text(order.customerName, style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w500, fontSize: 15, color: context.inkPrimary)),
                       const SizedBox(height: 4),
-                      Text(order.customerPhone, style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xFF6B7280))),
+                      Text(order.customerPhone, style: TextStyle(fontFamily: 'Inter', fontSize: 13, color: context.inkSecondary)),
                     ],
                   ),
                 ),
@@ -749,8 +750,8 @@ class _SellerOrderViewState extends State<SellerOrderView> {
       },
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-        decoration: BoxDecoration(color: const Color(0xFFF3F4F6), borderRadius: BorderRadius.circular(12)),
-        child: const Icon(Icons.phone, size: 18, color: Color(0xFF4B5563)),
+        decoration: BoxDecoration(color: context.subtleCardBg, borderRadius: BorderRadius.circular(12)),
+        child: Icon(Icons.phone, size: 18, color: context.inkSecondary),
       ),
     );
   }
@@ -971,7 +972,7 @@ class _SellerOrderViewState extends State<SellerOrderView> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

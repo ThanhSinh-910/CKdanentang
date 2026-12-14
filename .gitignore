@@ -70,3 +70,9 @@ functions/.secret.local
 functions/node_modules/
 serviceAccountKey.json
 *-firebase-adminsdk-*.json
+
+# Local Kotlin compiler sessions & large release binaries (uploaded via GitHub Releases)
+android/.kotlin/
+deliverables/builds/*.apk
+deliverables/builds/*.aab
+deliverables/video/*.mp4

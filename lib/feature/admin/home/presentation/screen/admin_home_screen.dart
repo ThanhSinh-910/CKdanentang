@@ -82,7 +82,7 @@ class AdminHomeView extends StatelessWidget {
     );
   }
 
-  /// Header Section kiểu GrabOps Executive Control Center
+  /// Header Section đồng bộ Figma `081 • Chợ Hàn / Quản lý chợ`
   Widget _buildHeaderSection(BuildContext context, AdminHomeState state) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
@@ -91,12 +91,11 @@ class AdminHomeView extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primaryVariantLight,
+            AppColors.forestDeep,
             AppColors.primaryLight,
-            AppColors.secondaryLight,
           ],
         ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
         boxShadow: [
           BoxShadow(
             color: AppColors.primaryLight.withValues(alpha: 0.22),
@@ -114,7 +113,7 @@ class AdminHomeView extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: Colors.white.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Row(
@@ -156,13 +155,14 @@ class AdminHomeView extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(16),
+              color: context.cardBg,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: context.subtleBorder),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -172,12 +172,12 @@ class AdminHomeView extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.mintSurface,
+                    color: context.mintPillBg,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.admin_panel_settings_rounded,
-                    color: AppColors.primaryLight,
+                    color: context.colorScheme.primary,
                     size: 26,
                   ),
                 ),
@@ -190,11 +190,11 @@ class AdminHomeView extends StatelessWidget {
                         state.managerName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Inter',
                           fontWeight: FontWeight.w800,
                           fontSize: 16.5,
-                          color: AppColors.forestInk,
+                          color: context.inkPrimary,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -202,11 +202,11 @@ class AdminHomeView extends StatelessWidget {
                         state.marketLocation,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Inter',
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
-                          color: AppColors.primaryLight,
+                          color: context.colorScheme.primary,
                         ),
                       ),
                     ],
@@ -230,6 +230,7 @@ class AdminHomeView extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildKPICard(
+                  context,
                   value: '${state.activeSellers}',
                   label: 'Tiểu thương hoạt động',
                   icon: Icons.storefront_rounded,
@@ -243,6 +244,7 @@ class AdminHomeView extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildKPICard(
+                  context,
                   value: '${state.ordersToday}',
                   label: 'Đơn hàng hôm nay',
                   icon: Icons.shopping_bag_rounded,
@@ -256,6 +258,7 @@ class AdminHomeView extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildKPICard(
+                  context,
                   value: '${state.pendingApprovals}',
                   label: 'Chờ duyệt đối tác',
                   icon: Icons.verified_user_rounded,
@@ -270,6 +273,7 @@ class AdminHomeView extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildKPICard(
+                  context,
                   value: '${state.openDisputes}',
                   label: 'Khiếu nại đang mở',
                   icon: Icons.report_problem_rounded,
@@ -343,7 +347,7 @@ class AdminHomeView extends StatelessWidget {
       itemBuilder: (ctx, i) {
         final item = ops[i];
         return Material(
-          color: Colors.white,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             onTap: () => AppRouter.navigateTo(context, item.route),
@@ -353,7 +357,7 @@ class AdminHomeView extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: AppColors.mintBorder.withValues(alpha: 0.7),
+                  color: context.subtleBorder,
                 ),
               ),
               child: Row(
@@ -362,7 +366,9 @@ class AdminHomeView extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: item.bg,
+                      color: context.isDarkMode
+                          ? item.fg.withValues(alpha: 0.2)
+                          : item.bg,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(item.icon, size: 19, color: item.fg),
@@ -373,10 +379,10 @@ class AdminHomeView extends StatelessWidget {
                       item.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.forestInk,
+                        color: context.inkPrimary,
                       ),
                     ),
                   ),
@@ -389,7 +395,8 @@ class AdminHomeView extends StatelessWidget {
     );
   }
 
-  Widget _buildKPICard({
+  Widget _buildKPICard(
+    BuildContext context, {
     required String value,
     required String label,
     IconData icon = Icons.analytics_rounded,
@@ -398,7 +405,7 @@ class AdminHomeView extends StatelessWidget {
     VoidCallback? onTap,
   }) {
     return Material(
-      color: highlightUrgent ? const Color(0xFFFFFBEB) : Colors.white,
+      color: highlightUrgent ? context.amberPillBg : context.cardBg,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -410,12 +417,12 @@ class AdminHomeView extends StatelessWidget {
             border: Border.all(
               color: highlightUrgent
                   ? accent.withValues(alpha: 0.45)
-                  : AppColors.mintBorder.withValues(alpha: 0.65),
+                  : context.subtleBorder,
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
+                color: Colors.black.withValues(alpha: context.isDarkMode ? 0.2 : 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -434,14 +441,14 @@ class AdminHomeView extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       fontSize: 28,
                       height: 1.15,
-                      color: highlightUrgent ? accent : AppColors.forestInk,
+                      color: highlightUrgent ? accent : context.inkPrimary,
                     ),
                   ),
                   Container(
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
+                      color: accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(icon, color: accent, size: 18),
@@ -453,11 +460,11 @@ class AdminHomeView extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Inter',
                   fontWeight: FontWeight.w600,
                   fontSize: 12.5,
-                  color: Color(0xFF475569),
+                  color: context.inkSecondary,
                 ),
               ),
             ],
@@ -471,12 +478,12 @@ class AdminHomeView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF0F0F0), width: 2),
+        border: Border.all(color: context.subtleBorder, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.2 : 0.06),
             blurRadius: 12,
             offset: const Offset(0, 3),
           ),
@@ -511,12 +518,12 @@ class AdminHomeView extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'Lần cuối: ${state.lastMapUpdate}',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
               fontWeight: FontWeight.w500,
               fontSize: 13,
               height: 1.21,
-              color: Color(0xFF6B6B6B),
+              color: context.inkSecondary,
             ),
           ),
         ],
@@ -542,12 +549,12 @@ class AdminHomeView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFF5F5F5), width: 2),
+        border: Border.all(color: context.subtleBorder, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.2 : 0.06),
             blurRadius: 14,
             offset: const Offset(0, 3),
           ),
@@ -587,14 +594,14 @@ class AdminHomeView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Quản lý Sơ đồ & Vị trí',
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontWeight: FontWeight.w700,
                         fontSize: 17,
                         height: 1.21,
-                        color: Color(0xFF1A1A1A),
+                        color: context.inkPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -672,12 +679,12 @@ class AdminHomeView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFF5F5F5), width: 2),
+        border: Border.all(color: context.subtleBorder, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.2 : 0.06),
             blurRadius: 14,
             offset: const Offset(0, 3),
           ),
@@ -713,7 +720,7 @@ class AdminHomeView extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Quản lý Tài khoản Người bán',
                   style: TextStyle(
@@ -721,7 +728,7 @@ class AdminHomeView extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     fontSize: 17,
                     height: 1.21,
-                    color: Color(0xFF1A1A1A),
+                    color: context.inkPrimary,
                   ),
                 ),
               ),
@@ -772,11 +779,11 @@ class AdminHomeView extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8F9FA),
+                    color: context.subtleCardBg,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE5E5E5), width: 2),
+                    border: Border.all(color: context.subtleBorder, width: 1.5),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Text(
                       'Xem Danh sách Tiểu thương',
                       style: TextStyle(
@@ -784,7 +791,7 @@ class AdminHomeView extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                         fontSize: 15,
                         height: 1.21,
-                        color: Color(0xFF5A5A5A),
+                        color: context.inkPrimary,
                       ),
                     ),
                   ),
@@ -904,12 +911,12 @@ class AdminHomeView extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFF5F5F5), width: 2),
+          border: Border.all(color: context.subtleBorder, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
+              color: Colors.black.withValues(alpha: context.isDarkMode ? 0.2 : 0.06),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
@@ -921,28 +928,28 @@ class AdminHomeView extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: const Color(0xFFF8F9FA),
+                color: context.subtleCardBg,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, size: 24, color: const Color(0xFF1A1A1A)),
+              child: Icon(icon, size: 24, color: context.inkPrimary),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Inter',
                   fontWeight: FontWeight.w500,
                   fontSize: 16,
                   height: 1.21,
-                  color: Color(0xFF1A1A1A),
+                  color: context.inkPrimary,
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right,
               size: 24,
-              color: Color(0xFFCCCCCC),
+              color: context.inkSecondary,
             ),
           ],
         ),
@@ -956,9 +963,16 @@ class AdminHomeView extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF5F5),
+          color: context.isDarkMode
+              ? const Color(0xFF3F1517)
+              : const Color(0xFFFFF5F5),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFFFEBEE), width: 2),
+          border: Border.all(
+            color: context.isDarkMode
+                ? const Color(0xFF7F1D1D)
+                : const Color(0xFFFFEBEE),
+            width: 1.5,
+          ),
         ),
         child: const Center(
           child: Text(
@@ -1052,7 +1066,7 @@ class _AddSellerPopupFromHomeState extends State<AddSellerPopupFromHome> {
       child: Container(
         constraints: const BoxConstraints(maxWidth: 500),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(24),
         ),
         child: SingleChildScrollView(
@@ -1141,16 +1155,16 @@ class _AddSellerPopupFromHomeState extends State<AddSellerPopupFromHome> {
       keyboardType: keyboardType,
       obscureText: obscureText,
       validator: validator,
+      style: TextStyle(fontSize: 14, color: context.inkPrimary),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon, color: const Color(0xFF2F8000), size: 20),
+        prefixIcon: Icon(icon, color: context.colorScheme.primary, size: 20),
         filled: true,
-        fillColor: const Color(0xFFF8F9FA),
+        fillColor: context.subtleCardBg,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
-      style: const TextStyle(fontSize: 14),
     );
   }
 

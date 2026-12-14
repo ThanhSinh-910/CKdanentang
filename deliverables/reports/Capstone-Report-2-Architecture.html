@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>DNGO — Milestone Report 2: Architecture &amp; Database Security (VKU-MOB2026)</title>
+  <style>
+    @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      color: #102F28;
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+      font-size: 10.2pt;
+      line-height: 1.5;
+    }
+    .page-header {
+      background: linear-gradient(135deg, #063426 0%, #047857 100%);
+      color: #ffffff;
+      padding: 18px 22px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.16);
+      color: #DCF6EA;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 8.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { margin: 0 0 5px 0; font-size: 18pt; color: #ffffff; }
+    .subtitle { margin: 0; font-size: 10pt; color: #DCF6EA; }
+    h2 {
+      color: #064E3B;
+      font-size: 13pt;
+      border-bottom: 2px solid #B6EAD7;
+      padding-bottom: 4px;
+      margin: 18px 0 8px 0;
+      page-break-after: avoid;
+    }
+    h3 { color: #047857; font-size: 10.8pt; margin: 11px 0 5px 0; page-break-after: avoid; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px 0;
+      font-size: 8.8pt;
+      page-break-inside: avoid;
+    }
+    th { background: #064E3B; color: #ffffff; text-align: left; padding: 6px 7px; }
+    td { border: 1px solid #DEE7E2; padding: 5px 7px; vertical-align: top; }
+    tr:nth-child(even) td { background: #F8FBFA; }
+    .diagram-box {
+      border: 1px solid #DEE7E2;
+      background: #FAFDFB;
+      border-radius: 12px;
+      padding: 10px;
+      margin: 10px 0;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+    .shots-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+      margin: 10px 0;
+      page-break-inside: avoid;
+    }
+    .shot-card {
+      border: 1px solid #DEE7E2;
+      border-radius: 10px;
+      padding: 6px;
+      background: #F6F8F6;
+      text-align: center;
+    }
+    .shot-card img { width: 100%; border-radius: 7px; border: 1px solid #DEE7E2; }
+    .shot-card .cap { font-size: 7.8pt; font-weight: 600; margin-top: 4px; color: #102F28; }
+    code {
+      background: #EEF4F1;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 8.4pt;
+      color: #064E3B;
+    }
+    .footer-note {
+      margin-top: 16px;
+      padding-top: 8px;
+      border-top: 1px solid #DEE7E2;
+      font-size: 8.3pt;
+      color: #586D66;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-header">
+    <div class="badge">VKU-MOB2026 • Capstone Milestone Report 2 (15%) • Deadline: Week 8</div>
+    <h1>DNGO — Clean Architecture, Cloud Database &amp; Security Policies</h1>
+    <p class="subtitle">Feature-First Clean Architecture (GetIt + Cubit), 16 Firestore Collections, SQLite Cache &amp; RBAC Rules</p>
+  </div>
+
+  <p><strong>Giảng viên hướng dẫn:</strong> TS. Nguyễn Thành Tuấn (Dr. Nguyen Thanh Tuan)</p>
+  <table>
+    <thead><tr><th>STT</th><th>Họ và Tên</th><th>MSSV</th><th>Phụ trách chính</th><th>Đóng góp</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Trần Khim Bá Triều</td><td>23IT287</td><td>Trưởng nhóm, Clean Architecture, Bếp AI &amp; ML Kit, CI/CD</td><td>25%</td></tr>
+      <tr><td>2</td><td>Nguyễn Thành Sinh</td><td>23IT.B188</td><td>Cloud Firestore, Bảo mật <code>firestore.rules</code>, Offline SQLite</td><td>25%</td></tr>
+      <tr><td>3</td><td>Trần Văn Định</td><td>23IT.B042</td><td>UI/UX Figma Light/Dark, Phân hệ Người mua &amp; Tiểu thương, OSRM</td><td>25%</td></tr>
+      <tr><td>4</td><td>Nguyễn Thanh Long</td><td>23IT.B120</td><td>Shipper COD, Quản lý chợ (Thuế/CSV), Kiểm thử &amp; Đóng gói</td><td>25%</td></tr>
+    </tbody>
+  </table>
+
+  <h2>1. Clean Architecture Implementation</h2>
+  <p>Ứng dụng tổ chức mã nguồn theo <strong>Feature-first Clean Architecture</strong> kết hợp <code>flutter_bloc</code> (Cubit) và <code>GetIt</code> (<code>lib/core/dependency/injection.dart</code>). Tầng <code>domain</code> thuần Dart (đạt <strong>95.18%</strong> độ phủ kiểm thử tự động trên 32 tệp), hoàn toàn độc lập với Flutter SDK và Firebase SDK.</p>
+
+  <div class="diagram-box">
+    <svg width="680" height="175" viewBox="0 0 680 175" xmlns="http://www.w3.org/2000/svg">
+      <rect x="12" y="14" width="200" height="145" rx="12" fill="#DCF6EA" stroke="#047857" stroke-width="1.6"/>
+      <text x="112" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#064E3B">PRESENTATION LAYER</text>
+      <text x="112" y="57" text-anchor="middle" font-size="9" fill="#102F28">Screens &amp; Reusable Widgets</text>
+      <text x="112" y="75" text-anchor="middle" font-size="9" fill="#102F28">Theme: AppTheme (Light / Dark)</text>
+      <text x="112" y="93" text-anchor="middle" font-size="9" fill="#102F28">ShipperCubit / AdminFinanceCubit</text>
+      <text x="112" y="111" text-anchor="middle" font-size="9" fill="#102F28">AiScannerCubit / CartCubit / OrderCubit</text>
+      <text x="112" y="138" text-anchor="middle" font-size="8.5" font-weight="700" fill="#047857">Emits immutable Equatable States</text>
+
+      <line x1="214" y1="86" x2="238" y2="86" stroke="#047857" stroke-width="2"/>
+
+      <rect x="240" y="14" width="200" height="145" rx="12" fill="#FFF0DA" stroke="#AE450D" stroke-width="1.6"/>
+      <text x="340" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#AE450D">DOMAIN LAYER (Pure Dart)</text>
+      <text x="340" y="57" text-anchor="middle" font-size="9" fill="#102F28">ShipperOrderEntity, TaxReceiptEntity</text>
+      <text x="340" y="75" text-anchor="middle" font-size="9" fill="#102F28">AiScanResultEntity (inferenceLatencyMs)</text>
+      <text x="340" y="93" text-anchor="middle" font-size="9" fill="#102F28">UseCases (CollectStallTax, AcceptOrder...)</text>
+      <text x="340" y="111" text-anchor="middle" font-size="9" fill="#102F28">Abstract Repository Interfaces</text>
+      <text x="340" y="138" text-anchor="middle" font-size="8.5" font-weight="700" fill="#AE450D">434 / 456 lines covered (95.18%)</text>
+
+      <line x1="442" y1="86" x2="466" y2="86" stroke="#047857" stroke-width="2"/>
+
+      <rect x="468" y="14" width="200" height="145" rx="12" fill="#F6F8F6" stroke="#064E3B" stroke-width="1.6"/>
+      <text x="568" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#064E3B">DATA &amp; INFRASTRUCTURE</text>
+      <text x="568" y="57" text-anchor="middle" font-size="9" fill="#102F28">RepositoryImpl Classes (GetIt DI)</text>
+      <text x="568" y="75" text-anchor="middle" font-size="9" fill="#102F28">Cloud Firestore + Firebase Auth</text>
+      <text x="568" y="93" text-anchor="middle" font-size="9" fill="#102F28">SQLite + SyncManager + ConflictResolver</text>
+      <text x="568" y="111" text-anchor="middle" font-size="9" fill="#102F28">ML Kit + Gemini Streaming + OSRM</text>
+      <text x="568" y="138" text-anchor="middle" font-size="8.5" font-weight="700" fill="#064E3B">Resilient Online / Offline Routing</text>
+    </svg>
+  </div>
+
+  <h2>2. Database Schema &amp; Security Policies</h2>
+  <h3>2.1 Cloud Firestore Entity-Relationship Overview (16 Collections / Subcollections)</h3>
+  <div class="diagram-box">
+    <svg width="680" height="205" viewBox="0 0 680 205" xmlns="http://www.w3.org/2000/svg">
+      <rect x="15" y="12" width="135" height="58" rx="8" fill="#DCF6EA" stroke="#047857"/>
+      <text x="82" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">users/{uid}</text>
+      <text x="82" y="45" text-anchor="middle" font-size="8" fill="#102F28">role, status, phone</text>
+      <text x="82" y="58" text-anchor="middle" font-size="8" fill="#586D66">4 roles RBAC</text>
+
+      <rect x="180" y="12" width="145" height="58" rx="8" fill="#F6F8F6" stroke="#064E3B"/>
+      <text x="252" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">markets &amp; stalls</text>
+      <text x="252" y="45" text-anchor="middle" font-size="8" fill="#102F28">marketId, ownerId, lat/lng</text>
+      <text x="252" y="58" text-anchor="middle" font-size="8" fill="#586D66">gridRows, gridColumns</text>
+
+      <rect x="355" y="12" width="145" height="58" rx="8" fill="#F6F8F6" stroke="#064E3B"/>
+      <text x="427" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">ingredients &amp; dishes</text>
+      <text x="427" y="45" text-anchor="middle" font-size="8" fill="#102F28">categories, dish_categories</text>
+      <text x="427" y="58" text-anchor="middle" font-size="8" fill="#586D66">deals, vouchers</text>
+
+      <rect x="528" y="12" width="138" height="58" rx="8" fill="#DCF6EA" stroke="#047857"/>
+      <text x="597" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">carts/{uid}/items</text>
+      <text x="597" y="45" text-anchor="middle" font-size="8" fill="#102F28">Synced with SQLite</text>
+      <text x="597" y="58" text-anchor="middle" font-size="8" fill="#586D66">cart_local + sync_queue</text>
+
+      <rect x="15" y="110" width="205" height="75" rx="8" fill="#FFF0DA" stroke="#AE450D"/>
+      <text x="117" y="130" text-anchor="middle" font-size="10" font-weight="700" fill="#AE450D">orders/{orderId}</text>
+      <text x="117" y="146" text-anchor="middle" font-size="8.2" fill="#102F28">buyerId, sellerIds[], shipperId</text>
+      <text x="117" y="160" text-anchor="middle" font-size="8.2" fill="#102F28">status, isCod, deliveryFee, pickedUpStalls</text>
+      <text x="117" y="174" text-anchor="middle" font-size="8" fill="#586D66">Linked to reviews &amp; disputes</text>
+
+      <rect x="242" y="110" width="210" height="75" rx="8" fill="#F6F8F6" stroke="#064E3B"/>
+      <text x="347" y="130" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">Finance &amp; Governance</text>
+      <text x="347" y="146" text-anchor="middle" font-size="8.2" fill="#102F28">cod_settlements/{settlementId}</text>
+      <text x="347" y="160" text-anchor="middle" font-size="8.2" fill="#102F28">tax_receipts/{receiptId}</text>
+      <text x="347" y="174" text-anchor="middle" font-size="8.2" fill="#102F28">market_ledger/{entryId}</text>
+
+      <rect x="474" y="110" width="192" height="75" rx="8" fill="#DCF6EA" stroke="#047857"/>
+      <text x="570" y="130" text-anchor="middle" font-size="9.5" font-weight="700" fill="#064E3B">Realtime Messaging &amp; AI</text>
+      <text x="570" y="146" text-anchor="middle" font-size="8.2" fill="#102F28">chat_rooms/{roomId}/messages</text>
+      <text x="570" y="160" text-anchor="middle" font-size="8.2" fill="#102F28">chat_sessions/{id}/messages</text>
+      <text x="570" y="174" text-anchor="middle" font-size="8" fill="#586D66">reviews &amp; disputes</text>
+    </svg>
+  </div>
+
+  <h3>2.2 Firestore Security Policies (<code>firestore.rules</code> — 450 lines)</h3>
+  <table>
+    <thead><tr><th style="width:28%;">Collection Match Path</th><th style="width:28%;">Read Access</th><th style="width:44%;">Write &amp; RBAC Constraint</th></tr></thead>
+    <tbody>
+      <tr><td><code>/users/{uid}</code></td><td>Owner hoặc <code>isAdmin()</code> hoặc Partner lookup</td><td>Tự tạo hồ sơ hợp lệ; cấm tự nâng <code>role</code> hay <code>status=approved</code> nếu không phải Admin</td></tr>
+      <tr><td><code>/markets, /stalls, /categories, /ingredients, /dishes</code></td><td>Công khai (<code>true</code>) cho duyệt chợ</td><td>Chỉ <code>isAdmin()</code> hoặc chủ sạp <code>isSeller()</code> sở hữu bản ghi được tạo/sửa</td></tr>
+      <tr><td><code>/carts/{uid}/items/{itemId}</code></td><td>Chỉ <code>isOwner(uid)</code></td><td>Chỉ <code>isOwner(uid)</code> (chống đọc/sửa giỏ hàng người khác)</td></tr>
+      <tr><td><code>/orders/{orderId}</code></td><td>Buyer, Seller liên quan, Shipper hoặc Admin</td><td>Tạo bởi Buyer; cập nhật trạng thái chặt chẽ theo <code>changedKeysOnly()</code> từng vai trò</td></tr>
+      <tr><td><code>/cod_settlements/{id}</code></td><td>Shipper chủ sở hữu hoặc <code>isAdmin()</code></td><td>Shipper đã duyệt tạo phiếu; Admin duyệt/đối soát trạng thái</td></tr>
+      <tr><td><code>/tax_receipts, /market_ledger</code></td><td><code>isAdmin()</code> (sạp xem biên lai của mình)</td><td>Chỉ Quản lý chợ (<code>isAdmin()</code>) được ghi biên lai thuế &amp; sổ thu chi</td></tr>
+      <tr><td><code>/{document=**}</code></td><td><code>false</code> (Default Deny)</td><td>Khóa tuyệt đối mọi collection không khai báo</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Core Feature Implementation Progress (<code>v1.0.0</code>)</h2>
+  <p>Tất cả các phân hệ cốt lõi cho 4 vai trò đã được triển khai, kiểm thử tự động (<strong>178/178 pass</strong>, <strong>0 issues</strong>) và đóng gói thành bản phát hành ký số <code>DNGO-v1.0.0-signed.apk</code>:</p>
+  <div class="shots-row">
+    <div class="shot-card"><img src="../screenshots/04_buyer_ai_scanner_light.png" alt="AI Scanner"/><div class="cap">Quét AI ML Kit On-Device</div></div>
+    <div class="shot-card"><img src="../screenshots/06_buyer_cart_dark.png" alt="Cart Dark"/><div class="cap">Giỏ hàng Offline (Dark)</div></div>
+    <div class="shot-card"><img src="../screenshots/09_admin_tax_light.png" alt="Admin Tax"/><div class="cap">Thu thuế &amp; Xuất CSV</div></div>
+    <div class="shot-card"><img src="../screenshots/10_admin_home_dark.png" alt="Admin Home Dark"/><div class="cap">Điều hành Chợ (Dark)</div></div>
+  </div>
+
+  <div class="footer-note">
+    <span>DNGO Capstone Project — VKU-MOB2026</span>
+    <span>Report 2: Architecture &amp; Database Security (Week 8)</span>
+  </div>
+</body>
+</html>

@@ -79,23 +79,36 @@ class _ShipperMainView extends StatelessWidget {
           backgroundColor: cs.surface,
           appBar: AppBar(
             backgroundColor: state.isOnline
-                ? _brandGreen
+                ? AppColors.forestDeep
                 : const Color(0xFF334155),
             foregroundColor: Colors.white,
             iconTheme: const IconThemeData(color: Colors.white),
             actionsIconTheme: const IconThemeData(color: Colors.white),
             elevation: 0,
-            title: Text(
-              switch (state.selectedTab) {
-                0 => 'Đơn chờ nhận',
-                1 => 'Đơn đang giao (${state.activeOrders.length})',
-                _ => 'Ví & Đối soát COD',
-              },
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-                color: Colors.white,
-              ),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Shipper / Đối tác giao hàng',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Colors.white.withValues(alpha: 0.8),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  switch (state.selectedTab) {
+                    0 => 'Đơn chờ nhận',
+                    1 => 'Đơn đang giao (${state.activeOrders.length})',
+                    _ => 'Ví & Đối soát COD',
+                  },
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
             ),
             actions: [
               Padding(
@@ -197,50 +210,120 @@ class _ShipperMainView extends StatelessWidget {
     final wallet = state.walletSummary;
     return Column(
       children: [
-        // GrabDriver Partner Performance Banner
+        // Figma 061 • Shipper Header Banner
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: state.isOnline
-                  ? const [
-                      AppColors.primaryLight,
-                      AppColors.secondaryLight,
-                    ]
-                  : const [
-                      Color(0xFF334155),
-                      Color(0xFF475569),
-                    ],
+                  ? const [AppColors.forestDeep, AppColors.primaryLight]
+                  : const [Color(0xFF334155), Color(0xFF475569)],
             ),
             borderRadius: const BorderRadius.vertical(
-              bottom: Radius.circular(20),
+              bottom: Radius.circular(24),
             ),
           ),
-          child: Row(
+          child: Column(
             children: [
-              Expanded(
-                child: _driverBannerStat(
-                  'Thu nhập ship',
-                  _currency(wallet?.totalEarnings ?? 0),
-                  Icons.payments_outlined,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  color: context.cardBg,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: context.mintPillBg,
+                      child: Icon(
+                        Icons.location_on_outlined,
+                        color: context.colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _markets
+                                .firstWhere(
+                                  (m) => m.id == state.selectedMarketId,
+                                  orElse: () => _markets.first,
+                                )
+                                .name,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                              color: context.inkPrimary,
+                            ),
+                          ),
+                          Text(
+                            'Hải Châu, Đà Nẵng',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.inkSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: state.isOnline
+                            ? context.mintPillBg
+                            : context.amberPillBg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        state.isOnline ? 'Đang nhận đơn' : 'Đang nghỉ ca',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: state.isOnline
+                              ? context.colorScheme.primary
+                              : context.amberPillInk,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _driverBannerStat(
-                  'Đơn đã giao',
-                  '${wallet?.deliveredCount ?? 0} đơn',
-                  Icons.check_circle_outline,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _driverBannerStat(
-                  'Đánh giá',
-                  '4.9 ★',
-                  Icons.star_outline_rounded,
-                ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _driverBannerStat(
+                      'Thu nhập ship',
+                      _currency(wallet?.totalEarnings ?? 0),
+                      Icons.payments_outlined,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _driverBannerStat(
+                      'Đơn đã giao',
+                      '${wallet?.deliveredCount ?? 0} đơn',
+                      Icons.check_circle_outline,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _driverBannerStat(
+                      'Đánh giá',
+                      '4.9 / 5',
+                      Icons.star_outline_rounded,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -256,15 +339,15 @@ class _ShipperMainView extends StatelessWidget {
                 child: ChoiceChip(
                   label: Text(m.name),
                   selected: selected,
-                  selectedColor: AppColors.mintSurface,
-                  backgroundColor: Colors.white,
-                  checkmarkColor: _brandGreen,
+                  selectedColor: context.mintPillBg,
+                  backgroundColor: context.cardBg,
+                  checkmarkColor: context.colorScheme.primary,
                   labelStyle: TextStyle(
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? AppColors.forestInk : Colors.black87,
+                    color: selected ? context.colorScheme.primary : context.inkPrimary,
                   ),
                   side: BorderSide(
-                    color: selected ? _brandGreen : const Color(0xFFD1D5DB),
+                    color: selected ? context.colorScheme.primary : context.subtleBorder,
                   ),
                   onSelected: (_) =>
                       context.read<ShipperCubit>().selectMarket(m.id),
@@ -285,29 +368,29 @@ class _ShipperMainView extends StatelessWidget {
                           width: 68,
                           height: 68,
                           decoration: BoxDecoration(
-                            color: Colors.grey.shade200,
+                            color: context.subtleCardBg,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.bedtime_outlined,
                             size: 34,
-                            color: Color(0xFF475569),
+                            color: context.inkSecondary,
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'Bạn đang ở chế độ Nghỉ ca',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF1E293B),
+                            color: context.inkPrimary,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Bật Trực tuyến để tiếp tục nhận đơn giao quanh chợ gần nhất.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF64748B)),
+                          style: TextStyle(color: context.inkSecondary),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
@@ -454,6 +537,7 @@ class _ShipperMainView extends StatelessWidget {
           children: [
             Expanded(
               child: _kpiBox(
+                context,
                 'Đơn đã giao',
                 '${wallet?.deliveredCount ?? 0}',
                 Icons.check_circle_outline,
@@ -463,6 +547,7 @@ class _ShipperMainView extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: _kpiBox(
+                context,
                 'Thu nhập phí ship',
                 _currency(wallet?.totalEarnings ?? 0),
                 Icons.payments_outlined,
@@ -562,9 +647,13 @@ class _ShipperMainView extends StatelessWidget {
                 trailing: Chip(
                   label: Text(
                     StatusFormatter.formatOrderStatus(s.status),
-                    style: const TextStyle(fontSize: 11, color: _brandGreen),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: context.colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  backgroundColor: const Color(0xFFDCFCE7),
+                  backgroundColor: context.mintPillBg,
                 ),
               ),
             ),
@@ -601,13 +690,19 @@ class _ShipperMainView extends StatelessWidget {
     );
   }
 
-  Widget _kpiBox(String label, String value, IconData icon, Color color) {
+  Widget _kpiBox(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: context.subtleBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -616,12 +711,16 @@ class _ShipperMainView extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             value,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              color: context.inkPrimary,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             label,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+            style: TextStyle(fontSize: 12, color: context.inkSecondary),
           ),
         ],
       ),
@@ -790,7 +889,7 @@ class _ShipperMainView extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -951,12 +1050,12 @@ class _AvailableOrderCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.mintBorder),
+        border: Border.all(color: context.subtleBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.22 : 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -972,10 +1071,10 @@ class _AvailableOrderCard extends StatelessWidget {
                   order.orderId,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
-                    color: AppColors.forestInk,
+                    color: context.inkPrimary,
                   ),
                 ),
               ),
@@ -983,15 +1082,15 @@ class _AvailableOrderCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.accentOrangeSoft,
+                  color: context.amberPillBg,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   'Phí ship ${_currency(order.deliveryFee)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.accentOrange,
+                    color: context.amberPillInk,
                   ),
                 ),
               ),
@@ -1012,7 +1111,7 @@ class _AvailableOrderCard extends StatelessWidget {
                   Container(
                     width: 2,
                     height: 22,
-                    color: Colors.grey.shade300,
+                    color: context.subtleBorder,
                   ),
                   const Icon(
                     Icons.location_on,
@@ -1028,10 +1127,10 @@ class _AvailableOrderCard extends StatelessWidget {
                   children: [
                     Text(
                       'Lấy hàng: ${order.marketName} (${order.stallIds.length} sạp)',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
-                        color: AppColors.forestInk,
+                        color: context.inkPrimary,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -1039,9 +1138,9 @@ class _AvailableOrderCard extends StatelessWidget {
                       'Giao tới: ${order.deliveryAddress}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF334155),
+                        color: context.inkSecondary,
                       ),
                     ),
                   ],
@@ -1055,9 +1154,10 @@ class _AvailableOrderCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Khách: ${order.buyerName}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
+                    color: context.inkPrimary,
                   ),
                 ),
               ),
@@ -1066,8 +1166,8 @@ class _AvailableOrderCard extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: order.isCod
-                      ? const Color(0xFFFEF3C7)
-                      : AppColors.mintSurface,
+                      ? context.amberPillBg
+                      : context.mintPillBg,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -1078,8 +1178,8 @@ class _AvailableOrderCard extends StatelessWidget {
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: order.isCod
-                        ? const Color(0xFFB45309)
-                        : AppColors.primaryLight,
+                        ? context.amberPillInk
+                        : context.colorScheme.primary,
                   ),
                 ),
               ),
@@ -1170,25 +1270,25 @@ class _ActiveOrderCard extends StatelessWidget {
               children: [
                 Text(
                   order.orderId,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
-                    color: AppColors.forestInk,
+                    color: context.inkPrimary,
                   ),
                 ),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.accentOrangeSoft,
+                    color: context.amberPillBg,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     StatusFormatter.formatOrderStatus(order.status),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
-                      color: AppColors.accentOrange,
+                      color: context.amberPillInk,
                     ),
                   ),
                 ),
@@ -1240,9 +1340,8 @@ class _ActiveOrderCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 7,
-                backgroundColor: AppColors.mintSurface,
-                valueColor:
-                    const AlwaysStoppedAnimation<Color>(AppColors.primaryLight),
+                backgroundColor: context.mintPillBg,
+                valueColor: AlwaysStoppedAnimation<Color>(context.colorScheme.primary),
               ),
             ),
             const SizedBox(height: 4),

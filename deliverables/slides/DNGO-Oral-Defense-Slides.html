@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>DNGO — Oral Defense Presentation (VKU-MOB2026)</title>
+  <style>
+    @page { size: 1280px 720px; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #0B1612;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      color: #102F28;
+    }
+    .deck {
+      width: 1280px;
+      margin: 0 auto;
+    }
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: #F6F8F6;
+      position: relative;
+      overflow: hidden;
+      padding: 38px 50px 44px 50px;
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .slide.dark {
+      background: linear-gradient(135deg, #063426 0%, #047857 100%);
+      color: #ffffff;
+    }
+    .slide-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #B6EAD7;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .slide.dark .slide-top { border-bottom-color: rgba(220,246,234,0.28); }
+    .slide-kicker {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #047857;
+    }
+    .slide.dark .slide-kicker { color: #C9F68F; }
+    .slide-title {
+      font-size: 29px;
+      font-weight: 900;
+      color: #063426;
+      margin: 2px 0 0 0;
+    }
+    .slide.dark .slide-title { color: #ffffff; }
+    .slide-num {
+      font-size: 14px;
+      font-weight: 700;
+      color: #586D66;
+      background: #DCF6EA;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .slide.dark .slide-num {
+      background: rgba(255,255,255,0.16);
+      color: #DCF6EA;
+    }
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: center; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #DEE7E2;
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 14px rgba(6,52,38,0.06);
+    }
+    .card.mint { background: #DCF6EA; border-color: #B6EAD7; }
+    .card.amber { background: #FFF0DA; border-color: #F2CFA2; }
+    .card h3 { margin: 0 0 8px 0; font-size: 17px; color: #064E3B; }
+    .card.amber h3 { color: #AE450D; }
+    .card p, .card li { font-size: 14px; line-height: 1.5; margin: 4px 0; color: #102F28; }
+    .kpi-box {
+      background: #ffffff;
+      border: 1px solid #DEE7E2;
+      border-top: 5px solid #047857;
+      border-radius: 14px;
+      padding: 16px 18px;
+      text-align: center;
+    }
+    .kpi-box .big { font-size: 32px; font-weight: 900; color: #064E3B; }
+    .kpi-box .lbl { font-size: 13px; color: #586D66; margin-top: 4px; font-weight: 600; }
+    .phone-frame {
+      background: #13241E;
+      border-radius: 22px;
+      padding: 8px;
+      box-shadow: 0 10px 26px rgba(6,52,38,0.18);
+      text-align: center;
+      display: inline-block;
+    }
+    .phone-frame img {
+      display: block;
+      height: 455px;
+      width: auto;
+      border-radius: 15px;
+    }
+    .phone-frame.sm img { height: 360px; }
+    .phone-cap {
+      font-size: 12px;
+      color: #DCF6EA;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .slide-foot {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #586D66;
+      border-top: 1px solid #DEE7E2;
+      padding-top: 8px;
+      margin-top: 10px;
+    }
+    .slide.dark .slide-foot {
+      color: #B6EAD7;
+      border-top-color: rgba(220,246,234,0.22);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th { background: #064E3B; color: #ffffff; text-align: left; padding: 10px 12px; }
+    td { border-bottom: 1px solid #DEE7E2; padding: 9px 12px; }
+    code {
+      background: #EEF4F1;
+      color: #064E3B;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+    }
+    .slide.dark code { background: rgba(255,255,255,0.16); color: #C9F68F; }
+    .nav-bar {
+      position: fixed;
+      bottom: 14px;
+      right: 18px;
+      background: rgba(6,52,38,0.92);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+      z-index: 999;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    .nav-bar button {
+      background: #047857;
+      color: #fff;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    @media print {
+      body { background: #ffffff; }
+      .nav-bar { display: none !important; }
+      .slide { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide dark">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Trường ĐH CNTT &amp; Truyền thông Việt – Hàn (VKU) • VKU-MOB2026</div>
+        <div class="slide-title">ĐỒ ÁN BẢO VỆ CUỐI KỲ</div>
+      </div>
+      <div class="slide-num">Slide 01 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2" style="grid-template-columns: 1.28fr 0.9fr;">
+        <div>
+          <div style="display:inline-block; background:#C9F68F; color:#063426; font-weight:800; padding:5px 14px; border-radius:999px; font-size:13px; margin-bottom:14px;">v1.0.0+1 • Production Signed Release</div>
+          <h1 style="font-size:44px; line-height:1.15; margin:0 0 14px 0;">DNGO — Đi Chợ Online<br/>Kết Nối Chợ Truyền Thống</h1>
+          <p style="font-size:17px; color:#DCF6EA; line-height:1.5; margin-bottom:20px;">Ứng dụng Flutter đa nền tảng kết nối 4 vai trò (Người mua • Tiểu thương • Shipper • Quản lý chợ) tích hợp <strong>Offline-First SQLite</strong>, <strong>Google ML Kit On-Device</strong> &amp; <strong>Gemini Streaming RAG</strong>.</p>
+          <div style="background:rgba(255,255,255,0.10); border:1px solid rgba(220,246,234,0.28); border-radius:14px; padding:12px 16px; font-size:13px; line-height:1.5;">
+            <div><strong>Giảng viên hướng dẫn:</strong> TS. Nguyễn Thành Tuấn (Dr. Nguyen Thanh Tuan)</div>
+            <div><strong>Nhóm thực hiện:</strong> Trần Khim Bá Triều (<code>23IT287</code>) • Nguyễn Thành Sinh (<code>23IT.B188</code>) • Trần Văn Định (<code>23IT.B042</code>) • Nguyễn Thanh Long (<code>23IT.B120</code>)</div>
+            <div><strong>Figma Design:</strong> <code>week-7 / node-id=51-8924 (540 frames)</code></div>
+          </div>
+        </div>
+        <div style="display:flex; gap:14px; justify-content:center; align-items:center;">
+          <div class="phone-frame"><img src="../screenshots/01_login_light.png" alt="Login Light"/><div class="phone-cap">Light Mode</div></div>
+          <div class="phone-frame"><img src="../screenshots/02_login_dark.png" alt="Login Dark"/><div class="phone-cap">Dark Mode</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot"><span>DNGO Capstone Project — VKU-MOB2026</span><span>Tháng 12/2026</span></div>
+  </section>
+
+  <!-- SLIDE 2: PROBLEM SPACE -->
+  <section class="slide">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 1 • Problem Space</div>
+        <div class="slide-title">Bài Toán Thực Tiễn Tại Chợ Truyền Thống Việt Nam</div>
+      </div>
+      <div class="slide-num">Slide 02 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="card mint">
+          <h3>1. Người Mua (Buyer)</h3>
+          <p>• Thiếu thời gian đi chợ truyền thống vào giờ cao điểm sáng.</p>
+          <p>• Khó tự lên thực đơn và ước lượng định lượng nguyên liệu.</p>
+          <p>• Mất giỏ hàng hoặc lỗi mạng tại lồng chợ, hầm chung cư sóng yếu.</p>
+        </div>
+        <div class="card">
+          <h3>2. Tiểu Thương (Seller)</h3>
+          <p>• Bán hàng thủ công, thiếu hệ thống quản lý tồn kho thời gian thực.</p>
+          <p>• Dễ thiếu hàng đột ngột và sai sót khi đối soát doanh thu COD/chuyển khoản.</p>
+        </div>
+        <div class="card amber">
+          <h3>3. Shipper Nội Khu Chợ</h3>
+          <p>• Một đơn đi chợ thường gom từ <strong>2–5 sạp khác nhau</strong> rất dễ sót món.</p>
+          <p>• Thiếu công cụ checklist lấy hàng từng sạp và đối soát tiền mặt COD.</p>
+        </div>
+        <div class="card">
+          <h3>4. Ban Quản Lý Chợ (Admin)</h3>
+          <p>• Khó kiểm soát mặt bằng sơ đồ quầy sạp và duyệt hồ sơ đối tác.</p>
+          <p>• Thu thuế gian hàng, ghi sổ thu chi thủ công, khó xuất báo cáo thống kê.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot"><span>DNGO giải quyết đồng bộ cả 4 mắt xích trong cùng một hệ sinh thái</span><span>VKU-MOB2026</span></div>
+  </section>
+
+  <!-- SLIDE 3: ECOSYSTEM SOLUTION -->
+  <section class="slide">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 2 • Unified Ecosystem</div>
+        <div class="slide-title">Giải Pháp DNGO: Chuỗi Vận Hành Liên Thông 4 Vai Trò</div>
+      </div>
+      <div class="slide-num">Slide 03 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="card" style="text-align:center; padding:22px;">
+        <svg width="1120" height="250" viewBox="0 0 1120 250" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="30" width="230" height="175" rx="16" fill="#DCF6EA" stroke="#047857" stroke-width="2"/>
+          <text x="135" y="64" text-anchor="middle" font-size="18" font-weight="800" fill="#064E3B">1. Người Mua</text>
+          <text x="135" y="96" text-anchor="middle" font-size="13.5" fill="#102F28">Bếp AI Streaming + RAG</text>
+          <text x="135" y="120" text-anchor="middle" font-size="13.5" fill="#102F28">Quét AI On-Device ML Kit</text>
+          <text x="135" y="144" text-anchor="middle" font-size="13.5" fill="#102F28">Giỏ hàng Offline SQLite</text>
+          <text x="135" y="168" text-anchor="middle" font-size="13.5" fill="#102F28">Đặt đơn COD / VietQR</text>
+
+          <line x1="255" y1="118" x2="295" y2="118" stroke="#047857" stroke-width="3"/>
+          <polygon points="300,118 288,111 288,125" fill="#047857"/>
+
+          <rect x="305" y="30" width="230" height="175" rx="16" fill="#FFF0DA" stroke="#AE450D" stroke-width="2"/>
+          <text x="420" y="64" text-anchor="middle" font-size="18" font-weight="800" fill="#AE450D">2. Tiểu Thương</text>
+          <text x="420" y="96" text-anchor="middle" font-size="13.5" fill="#102F28">Dashboard KPI ngày</text>
+          <text x="420" y="120" text-anchor="middle" font-size="13.5" fill="#102F28">Cảnh báo tồn kho &lt; 10</text>
+          <text x="420" y="144" text-anchor="middle" font-size="13.5" fill="#102F28">Xác nhận / Từ chối đơn</text>
+          <text x="420" y="168" text-anchor="middle" font-size="13.5" fill="#102F28">Chat realtime với Khách</text>
+
+          <line x1="540" y1="118" x2="580" y2="118" stroke="#047857" stroke-width="3"/>
+          <polygon points="585,118 573,111 573,125" fill="#047857"/>
+
+          <rect x="590" y="30" width="230" height="175" rx="16" fill="#DCF6EA" stroke="#047857" stroke-width="2"/>
+          <text x="705" y="64" text-anchor="middle" font-size="18" font-weight="800" fill="#064E3B">3. Shipper</text>
+          <text x="705" y="96" text-anchor="middle" font-size="13.5" fill="#102F28">Lọc đơn theo khu chợ</text>
+          <text x="705" y="120" text-anchor="middle" font-size="13.5" fill="#102F28">Checklist gom đa sạp</text>
+          <text x="705" y="144" text-anchor="middle" font-size="13.5" fill="#102F28">Chỉ đường GPS + Giao COD</text>
+          <text x="705" y="168" text-anchor="middle" font-size="13.5" fill="#102F28">Phiếu đối soát COD</text>
+
+          <line x1="825" y1="118" x2="865" y2="118" stroke="#047857" stroke-width="3"/>
+          <polygon points="870,118 858,111 858,125" fill="#047857"/>
+
+          <rect x="875" y="30" width="230" height="175" rx="16" fill="#F6F8F6" stroke="#064E3B" stroke-width="2"/>
+          <text x="990" y="64" text-anchor="middle" font-size="18" font-weight="800" fill="#064E3B">4. Quản Lý Chợ</text>
+          <text x="990" y="96" text-anchor="middle" font-size="13.5" fill="#102F28">Sơ đồ lưới vị trí sạp</text>
+          <text x="990" y="120" text-anchor="middle" font-size="13.5" fill="#102F28">Duyệt Tiểu thương/Shipper</text>
+          <text x="990" y="144" text-anchor="middle" font-size="13.5" fill="#102F28">Thu thuế sạp &amp; Biên lai</text>
+          <text x="990" y="168" text-anchor="middle" font-size="13.5" fill="#102F28">Sổ thu chi + CSV UTF-8</text>
+        </svg>
+      </div>
+      <div class="grid-3">
+        <div class="kpi-box"><div class="big">4 Vai Trò</div><div class="lbl">Phân luồng RBAC tự động từ 1 ứng dụng</div></div>
+        <div class="kpi-box"><div class="big">16 Collections</div><div class="lbl">Cloud Firestore chuẩn hóa + 4 bảng SQLite</div></div>
+        <div class="kpi-box"><div class="big">540 Frames</div><div class="lbl">Đồng bộ trực tiếp từ Figma week-7</div></div>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Pipeline đơn hàng khép kín từ gợi ý thực đơn tới đối soát tài chính</span><span>VKU-MOB2026</span></div>
+  </section>
+
+  <!-- SLIDE 4: FIGMA UI/UX & DARK MODE -->
+  <section class="slide">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 2 • Figma UI/UX Design</div>
+        <div class="slide-title">Thiết Kế DNGO Emerald &amp; Material 3 Light / Dark Mode</div>
+      </div>
+      <div class="slide-num">Slide 04 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2" style="grid-template-columns: 1.05fr 1fr;">
+        <div>
+          <div class="card" style="margin-bottom:14px;">
+            <h3>Hệ thống Token Figma (<code>week-7 / node-id=51-8924</code>)</h3>
+            <p>• <strong>Màu chủ đạo:</strong> Emerald <code>#047857</code>, Deep Pine <code>#064E3B</code>, Header <code>#063426</code>, Surface <code>#F6F8F6</code>, Mint Pill <code>#DCF6EA</code>.</p>
+            <p>• <strong>Typography &amp; Radius:</strong> Font chuẩn <strong>Roboto</strong>, Input <code>15px</code>, Button <code>16px</code>, Card <code>20px</code>.</p>
+            <p>• <strong><code>DngoThemeX</code> Extension:</strong> Cho phép chuyển Sáng / Tối tức thì trên 18 màn hình chính của cả 4 vai trò và giữ khung Desktop Web tối đa <code>520px</code>.</p>
+          </div>
+          <div class="card mint">
+            <h3>Trợ lý Bếp AI Streaming + RAG</h3>
+            <p>Stream phản hồi từng chữ qua <code>generateContentStream</code>, kết hợp dữ liệu giá sạp thật và thẻ <strong>Flash Sale cuối chợ / Mâm cơm 1 chạm</strong>.</p>
+          </div>
+        </div>
+        <div style="display:flex; gap:16px; justify-content:center;">
+          <div class="phone-frame"><img src="../screenshots/03_buyer_home_light.png" alt="Buyer Light"/><div class="phone-cap">Buyer Light (Figma)</div></div>
+          <div class="phone-frame"><img src="../screenshots/05_buyer_home_dark.png" alt="Buyer Dark"/><div class="phone-cap">Buyer Dark Mode</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Ảnh chụp trực tiếp từ widget Flutter chuẩn 390x844 @ 2x DPR</span><span>VKU-MOB2026</span></div>
+  </section>
+
+  <!-- SLIDE 5: CLEAN ARCHITECTURE -->
+  <section class="slide">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 3 • System Architecture</div>
+        <div class="slide-title">Clean Architecture 3 Tầng, BLoC/Cubit &amp; GetIt DI</div>
+      </div>
+      <div class="slide-num">Slide 05 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-3">
+        <div class="card mint">
+          <h3>Presentation Layer</h3>
+          <p>• Screens &amp; Widgets Material 3.</p>
+          <p>• Quản lý trạng thái bất biến qua <code>flutter_bloc</code> (Cubit + Equatable).</p>
+          <p>• <strong>Zero</strong> gọi trực tiếp Firestore/SQLite từ giao diện.</p>
+        </div>
+        <div class="card amber">
+          <h3>Domain Layer (Pure Dart)</h3>
+          <p>• Entities (<code>AiScanResultEntity</code>, <code>ShipperOrderEntity</code>, <code>TaxReceiptEntity</code>).</p>
+          <p>• Single-purpose UseCases &amp; Repository Contracts.</p>
+          <p>• Đạt <strong>95.18%</strong> độ phủ LCOV (32 tệp).</p>
+        </div>
+        <div class="card">
+          <h3>Data &amp; Infrastructure</h3>
+          <p>• RepositoryImpl kết nối Firestore, SQLite Offline, ML Kit &amp; OSRM.</p>
+          <p>• Quản lý tập trung tại <code>lib/core/dependency/injection.dart</code> (<code>GetIt</code>).</p>
+          <p>• Dễ dàng hoán đổi Mock/Fake cho 178 tests.</p>
+        </div>
+      </div>
+      <div class="card" style="padding:14px 20px;">
+        <strong>Cấu trúc Feature-First:</strong> <code>feature/buyer/</code> (home, ai_scanner, cart, order, payment, ingredient) • <code>feature/seller/</code> (home, order, ingredient, revenue) • <code>feature/shipper/</code> • <code>feature/admin/</code> (home, tax_ledger) • <code>feature/chat/</code> • <code>core/offline/</code>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Quy tắc phụ thuộc một chiều: Presentation → Domain ← Data</span><span>VKU-MOB2026</span></div>
+  </section>
+
+  <!-- SLIDE 6: DATABASE & FIRESTORE SECURITY -->
+  <section class="slide">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 3 • Database &amp; Security</div>
+        <div class="slide-title">16 Firestore Collections &amp; Bảo Mật RBAC (<code>firestore.rules</code>)</div>
+      </div>
+      <div class="slide-num">Slide 06 / 12</div>
+    </div>
+    <div class="slide-body">
+      <table>
+        <thead><tr><th>Collection / Nhóm</th><th>Mục đích lưu trữ</th><th>Quy tắc Row-Level Security (450 dòng)</th></tr></thead>
+        <tbody>
+          <tr><td><code>/users/{uid}</code></td><td>Hồ sơ 4 vai trò &amp; trạng thái duyệt</td><td>Chặn người dùng tự đổi <code>role</code> hoặc tự duyệt <code>status=approved</code></td></tr>
+          <tr><td><code>/markets, /stalls, /ingredients</code></td><td>Danh mục chợ, sơ đồ lưới, hàng hóa</td><td>Công khai đọc; chỉ Admin hoặc chủ sạp <code>isSeller()</code> sở hữu được ghi</td></tr>
+          <tr><td><code>/carts/{uid}/items</code></td><td>Giỏ hàng cá nhân trên Cloud</td><td>Cô lập tuyệt đối: chỉ <code>isOwner(uid)</code> mới được đọc/ghi</td></tr>
+          <tr><td><code>/orders/{orderId}</code></td><td>Đơn hàng liên thông đa sạp &amp; Shipper</td><td>Kiểm soát <code>changedKeysOnly()</code> cho từng bước chuyển trạng thái theo vai trò</td></tr>
+          <tr><td><code>/cod_settlements, /tax_receipts, /market_ledger</code></td><td>Ví đối soát COD, biên lai thuế &amp; sổ thu chi</td><td>Shipper nộp COD; <strong>chỉ <code>isAdmin()</code></strong> được duyệt COD, ghi thuế &amp; sổ thu chi</td></tr>
+          <tr><td><code>/{document=**}</code></td><td>Bảo vệ biên an toàn</td><td><strong>Default Deny</strong> (<code>allow read, write: if false;</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="slide-foot"><span>Bảo vệ dữ liệu cấp bản ghi ngay tại máy chủ Cloud Firestore</span><span>VKU-MOB2026</span></div>
+  </section>
+
+  <!-- SLIDE 7: DUAL-TRACK AI -->
+  <section class="slide">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 4 • Artificial Intelligence</div>
+        <div class="slide-title">AI Kép: On-Device Google ML Kit &amp; Gemini Streaming RAG</div>
+      </div>
+      <div class="slide-num">Slide 07 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2" style="grid-template-columns: 1.15fr 0.85fr;">
+        <div>
+          <div class="card mint" style="margin-bottom:14px;">
+            <h3>1. On-Device ML Kit (Image Labeling + OCR)</h3>
+            <p>• Chạy hoàn toàn cục bộ trên thiết bị, <strong>0đ chi phí API</strong>, hoạt động ngay cả khi ngoại tuyến.</p>
+            <p>• <code>IngredientSemanticMatcher</code> bóc tách đơn vị tiếng Việt (<code>500g</code>, <code>2 bó</code>, <code>1kg</code>) và ánh xạ nhãn Anh–Việt.</p>
+            <p>• Đo trễ bằng <code>Stopwatch</code> (<code>inferenceLatencyMs</code>) hiển thị ngay badge <code>ms • On-Device</code>.</p>
+          </div>
+          <div class="grid-3">
+            <div class="kpi-box"><div class="big">100.00%</div><div class="lbl">Accuracy (28/28 cases)</div></div>
+            <div class="kpi-box"><div class="big">1.902 ms</div><div class="lbl">Avg Latency</div></div>
+            <div class="kpi-box"><div class="big">9.440 ms</div><div class="lbl">P95 Latency</div></div>
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div class="phone-frame"><img src="../screenshots/04_buyer_ai_scanner_light.png" alt="AI Scanner"/><div class="phone-cap">Badge: 2 ms • On-Device</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Kết quả đo trực tiếp từ bộ benchmark 28 mẫu: test/feature/buyer/ai_scanner/ai_benchmark_test.dart</span><span>VKU-MOB2026</span></div>
+  </section>
+
+  <!-- SLIDE 8: OFFLINE-FIRST -->
+  <section class="slide">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 3 &amp; 4 • Resilience</div>
+        <div class="slide-title">Động Cơ Offline-First SQLite &amp; Last-Write-Wins</div>
+      </div>
+      <div class="slide-num">Slide 08 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2" style="grid-template-columns: 1.15fr 0.85fr;">
+        <div>
+          <div class="card" style="margin-bottom:14px;">
+            <h3>Kiến trúc 4 Bảng Cục Bộ (<code>sqflite</code>)</h3>
+            <p>• <code>cart_local</code> &amp; <code>cached_catalog</code>: Cho phép duyệt chợ và sửa giỏ hàng khi mất mạng.</p>
+            <p>• <code>sync_queue</code>: Xếp hàng FIFO mọi thao tác giỏ hàng / hủy đơn / chat chờ đồng bộ.</p>
+            <p>• <code>cached_orders</code>: Lưu lịch sử đơn hàng để kiểm tra mọi lúc.</p>
+          </div>
+          <div class="card amber">
+            <h3>SyncManager &amp; ConflictResolver (Coverage: 67.12%)</h3>
+            <p>• <code>OfflineStatusBanner</code> cảnh báo tức thì khi mất kết nối.</p>
+            <p>• Tự động thử đồng bộ lại <strong>tối đa 3 lần</strong> khi có mạng trở lại.</p>
+            <p>• Xung đột dữ liệu giải quyết nhất quán theo chiến lược <strong>Last-Write-Wins (LWW)</strong> qua dấu thời gian <code>updatedAt</code>.</p>
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div class="phone-frame"><img src="../screenshots/06_buyer_cart_dark.png" alt="Cart Dark"/><div class="phone-cap">Giỏ hàng Offline (Dark Mode)</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Kiểm thử tự động hoàn toàn qua sqflite_common_ffi</span><span>VKU-MOB2026</span></div>
+  </section>
+
+  <!-- SLIDE 9: SELLER, SHIPPER & ADMIN -->
+  <section class="slide">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 4 • Multi-Role Operations</div>
+        <div class="slide-title">Phân Hệ Tiểu Thương, Shipper COD &amp; Quản Lý Chợ</div>
+      </div>
+      <div class="slide-num">Slide 09 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-4" style="text-align:center;">
+        <div>
+          <div class="phone-frame sm"><img src="../screenshots/07_seller_orders_light.png" alt="Seller Orders"/><div class="phone-cap">Tiểu thương Đơn hàng</div></div>
+        </div>
+        <div>
+          <div class="phone-frame sm"><img src="../screenshots/08_shipper_home_light.png" alt="Shipper"/><div class="phone-cap">Shipper &amp; Ví COD</div></div>
+        </div>
+        <div>
+          <div class="phone-frame sm"><img src="../screenshots/09_admin_tax_light.png" alt="Admin Tax"/><div class="phone-cap">Thu thuế &amp; Xuất CSV</div></div>
+        </div>
+        <div>
+          <div class="phone-frame sm"><img src="../screenshots/10_admin_home_dark.png" alt="Admin Dark"/><div class="phone-cap">Điều hành (Dark Mode)</div></div>
+        </div>
+      </div>
+      <div class="card" style="padding:12px 18px;">
+        <strong>Điểm nhấn vận hành:</strong> Bản đồ <strong>CartoDB + OSRM</strong> ước lượng cự ly giao hàng • Checklist gom đa sạp + Đối soát COD (<code>62.83%</code> coverage) • Thuế tháng, Sổ thu chi &amp; Xuất <strong>CSV UTF-8 BOM</strong> chuẩn Excel (<code>67.29%</code> coverage).
+      </div>
+    </div>
+    <div class="slide-foot"><span>Đầy đủ quy trình vận hành thực tế cho 4 nhóm đối tượng chợ truyền thống</span><span>VKU-MOB2026</span></div>
+  </section>
+
+  <!-- SLIDE 10: TESTING & LCOV COVERAGE -->
+  <section class="slide">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 5 • Quality Assurance</div>
+        <div class="slide-title">Kiểm Thử Tự Động (178 Tests) &amp; Độ Phủ Mã Nguồn LCOV</div>
+      </div>
+      <div class="slide-num">Slide 10 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-3" style="margin-bottom:6px;">
+        <div class="kpi-box"><div class="big">0 Issues</div><div class="lbl">flutter analyze --no-pub</div></div>
+        <div class="kpi-box"><div class="big">178 / 178</div><div class="lbl">All Automated Tests Passed</div></div>
+        <div class="kpi-box"><div class="big">28.67%</div><div class="lbl">Overall Line Coverage (8767 / 30581)</div></div>
+      </div>
+      <div class="card" style="padding:18px 24px;">
+        <h3 style="margin-bottom:12px;">Độ Phủ Dòng Lệnh Thực Tế Theo Phân Hệ (<code>coverage/lcov.info</code>)</h3>
+        <svg width="1120" height="255" viewBox="0 0 1120 255" xmlns="http://www.w3.org/2000/svg">
+          <g font-size="14" font-weight="700" fill="#102F28">
+            <text x="10" y="28">AI Scanner (10 files)</text>
+            <rect x="270" y="12" width="700" height="22" rx="11" fill="#E5ECE8"/>
+            <rect x="270" y="12" width="563.7" height="22" rx="11" fill="#047857"/>
+            <text x="985" y="28" fill="#064E3B">80.53% (546/678)</text>
+
+            <text x="10" y="70">All Domain Layers (32 files)</text>
+            <rect x="270" y="54" width="700" height="22" rx="11" fill="#E5ECE8"/>
+            <rect x="270" y="54" width="666.3" height="22" rx="11" fill="#047857"/>
+            <text x="985" y="70" fill="#064E3B">95.18% (434/456)</text>
+
+            <text x="10" y="112">Admin Tax &amp; Ledger (12 files)</text>
+            <rect x="270" y="96" width="700" height="22" rx="11" fill="#E5ECE8"/>
+            <rect x="270" y="96" width="471.0" height="22" rx="11" fill="#047857"/>
+            <text x="985" y="112" fill="#064E3B">67.29% (543/807)</text>
+
+            <text x="10" y="154">Offline Sync Core (6 files)</text>
+            <rect x="270" y="138" width="700" height="22" rx="11" fill="#E5ECE8"/>
+            <rect x="270" y="138" width="469.8" height="22" rx="11" fill="#047857"/>
+            <text x="985" y="154" fill="#064E3B">67.12% (298/444)</text>
+
+            <text x="10" y="196">Shipper Module (8 files)</text>
+            <rect x="270" y="180" width="700" height="22" rx="11" fill="#E5ECE8"/>
+            <rect x="270" y="180" width="439.8" height="22" rx="11" fill="#047857"/>
+            <text x="985" y="196" fill="#064E3B">62.83% (845/1345)</text>
+
+            <text x="10" y="238">Realtime Chat (7 files)</text>
+            <rect x="270" y="222" width="700" height="22" rx="11" fill="#E5ECE8"/>
+            <rect x="270" y="222" width="244.2" height="22" rx="11" fill="#AE450D"/>
+            <text x="985" y="238" fill="#AE450D">34.89% (164/470)</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Số liệu đo đạc thực tế trích xuất nguyên bản từ deliverables/metrics_snapshot.json</span><span>VKU-MOB2026</span></div>
+  </section>
+
+  <!-- SLIDE 11: CI/CD & SIGNED RELEASE -->
+  <section class="slide">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 5 • Release Engineering</div>
+        <div class="slide-title">Tự Động Hóa CI/CD &amp; Đóng Gói Ký Số Production</div>
+      </div>
+      <div class="slide-num">Slide 11 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="card">
+          <h3>CI/CD Pipeline (GitHub Actions + Fastlane)</h3>
+          <p>• <code>.github/workflows/ci.yml</code>: Tự động chạy <code>flutter analyze</code> + <code>flutter test</code> trên mỗi Push / Pull Request.</p>
+          <p>• <code>.github/workflows/release.yml</code> + <code>android/fastlane/Fastfile</code> + <code>ios/fastlane/Fastfile</code>.</p>
+          <p>• Bí mật ký số (<code>upload-keystore.jks</code> &amp; <code>key.properties</code>) được cô lập hoàn toàn khỏi Git qua <code>.gitignore</code>.</p>
+        </div>
+        <div class="card mint">
+          <h3>Sản Phẩm Phát Hành Đã Ký Số (<code>v1.0.0+1</code>)</h3>
+          <p>• <strong>APK Ký số:</strong> <code>DNGO-v1.0.0-signed.apk</code> (<strong>170.49 MB</strong>) — xác thực bởi <code>apksigner</code> v2 scheme.</p>
+          <p style="font-size:11.5px;">SHA-256: <code>681268735A30AA1B47BD884B7AF09BFF4FB257A053A225541C74E2115E0DBDBF</code></p>
+          <p>• <strong>AAB Play Store:</strong> <code>DNGO-v1.0.0-signed.aab</code> (<strong>122.91 MB</strong>) — xác thực bởi <code>jarsigner</code>.</p>
+          <p style="font-size:11.5px;">SHA-256: <code>71AB3C05782144CAF4C2745640256F014E2536546AB89A7760BB648B821ED31B</code></p>
+        </div>
+      </div>
+      <div class="card amber">
+        <h3>Minh Bạch Video Demo Thiết Bị Thật</h3>
+        <p>Do Windows Headless Emulator gặp lỗi khởi tạo OpenGL/Qt, nhóm chuẩn bị sẵn <code>DNGO-v1.0.0-signed.apk</code>, kịch bản 3p45s (<code>DEMO_SCRIPT.md</code>) và script 1 chạm <code>record_demo_usb.ps1</code> để quay trực tiếp bằng điện thoại Android qua USB.</p>
+      </div>
+    </div>
+    <div class="slide-foot"><span>Sẵn sàng cài đặt trực tiếp trên Android thật và nộp lên Google Play Console</span><span>VKU-MOB2026</span></div>
+  </section>
+
+  <!-- SLIDE 12: CONCLUSION & Q&A -->
+  <section class="slide dark">
+    <div class="slide-top">
+      <div>
+        <div class="slide-kicker">Chapter 6 • Conclusion &amp; Future Work</div>
+        <div class="slide-title">Kết Luận, Hướng Phát Triển &amp; Hỏi Đáp (Q&amp;A)</div>
+      </div>
+      <div class="slide-num">Slide 12 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2">
+        <div style="background:rgba(255,255,255,0.10); border:1px solid rgba(220,246,234,0.28); border-radius:16px; padding:22px;">
+          <h3 style="color:#C9F68F; margin-top:0; font-size:20px;">Tổng Kết Mức Độ Hoàn Thành (CLO1–CLO4)</h3>
+          <ul style="font-size:15px; line-height:1.65; color:#ffffff;">
+            <li>Hoàn thiện 4 vai trò đồng bộ 100% Figma Light/Dark Mode.</li>
+            <li>On-Device ML Kit: <strong>28/28 (100.00%)</strong>, trung bình <strong>1.902 ms</strong>.</li>
+            <li>Offline-First SQLite + ConflictResolver <strong>Last-Write-Wins</strong>.</li>
+            <li><strong>178/178</strong> tests pass, <strong>0</strong> analyzer issues, Signed APK/AAB.</li>
+          </ul>
+        </div>
+        <div style="background:rgba(255,255,255,0.10); border:1px solid rgba(220,246,234,0.28); border-radius:16px; padding:22px;">
+          <h3 style="color:#C9F68F; margin-top:0; font-size:20px;">Hướng Phát Triển &amp; Tài Khoản Demo</h3>
+          <ul style="font-size:15px; line-height:1.65; color:#ffffff;">
+            <li>Cloud Functions gửi FCM Push Notification theo trạng thái đơn.</li>
+            <li>Webhook VNPay Sandbox IPN &amp; TFLite nông sản Việt Nam.</li>
+            <li><strong>Demo 4 Vai Trò:</strong> <code>nguoimua</code> / <code>nguoiban</code> / <code>shipper</code> / <code>admin</code> (Mật khẩu: <code>Dngo@123456</code>).</li>
+          </ul>
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:14px;">
+        <div style="font-size:34px; font-weight:900; color:#C9F68F;">Cảm Ơn Quý Thầy/Cô Hội Đồng Đã Lắng Nghe!</div>
+        <div style="font-size:17px; color:#DCF6EA; margin-top:6px;">Nhóm thực hiện rất mong nhận được góp ý và câu hỏi phản biện từ Hội đồng.</div>
+      </div>
+    </div>
+    <div class="slide-foot"><span>DNGO — VKU-MOB2026 Oral Defense</span><span>Q &amp; A Session</span></div>
+  </section>
+
+</div>
+
+<div class="nav-bar">
+  <button onclick="go(-1)">◀ Trước</button>
+  <span id="counter">1 / 12</span>
+  <button onclick="go(1)">Sau ▶</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let idx = 0;
+  function updateCounter() {
+    const el = document.getElementById('counter');
+    if (el) el.textContent = (idx + 1) + ' / ' + slides.length;
+  }
+  function go(delta) {
+    idx = Math.max(0, Math.min(slides.length - 1, idx + delta));
+    slides[idx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    updateCounter();
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+  });
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_colors.dart';
 
 class HomeSearchBar extends StatelessWidget {
   final TextEditingController controller;
@@ -16,47 +17,40 @@ class HomeSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = context.colorScheme.primary;
     return Row(
       children: [
         Expanded(
           child: Container(
-            height: 56,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.all(Radius.circular(8)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ]
+              color: context.cardBg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: context.subtleBorder),
             ),
             child: TextField(
               controller: controller,
               onChanged: onChanged,
               onSubmitted: (_) => onSubmitted(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 16,
-                color: Colors.black,
+                fontSize: 15,
+                color: context.inkPrimary,
               ),
-              decoration:  InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Nhập câu hỏi ...',
                 hintStyle: TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 16,
-                  color: Color.fromARGB(255, 149, 148, 148),
+                  fontSize: 15,
+                  color: context.inkSecondary,
                 ),
                 border: InputBorder.none,
-    enabledBorder: InputBorder.none,
-    focusedBorder: InputBorder.none,
-    errorBorder: InputBorder.none,
-    disabledBorder: InputBorder.none,
-    focusedErrorBorder: InputBorder.none,
-    filled: true,
-fillColor: const Color.fromARGB(255, 255, 255, 255),
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
               ),
             ),
           ),
@@ -67,13 +61,14 @@ fillColor: const Color.fromARGB(255, 255, 255, 255),
           height: 44,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFF2CCE75), width: 2),
+            color: primary.withValues(alpha: 0.12),
+            border: Border.all(color: primary, width: 1.5),
           ),
           child: IconButton(
             onPressed: onSendPressed,
-            icon: const Icon(
-              Icons.send,
-              color: Color(0xFF2CCE75),
+            icon: Icon(
+              Icons.send_rounded,
+              color: primary,
               size: 20,
             ),
           ),

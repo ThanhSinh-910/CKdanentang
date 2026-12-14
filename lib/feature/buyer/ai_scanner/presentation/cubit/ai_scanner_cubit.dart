@@ -178,4 +178,60 @@ class AiScannerCubit extends Cubit<AiScannerState> {
       }
     }
   }
+
+  /// Thêm toàn bộ nguyên liệu khớp vào giỏ hàng trong một chạm
+  Future<int> addAllMatchedToCart() async {
+    final addUseCase = _addToCartUseCase;
+    final matches = state.result?.matchedIngredients ?? const [];
+    if (addUseCase == null || matches.isEmpty) return 0;
+
+    emit(state.copyWith(
+      isAddingToCart: true,
+      clearError: true,
+      clearSuccess: true,
+    ));
+
+    var added = 0;
+    try {
+      for (final match in matches) {
+        final ing = match.ingredient;
+        final firstSeller = ing.sellers.isNotEmpty ? ing.sellers.first : null;
+        final stallId = firstSeller?.stallId ?? 'GH_DEFAULT';
+        final stallName = firstSeller?.stallName ?? 'Gian hàng DNGO';
+        final price = firstSeller?.finalPrice ??
+            ing.finalPrice ??
+            ing.originalPrice ??
+            0;
+
+        await addUseCase(
+          AddToCartParams(
+            ingredientId: ing.id,
+            stallId: stallId,
+            quantity: match.suggestedQuantity,
+            stallName: stallName,
+            ingredientName: ing.name,
+            imageUrl: ing.imageUrl ?? '',
+            price: price,
+          ),
+        );
+        added++;
+      }
+      refreshCartBadge();
+      if (!isClosed) {
+        emit(state.copyWith(
+          isAddingToCart: false,
+          successMessage: 'Đã thêm tất cả $added nguyên liệu vào giỏ hàng',
+        ));
+      }
+      return added;
+    } catch (e) {
+      if (!isClosed) {
+        emit(state.copyWith(
+          isAddingToCart: false,
+          errorMessage: 'Không thể thêm tất cả vào giỏ hàng: $e',
+        ));
+      }
+      return added;
+    }
+  }
 }

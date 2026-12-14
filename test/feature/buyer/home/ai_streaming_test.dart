@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'package:dngo/core/models/llm_chat_models.dart';
 import 'package:dngo/core/offline/connectivity_service.dart';
 import 'package:dngo/core/offline/local_database_service.dart';
+import 'package:dngo/core/services/chat_ai_service.dart';
 import 'package:dngo/core/services/llm_chatbot_service.dart';
 import 'package:dngo/feature/buyer/home/data/datasources/ai_remote_datasource.dart';
 import 'package:dngo/feature/buyer/home/data/repositories/ai_chat_repository_impl.dart';
@@ -22,6 +24,18 @@ class _OnlineConnectivity implements ConnectivityService {
   bool get currentOnline => true;
   @override
   Future<bool> get isOnline async => true;
+  @override
+  Stream<bool> get onConnectivityChanged => _ctrl.stream;
+  @override
+  Future<void> dispose() => _ctrl.close();
+}
+
+class _OfflineConnectivity implements ConnectivityService {
+  final StreamController<bool> _ctrl = StreamController<bool>.broadcast();
+  @override
+  bool get currentOnline => false;
+  @override
+  Future<bool> get isOnline async => false;
   @override
   Stream<bool> get onConnectivityChanged => _ctrl.stream;
   @override
@@ -111,6 +125,100 @@ void main() {
 
       await localDb.close();
     });
+
+    test(
+        'sendMessageStream bắt được lỗi từ Firebase AI stream và fallback về LlmChatbotService',
+        () async {
+      final mockFallback = _MockLlmChatbotService();
+      when(() => mockFallback.sendMessage(
+            message: any(named: 'message'),
+            sessionId: any(named: 'sessionId'),
+            history: any(named: 'history'),
+          )).thenAnswer(
+        (_) async => const LlmChatResponse(
+          reply: 'Gợi ý fallback canh chua cá lóc 120k',
+          sessionId: 'fallback_stream_1',
+          responseType: 'suggestions',
+        ),
+      );
+
+      final dataSource = AiRemoteDataSource(
+        fallbackService: mockFallback,
+        fallbackChunkDelay: Duration.zero,
+        firebaseAiStreamRunner: (
+            {required systemPrompt, required history, required message}) async* {
+          throw Exception('Firebase AI Logic API chưa kích hoạt');
+        },
+      );
+
+      final events =
+          await dataSource.sendMessageStream(message: 'Nấu canh chua').toList();
+
+      expect(events.last.isDone, isTrue);
+      expect(events.last.finalReply, isNotNull);
+      expect(
+        events.last.finalReply!.reply,
+        contains('Gợi ý fallback canh chua cá lóc 120k'),
+      );
+      expect(events.last.finalReply!.sessionId, 'fallback_stream_1');
+    });
+
+    test(
+        'sendMessageStream trích xuất JSON nằm trong markdown fence và trường reply',
+        () async {
+      final dataSource = AiRemoteDataSource(
+        fallbackService: _MockLlmChatbotService(),
+        fallbackChunkDelay: Duration.zero,
+        firebaseAiStreamRunner: (
+            {required systemPrompt, required history, required message}) async* {
+          yield '```json\n';
+          yield '{"response_type":"text","reply":"Gợi ý bò lúc lắc cho 3 người"}\n';
+          yield '```';
+        },
+      );
+
+      final events =
+          await dataSource.sendMessageStream(message: 'Gợi ý món bò').toList();
+
+      expect(events.last.isDone, isTrue);
+      expect(events.last.finalReply, isNotNull);
+      expect(
+        events.last.finalReply!.reply,
+        'Gợi ý bò lúc lắc cho 3 người',
+      );
+    });
+
+    test(
+        'AiChatRepositoryImpl.sendMessageStream vẫn trả lời qua ChatAIService khi isOnline = false',
+        () async {
+      final localDb = LocalDatabaseService(
+        databaseFactory: databaseFactoryFfi,
+        dbPath: inMemoryDatabasePath,
+      );
+      await localDb.database;
+
+      final dataSource = AiRemoteDataSource(
+        fallbackService: LlmChatbotService(chatAiService: ChatAIService()),
+        fallbackChunkDelay: Duration.zero,
+      );
+
+      final repo = AiChatRepositoryImpl(
+        remoteDataSource: dataSource,
+        localDb: localDb,
+        connectivityService: _OfflineConnectivity(),
+      );
+
+      final events = await repo
+          .sendMessageStream(message: 'Gợi ý bữa tối 150k cho 4 người')
+          .toList();
+
+      expect(events.last.isDone, isTrue);
+      expect(events.last.finalReply, isNotNull);
+      expect(events.last.finalReply!.reply, contains('Bếp AI DNGO'));
+      expect(events.last.finalReply!.ingredients, isNotEmpty);
+
+      await localDb.close();
+    });
   });
 
   group('HomeCubit Streaming LLM', () {
@@ -166,6 +274,29 @@ void main() {
       expect(cubit.state.isTyping, isFalse);
 
       await sub.cancel();
+      await cubit.close();
+    });
+
+    test('initializeHome không ghi đè tin nhắn đã gửi trong lúc đang tải Home',
+        () async {
+      final cubit = HomeCubit(
+        llmService: LlmChatbotService(chatAiService: ChatAIService()),
+      );
+
+      final initFuture = cubit.initializeHome();
+      await cubit.sendMessage('Món chay thanh đạm');
+      await initFuture;
+
+      expect(
+        cubit.state.chatMessages
+            .any((m) => !m.isBot && m.message == 'Món chay thanh đạm'),
+        isTrue,
+      );
+      expect(
+        cubit.state.chatMessages.any((m) => m.isBot && m.message.contains('Đậu hũ')),
+        isTrue,
+      );
+
       await cubit.close();
     });
   });

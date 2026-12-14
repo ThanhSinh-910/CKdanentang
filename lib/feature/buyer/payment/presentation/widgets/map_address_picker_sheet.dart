@@ -49,7 +49,7 @@ Future<PickedMapLocation?> showMapAddressPickerSheet(
   return showModalBottomSheet<PickedMapLocation>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: context.cardBg,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
@@ -390,7 +390,7 @@ class _MapAddressPickerSheetState extends State<_MapAddressPickerSheet> {
                             )
                           : null),
                   filled: true,
-                  fillColor: const Color(0xFFF3F6F4),
+                  fillColor: context.subtleCardBg,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   border: OutlineInputBorder(
@@ -404,9 +404,9 @@ class _MapAddressPickerSheetState extends State<_MapAddressPickerSheet> {
                   margin: const EdgeInsets.only(top: 6),
                   constraints: const BoxConstraints(maxHeight: 150),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.cardBg,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.mintBorder),
+                    border: Border.all(color: context.subtleBorder),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.06),
@@ -549,8 +549,8 @@ class _MapAddressPickerSheetState extends State<_MapAddressPickerSheet> {
                         child: FloatingActionButton.extended(
                           heroTag: 'buyer_map_my_location',
                           onPressed: _isLocatingGps ? null : _locateCurrentUser,
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.primaryLight,
+                          backgroundColor: context.cardBg,
+                          foregroundColor: context.colorScheme.primary,
                           elevation: 3,
                           icon: _isLocatingGps
                               ? const SizedBox(
@@ -579,19 +579,19 @@ class _MapAddressPickerSheetState extends State<_MapAddressPickerSheet> {
               Container(
                 padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
-                  color: AppColors.mintSurface,
+                  color: context.mintPillBg,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.mintBorder),
+                  border: Border.all(color: context.subtleBorder),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.pin_drop_outlined,
                           size: 18,
-                          color: AppColors.primaryLight,
+                          color: context.colorScheme.primary,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -601,10 +601,10 @@ class _MapAddressPickerSheetState extends State<_MapAddressPickerSheet> {
                                 : _address,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.forestInk,
+                              color: context.inkPrimary,
                             ),
                           ),
                         ),
@@ -617,10 +617,10 @@ class _MapAddressPickerSheetState extends State<_MapAddressPickerSheet> {
                         Flexible(
                           child: Text(
                             '${distanceKm.toStringAsFixed(1)} km • ~$etaMinutes phút (${isRealRoad ? 'Đường thực tế' : 'Ước tính'})',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Colors.black87,
+                              color: context.inkPrimary,
                             ),
                           ),
                         ),
@@ -642,16 +642,16 @@ class _MapAddressPickerSheetState extends State<_MapAddressPickerSheet> {
                           width: 24,
                           child: Checkbox(
                             value: _saveToAddressBook,
-                            activeColor: AppColors.primaryLight,
+                            activeColor: context.colorScheme.primary,
                             onChanged: (v) => setState(
                               () => _saveToAddressBook = v ?? true,
                             ),
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Text(
+                        Text(
                           'Lưu sổ địa chỉ:',
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                          style: TextStyle(fontSize: 12, color: context.inkSecondary),
                         ),
                         const SizedBox(width: 6),
                         for (final label in const ['Nhà riêng', 'Công ty', 'Khác'])
@@ -665,10 +665,10 @@ class _MapAddressPickerSheetState extends State<_MapAddressPickerSheet> {
                                 fontSize: 11,
                                 color: _selectedLabel == label
                                     ? Colors.white
-                                    : AppColors.forestInk,
+                                    : context.inkPrimary,
                                 fontWeight: FontWeight.w600,
                               ),
-                              selectedColor: AppColors.primaryLight,
+                              selectedColor: context.colorScheme.primary,
                               onSelected: (_) =>
                                   setState(() => _selectedLabel = label),
                             ),

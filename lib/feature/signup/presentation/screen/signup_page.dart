@@ -5,14 +5,9 @@ import '../../../../core/config/route_name.dart';
 import '../../../../core/dependency/injection.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/theme_mode_selector.dart';
 
-/// Màn hình đăng ký
-/// 
-/// Chức năng:
-/// - Đăng ký với tên, số điện thoại, email và mật khẩu
-/// - Validate input
-/// - Chuyển sang màn hình đăng nhập
-/// - Hiển thị/ẩn mật khẩu
+/// Màn hình tạo tài khoản đồng bộ Figma `002 • Tạo tài khoản / Người mua`.
 class SignUpPage extends StatelessWidget {
   const SignUpPage({super.key});
 
@@ -57,10 +52,8 @@ class _SignUpViewState extends State<SignUpView> {
 
   @override
   Widget build(BuildContext context) {
-    debugPrint('[SIGNUP] Building SignUpView...');
     return BlocListener<SignUpCubit, SignUpState>(
       listener: (context, state) {
-        debugPrint('[SIGNUP] State changed: $state');
         if (state is SignUpSuccess) {
           final isPendingPartner = !state.isApproved &&
               (state.role == 'nguoi_ban' || state.role == 'shipper');
@@ -89,149 +82,181 @@ class _SignUpViewState extends State<SignUpView> {
         }
       },
       child: Scaffold(
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/img/splash_background.png'),
-              fit: BoxFit.cover,
-            ),
-          ),
-          child: Container(
-            color: Colors.white.withValues(alpha: 0.3),
-            child: SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const SizedBox(height: 20),
-                      _buildLogo(),
-                      const SizedBox(height: 30),
-                      _buildSignUpForm(),
-                      const SizedBox(height: 20),
-                    ],
+        backgroundColor: context.canvasBg,
+        appBar: AppBar(
+          backgroundColor: context.canvasBg,
+          elevation: 0,
+          centerTitle: true,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Center(
+              child: InkWell(
+                onTap: () => Navigator.of(context).maybePop(),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: context.cardBg,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: context.subtleBorder),
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    color: context.inkPrimary,
+                    size: 20,
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLogo() {
-    return Image.asset(
-      'assets/img/splash_logo.png',
-      width: 180,
-      fit: BoxFit.contain,
-    );
-  }
-
-  Widget _buildSignUpForm() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFFDCF9E4).withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: const Color(0xFF0272BA).withValues(alpha: 0.5),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+          title: Text(
+            'Tạo tài khoản',
+            style: TextStyle(
+              color: context.inkPrimary,
+              fontWeight: FontWeight.w800,
+              fontSize: 19,
+            ),
           ),
-        ],
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildTabHeader(),
-            const SizedBox(height: 30),
-            _buildInputField(
-              controller: _nameController,
-              hintText: 'Họ và tên*',
-              icon: Icons.person_outline,
-              validator: (value) => context.read<SignUpCubit>().validateName(value),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ThemeModeActionButton(iconColor: context.inkPrimary),
             ),
-            const SizedBox(height: 15),
-            _buildPasswordField(),
-            const SizedBox(height: 15),
-            _buildConfirmPasswordField(),
-            const SizedBox(height: 15),
-            _buildInputField(
-              controller: _emailController,
-              hintText: 'Email hoặc tên đăng nhập*',
-              icon: Icons.email_outlined,
-              keyboardType: TextInputType.emailAddress,
-              validator: (value) => context.read<SignUpCubit>().validateEmail(value),
-            ),
-            const SizedBox(height: 20),
-            _buildRoleSelection(),
-            _buildPartnerExtraSection(),
-            const SizedBox(height: 25),
-            _buildSignUpButton(),
-            const SizedBox(height: 15),
-            _buildLoginLink(),
           ],
         ),
+        body: LayoutBuilder(
+          builder: (context, _) {
+            final isCompact = MediaQuery.sizeOf(context).height < 720;
+            final fieldGap = isCompact ? 8.0 : 14.0;
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(20, isCompact ? 4 : 8, 20, 24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildSegmentedRoleSelector(),
+                    SizedBox(height: isCompact ? 10 : 20),
+                    _buildFieldLabel('Họ và tên'),
+                    const SizedBox(height: 4),
+                    _buildInputField(
+                      controller: _nameController,
+                      hintText: 'Nguyễn Minh Anh',
+                      icon: Icons.person_outline_rounded,
+                      validator: (value) =>
+                          context.read<SignUpCubit>().validateName(value),
+                    ),
+                    SizedBox(height: fieldGap),
+                    _buildFieldLabel('Mật khẩu'),
+                    const SizedBox(height: 4),
+                    _buildPasswordField(),
+                    SizedBox(height: fieldGap),
+                    _buildFieldLabel('Nhập lại mật khẩu'),
+                    const SizedBox(height: 4),
+                    _buildConfirmPasswordField(),
+                    SizedBox(height: fieldGap),
+                    _buildFieldLabel('Email hoặc tên đăng nhập'),
+                    const SizedBox(height: 4),
+                    _buildInputField(
+                      controller: _emailController,
+                      hintText: 'minhanh@example.com',
+                      icon: Icons.mail_outline_rounded,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (value) =>
+                          context.read<SignUpCubit>().validateEmail(value),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Dùng ít nhất 6–8 ký tự cho mật khẩu.',
+                      style:
+                          TextStyle(fontSize: 12, color: context.inkSecondary),
+                    ),
+                    _buildPartnerExtraSection(),
+                    SizedBox(height: isCompact ? 12 : 24),
+                    _buildSignUpButton(),
+                    const SizedBox(height: 12),
+                    _buildLoginLink(),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildTabHeader() {
-    return Row(
-      children: [
-        Expanded(
-          child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
-            child: Text(
-              'Đăng nhập',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF00B40F).withValues(alpha: 0.5),
-              ),
-            ),
+  Widget _buildFieldLabel(String text) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w700,
+        color: context.inkPrimary,
+      ),
+    );
+  }
+
+  Widget _buildSegmentedRoleSelector() {
+    return BlocBuilder<SignUpCubit, SignUpState>(
+      buildWhen: (prev, curr) => curr is SignUpRoleChanged,
+      builder: (context, state) {
+        final selectedRole = context.read<SignUpCubit>().selectedRole;
+        const segments = [
+          ('nguoi_mua', 'Người Mua'),
+          ('nguoi_ban', 'Người Bán'),
+          ('shipper', 'Shipper'),
+        ];
+
+        return Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: context.mintPillBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: context.subtleBorder),
           ),
-        ),
-        Expanded(
-          child: Column(
-            children: [
-              const Text(
-                'Đăng ký',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF00B40F),
+          child: Row(
+            children: segments.map((seg) {
+              final active = selectedRole == seg.$1;
+              return Expanded(
+                child: InkWell(
+                  onTap: () => context.read<SignUpCubit>().setRole(seg.$1),
+                  borderRadius: BorderRadius.circular(11),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: active ? context.cardBg : Colors.transparent,
+                      borderRadius: BorderRadius.circular(11),
+                      boxShadow: active
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      seg.$2,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                        color: active
+                            ? context.colorScheme.primary
+                            : context.inkSecondary,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Container(
-                height: 3,
-                width: 60,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF0606),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ],
+              );
+            }).toList(),
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -244,19 +269,24 @@ class _SignUpViewState extends State<SignUpView> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(25),
-        border: Border.all(color: const Color(0xFF0272BA).withValues(alpha: 0.3)),
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: context.subtleBorder),
       ),
       child: TextFormField(
         controller: controller,
         keyboardType: keyboardType,
-        style: const TextStyle(fontSize: 16),
+        style: TextStyle(fontSize: 15, color: context.inkPrimary),
         decoration: InputDecoration(
           hintText: hintText,
-          prefixIcon: Icon(icon, color: Colors.grey[600], size: 22),
+          hintStyle: TextStyle(color: context.inkSecondary),
+          filled: false,
+          prefixIcon: Icon(icon, color: context.inkSecondary, size: 20),
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding:
+              const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
         ),
         validator: validator,
       ),
@@ -270,29 +300,42 @@ class _SignUpViewState extends State<SignUpView> {
         final isPasswordVisible = context.read<SignUpCubit>().isPasswordVisible;
         return Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(25),
-            border: Border.all(color: const Color(0xFF0272BA).withValues(alpha: 0.3)),
+            color: context.cardBg,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: context.subtleBorder),
           ),
           child: TextFormField(
             controller: _passwordController,
             obscureText: !isPasswordVisible,
-            style: const TextStyle(fontSize: 16),
+            style: TextStyle(fontSize: 15, color: context.inkPrimary),
             decoration: InputDecoration(
-              hintText: 'Mật khẩu*',
-              prefixIcon: Icon(Icons.lock_outline, color: Colors.grey[600], size: 22),
+              hintText: '••••••••',
+              hintStyle: TextStyle(color: context.inkSecondary),
+              filled: false,
+              prefixIcon: Icon(
+                Icons.lock_outline_rounded,
+                color: context.inkSecondary,
+                size: 20,
+              ),
               suffixIcon: IconButton(
                 icon: Icon(
-                  isPasswordVisible ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                  color: Colors.grey[600],
+                  isPasswordVisible
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  color: context.inkSecondary,
                   size: 20,
                 ),
-                onPressed: () => context.read<SignUpCubit>().togglePasswordVisibility(),
+                onPressed: () =>
+                    context.read<SignUpCubit>().togglePasswordVisibility(),
               ),
               border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding:
+                  const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
             ),
-            validator: (value) => context.read<SignUpCubit>().validatePassword(value),
+            validator: (value) =>
+                context.read<SignUpCubit>().validatePassword(value),
           ),
         );
       },
@@ -306,94 +349,37 @@ class _SignUpViewState extends State<SignUpView> {
         final isPasswordVisible = context.read<SignUpCubit>().isPasswordVisible;
         return Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(25),
-            border: Border.all(color: const Color(0xFF0272BA).withValues(alpha: 0.3)),
+            color: context.cardBg,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: context.subtleBorder),
           ),
           child: TextFormField(
             controller: _confirmPasswordController,
             obscureText: !isPasswordVisible,
-            style: const TextStyle(fontSize: 16),
+            style: TextStyle(fontSize: 15, color: context.inkPrimary),
             decoration: InputDecoration(
-              hintText: 'Nhập lại mật khẩu*',
-              prefixIcon: Icon(Icons.lock_outline, color: Colors.grey[600], size: 22),
+              hintText: '••••••••',
+              hintStyle: TextStyle(color: context.inkSecondary),
+              filled: false,
+              prefixIcon: Icon(
+                Icons.lock_outline_rounded,
+                color: context.inkSecondary,
+                size: 20,
+              ),
               border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding:
+                  const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
             ),
-            validator: (value) => context.read<SignUpCubit>().validateConfirmPassword(
-                  _passwordController.text,
-                  value,
-                ),
+            validator: (value) =>
+                context.read<SignUpCubit>().validateConfirmPassword(
+                      _passwordController.text,
+                      value,
+                    ),
           ),
         );
       },
-    );
-  }
-
-  Widget _buildRoleSelection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Chọn Vai Trò:',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF000000),
-          ),
-        ),
-        const SizedBox(height: 10),
-        BlocBuilder<SignUpCubit, SignUpState>(
-          buildWhen: (prev, curr) => curr is SignUpRoleChanged,
-          builder: (context, state) {
-            final selectedRole = context.read<SignUpCubit>().selectedRole;
-            return Wrap(
-              spacing: 16,
-              runSpacing: 10,
-              children: [
-                _buildRoleOption('nguoi_mua', 'Người Mua', selectedRole == 'nguoi_mua'),
-                _buildRoleOption('nguoi_ban', 'Người Bán', selectedRole == 'nguoi_ban'),
-                _buildRoleOption('shipper', 'Shipper', selectedRole == 'shipper'),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRoleOption(String role, String label, bool isSelected) {
-    return GestureDetector(
-      onTap: () => context.read<SignUpCubit>().setRole(role),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: isSelected ? const Color(0xFF00B40F) : Colors.grey,
-                width: 2,
-              ),
-              color: isSelected ? const Color(0xFF00B40F) : Colors.transparent,
-            ),
-            child: isSelected
-                ? const Icon(Icons.check, size: 14, color: Colors.white)
-                : null,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 16,
-              color: isSelected ? const Color(0xFF00B40F) : Colors.black87,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -418,19 +404,19 @@ class _SignUpViewState extends State<SignUpView> {
           margin: const EdgeInsets.only(top: 14),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.mintSurface.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.mintBorder),
+            color: context.mintPillBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: context.subtleBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Thông tin đối tác & khu vực chợ*',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.forestInk,
+                  color: context.inkPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -442,10 +428,10 @@ class _SignUpViewState extends State<SignUpView> {
                   return ChoiceChip(
                     label: Text(entry.$2),
                     selected: selected,
-                    selectedColor: AppColors.primaryLight,
-                    backgroundColor: Colors.white,
+                    selectedColor: context.colorScheme.primary,
+                    backgroundColor: context.cardBg,
                     labelStyle: TextStyle(
-                      color: selected ? Colors.white : AppColors.forestInk,
+                      color: selected ? Colors.white : context.inkPrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 12.5,
                     ),
@@ -462,12 +448,12 @@ class _SignUpViewState extends State<SignUpView> {
                 ),
               ],
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Hồ sơ đối tác sẽ được Ban quản lý chợ duyệt trực tiếp trên app.',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.accentOrange,
-                  fontWeight: FontWeight.w500,
+                  color: context.amberPillInk,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -482,7 +468,7 @@ class _SignUpViewState extends State<SignUpView> {
       builder: (context, state) {
         final isLoading = state is SignUpLoading;
         return SizedBox(
-          height: 50,
+          height: 54,
           child: ElevatedButton(
             onPressed: isLoading
                 ? null
@@ -498,22 +484,26 @@ class _SignUpViewState extends State<SignUpView> {
                     }
                   },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00B40F),
+              backgroundColor: context.colorScheme.primary,
+              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(25),
+                borderRadius: BorderRadius.circular(16),
               ),
-              elevation: 2,
+              elevation: 0,
             ),
             child: isLoading
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   )
                 : const Text(
                     'Đăng ký',
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: 17,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
@@ -529,18 +519,18 @@ class _SignUpViewState extends State<SignUpView> {
       child: Wrap(
         alignment: WrapAlignment.center,
         children: [
-          const Text(
-            'Bạn đã có tài khoản? ',
-            style: TextStyle(fontSize: 16, color: Colors.black54),
+          Text(
+            'Đã có tài khoản? ',
+            style: TextStyle(fontSize: 15, color: context.inkSecondary),
           ),
           GestureDetector(
             onTap: () => Navigator.of(context).pop(),
-            child: const Text(
+            child: Text(
               'Đăng nhập',
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF00B40F),
+                color: context.colorScheme.primary,
               ),
             ),
           ),

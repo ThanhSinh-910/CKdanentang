@@ -5,36 +5,40 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  // Primary Colors - Light Mode (Fresh Emerald + Urgency Orange per ui-ux-pro-max)
-  static const Color primaryLight = Color(0xFF059669); // Fresh Emerald
-  static const Color primaryVariantLight = Color(0xFF047857);
+  // Primary Colors - Light Mode (Figma DNGO Emerald Design Tokens)
+  static const Color primaryLight = Color(0xFF047857); // Figma Primary Emerald
+  static const Color primaryVariantLight = Color(0xFF064E3B); // Figma Deep Emerald
   static const Color secondaryLight = Color(0xFF10B981);
   static const Color secondaryVariantLight = Color(0xFF059669);
 
-  // Extended Market Design Tokens
+  // Extended Market Design Tokens (Figma week-7)
+  static const Color forestDeep = Color(0xFF063426); // Figma Hero Dark Emerald
+  static const Color forestMid = Color(0xFF206651); // Figma Mid Forest
   static const Color accentOrange = Color(0xFFEA580C);
-  static const Color accentOrangeSoft = Color(0xFFFFF7ED);
-  static const Color mintSurface = Color(0xFFECFDF5);
-  static const Color mintBorder = Color(0xFFA7F3D0);
+  static const Color accentOrangeSoft = Color(0xFFFFF0DA); // Figma Amber Pill BG
+  static const Color amberInk = Color(0xFFAE450D); // Figma Amber Pill Ink
+  static const Color mintSurface = Color(0xFFDCF6EA); // Figma Mint Pill Surface
+  static const Color mintBorder = Color(0xFFB6EAD7); // Figma Mint Border
+  static const Color limeHighlight = Color(0xFFC9F68F); // Figma Lime Highlight
   static const Color forestInk = Color(0xFF064E3B);
 
-  // Primary Colors - Dark Mode (Emerald đồng bộ thương hiệu DNGO trên nền tối)
+  // Primary Colors - Dark Mode (Harmonious Dark Emerald)
   static const Color primaryDark = Color(0xFF10B981);
   static const Color primaryVariantDark = Color(0xFF059669);
   static const Color secondaryDark = Color(0xFF34D399);
   static const Color secondaryVariantDark = Color(0xFF10B981);
 
   // Background Colors
-  static const Color backgroundLight = Color(0xFFFFFFFF);
-  static const Color backgroundDark = Color(0xFF121212);
-  static const Color surfaceLight = Color(0xFFECFDF5);
-  static const Color surfaceDark = Color(0xFF1E1E1E);
+  static const Color backgroundLight = Color(0xFFF6F8F6); // Figma Soft Mint Canvas
+  static const Color backgroundDark = Color(0xFF0D1412);
+  static const Color surfaceLight = Color(0xFFDCF6EA);
+  static const Color surfaceDark = Color(0xFF141F1C);
 
   // Text Colors
-  static const Color textPrimaryLight = Color(0xFF064E3B);
-  static const Color textSecondaryLight = Color(0xFF475569);
-  static const Color textPrimaryDark = Color(0xFFF9FAFB);
-  static const Color textSecondaryDark = Color(0xFF9CA3AF);
+  static const Color textPrimaryLight = Color(0xFF102F28); // Figma Ink Primary
+  static const Color textSecondaryLight = Color(0xFF586D66); // Figma Ink Secondary
+  static const Color textPrimaryDark = Color(0xFFEEF6F3);
+  static const Color textSecondaryDark = Color(0xFF9DB5AC);
 
   // Common Colors
   static const Color white = Color(0xFFFFFFFF);
@@ -54,16 +58,16 @@ class AppColors {
   static const Color infoBackground = Color(0xFFDBEAFE);
 
   // Border Colors
-  static const Color borderLight = Color(0xFFA7F3D0);
-  static const Color borderDark = Color(0xFF374151);
+  static const Color borderLight = Color(0xFFDEE7E2); // Figma Hairline Card Border
+  static const Color borderDark = Color(0xFF263B34);
 
   // Divider Colors
-  static const Color dividerLight = Color(0xFFE5E7EB);
-  static const Color dividerDark = Color(0xFF374151);
+  static const Color dividerLight = Color(0xFFDEE7E2);
+  static const Color dividerDark = Color(0xFF24352F);
 
   // Card Colors
   static const Color cardLight = Color(0xFFFFFFFF);
-  static const Color cardDark = Color(0xFF1F2937);
+  static const Color cardDark = Color(0xFF192723);
 
   // Shimmer Colors
   static const Color shimmerBaseLight = Color(0xFFE5E7EB);
@@ -115,12 +119,21 @@ extension DngoThemeX on BuildContext {
   ColorScheme get colorScheme => Theme.of(this).colorScheme;
   bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
 
+  Color get canvasBg =>
+      isDarkMode ? AppColors.backgroundDark : AppColors.backgroundLight;
   Color get surfaceBg => colorScheme.surface;
   Color get cardBg =>
-      isDarkMode ? colorScheme.surfaceContainerLow : colorScheme.surfaceContainerLowest;
+      isDarkMode ? AppColors.cardDark : AppColors.cardLight;
   Color get subtleCardBg =>
-      isDarkMode ? colorScheme.surfaceContainer : colorScheme.surfaceContainerLow;
+      isDarkMode ? const Color(0xFF1E302A) : const Color(0xFFF1F6F3);
+  Color get mintPillBg =>
+      isDarkMode ? const Color(0xFF12382B) : AppColors.mintSurface;
+  Color get amberPillBg =>
+      isDarkMode ? const Color(0xFF3A2410) : AppColors.accentOrangeSoft;
+  Color get amberPillInk =>
+      isDarkMode ? const Color(0xFFFDBA74) : AppColors.amberInk;
   Color get inkPrimary => colorScheme.onSurface;
   Color get inkSecondary => colorScheme.onSurfaceVariant;
-  Color get subtleBorder => colorScheme.outlineVariant;
+  Color get subtleBorder =>
+      isDarkMode ? AppColors.borderDark : AppColors.borderLight;
 }

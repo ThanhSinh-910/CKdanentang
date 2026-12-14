@@ -29,6 +29,7 @@ class OnDeviceAiRepositoryImpl implements OnDeviceAiRepository {
     required String imagePath,
     String? hintName,
   }) async {
+    final sw = Stopwatch()..start();
     final rawLabels = await _visionEngine.detectImageLabels(
       imagePath: imagePath,
       hintName: hintName,
@@ -36,6 +37,7 @@ class OnDeviceAiRepositoryImpl implements OnDeviceAiRepository {
     final detectedLabels = _matcher.mapRawLabels(rawLabels);
     final catalog = await _loadCatalogSafe();
     final matched = _matcher.matchByDetectedLabels(detectedLabels, catalog);
+    sw.stop();
 
     final now = DateTime.now();
     final result = AiScanResultEntity(
@@ -46,6 +48,7 @@ class OnDeviceAiRepositoryImpl implements OnDeviceAiRepository {
       matchedIngredients: matched,
       createdAt: now,
       engineName: 'Google ML Kit Image Labeling (On-Device)',
+      inferenceLatencyMs: sw.elapsedMilliseconds,
     );
 
     await _saveHistoryEntry(
@@ -70,11 +73,13 @@ class OnDeviceAiRepositoryImpl implements OnDeviceAiRepository {
   Future<AiScanResultEntity> scanShoppingListImage({
     required String imagePath,
   }) async {
+    final sw = Stopwatch()..start();
     final ocr = await _visionEngine.recognizeTextFromImage(imagePath: imagePath);
     return _buildOcrResult(
       rawText: ocr.fullText,
       sourceLabel: imagePath.split(RegExp(r'[/\\]')).last,
       engineName: ocr.engineName,
+      stopwatch: sw,
     );
   }
 
@@ -82,10 +87,12 @@ class OnDeviceAiRepositoryImpl implements OnDeviceAiRepository {
   Future<AiScanResultEntity> parseShoppingListText({
     required String rawText,
   }) async {
+    final sw = Stopwatch()..start();
     return _buildOcrResult(
       rawText: rawText,
       sourceLabel: 'Ghi chú đi chợ',
       engineName: 'On-Device Shopping List Parser',
+      stopwatch: sw,
     );
   }
 
@@ -93,10 +100,13 @@ class OnDeviceAiRepositoryImpl implements OnDeviceAiRepository {
     required String rawText,
     required String sourceLabel,
     required String engineName,
+    Stopwatch? stopwatch,
   }) async {
+    final sw = stopwatch ?? (Stopwatch()..start());
     final extracted = _matcher.parseShoppingListLines(rawText);
     final catalog = await _loadCatalogSafe();
     final matched = _matcher.matchByShoppingItems(extracted, catalog);
+    if (sw.isRunning) sw.stop();
 
     final now = DateTime.now();
     final result = AiScanResultEntity(
@@ -108,6 +118,7 @@ class OnDeviceAiRepositoryImpl implements OnDeviceAiRepository {
       matchedIngredients: matched,
       createdAt: now,
       engineName: engineName,
+      inferenceLatencyMs: sw.elapsedMilliseconds,
     );
 
     await _saveHistoryEntry(

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import '../config/route_name.dart';
+import '../theme/app_colors.dart';
+import 'cart_badge_icon.dart';
 
-/// Shared Bottom Navigation Widget
-/// Dùng chung cho tất cả các màn hình trong app
+/// Shared Bottom Navigation Widget đồng bộ thiết kế Figma `week-7` (5 tab Người mua).
 class SharedBottomNavigation extends StatelessWidget {
   final int currentIndex;
   final Function(int)? onTap;
@@ -17,70 +16,102 @@ class SharedBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final primary = cs.primary;
+
     return Container(
       decoration: BoxDecoration(
-        color: cs.surfaceContainerLowest,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        color: context.cardBg,
+        border: Border(top: BorderSide(color: context.subtleBorder, width: 1)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, -3),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.28 : 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, -2),
           ),
         ],
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 72,
+          height: 68,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-          _buildNavItem(
-            context,
-            icon: 'assets/img/add_home.svg',
-            label: 'Trang chủ',
-            index: 0,
-            currentIndex: currentIndex,
-            route: RouteName.home,
-            isImage: false,
-          ),
-          _buildNavItem(
-            context,
-            icon: 'assets/img/mon_an_icon.png',
-            label: 'Món ăn',
-            index: 1,
-            currentIndex: currentIndex,
-            route: RouteName.productList,
-            isImage: true,
-          ),
-          // Logo App ở giữa (không điều hướng)
-          _buildNavItem(
-            context,
-            icon: 'assets/img/user_personas_presentation-26cd3a.png',
-            label: '',
-            index: 2,
-            currentIndex: currentIndex,
-            isCenter: true,
-          ),
-          _buildNavItem(
-            context,
-            icon: 'assets/img/ingredient.png',
-            label: 'Nguyên liệu',
-            index: 3,
-            currentIndex: currentIndex,
-            route: RouteName.ingredient,
-            isImage: true,
-          ),
-          _buildNavItem(
-            context,
-            icon: 'assets/img/account_circle.svg',
-            label: 'Tài khoản',
-            index: 4,
-            currentIndex: currentIndex,
-            route: RouteName.user,
-            isImage: false,
-          ),
+              _NavItem(
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home_rounded,
+                label: 'Trang chủ',
+                selected: currentIndex == 0,
+                onTap: () => _handleTap(0),
+              ),
+              _NavItem(
+                icon: Icons.soup_kitchen_outlined,
+                activeIcon: Icons.soup_kitchen_rounded,
+                label: 'Món ăn',
+                selected: currentIndex == 1,
+                onTap: () => _handleTap(1),
+              ),
+              // Center raised Emerald Cart FAB matching Figma `011`
+              GestureDetector(
+                onTap: () => _handleTap(2),
+                behavior: HitTestBehavior.opaque,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: primary,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: primary.withValues(alpha: 0.34),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: IgnorePointer(
+                          child: CartBadgeIcon(
+                            iconSize: 22,
+                            iconColor: Colors.white,
+                            badgeBackgroundColor: AppColors.accentOrange,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Giỏ hàng',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: currentIndex == 2
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: currentIndex == 2
+                            ? primary
+                            : context.inkSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _NavItem(
+                icon: Icons.eco_outlined,
+                activeIcon: Icons.eco_rounded,
+                label: 'Nguyên liệu',
+                selected: currentIndex == 3,
+                onTap: () => _handleTap(3),
+              ),
+              _NavItem(
+                icon: Icons.person_outline_rounded,
+                activeIcon: Icons.person_rounded,
+                label: 'Tài khoản',
+                selected: currentIndex == 4,
+                onTap: () => _handleTap(4),
+              ),
             ],
           ),
         ),
@@ -88,84 +119,60 @@ class SharedBottomNavigation extends StatelessWidget {
     );
   }
 
-  /// Bottom Navigation Item
-  Widget _buildNavItem(
-    BuildContext context, {
-    required String icon,
-    required String label,
-    required int index,
-    required int currentIndex,
-    String? route,
-    bool isImage = false,
-    bool isCenter = false,
-  }) {
-    final isSelected = index == currentIndex;
-    final cs = Theme.of(context).colorScheme;
+  void _handleTap(int index) {
+    if (index == currentIndex) return;
+    onTap?.call(index);
+  }
+}
 
+class _NavItem extends StatelessWidget {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = context.colorScheme.primary;
     return InkWell(
-      onTap: () {
-        // Nếu đã được chọn, không làm gì
-        if (isSelected) return;
-
-        // Gọi callback để thay đổi tab
-        onTap?.call(index);
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: (!isCenter && isSelected)
-              ? cs.primaryContainer.withValues(alpha: 0.6)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-        ),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (isCenter)
-              Container(
-                width: 48,
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  image: DecorationImage(
-                    image: AssetImage(icon),
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              )
-            else ...[
-              isImage
-                  ? Image.asset(
-                      icon,
-                      width: 24,
-                      height: 24,
-                      color: isSelected ? cs.primary : null,
-                    )
-                  : SvgPicture.asset(
-                      icon,
-                      width: 24,
-                      height: 24,
-                      colorFilter: ColorFilter.mode(
-                        isSelected ? cs.primary : cs.onSurfaceVariant,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-              if (label.isNotEmpty) ...[
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: 'Roboto',
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 11,
-                    height: 1.25,
-                    color: isSelected ? cs.primary : cs.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: selected ? context.mintPillBg : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                selected ? activeIcon : icon,
+                size: 22,
+                color: selected ? primary : context.inkSecondary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? primary : context.inkSecondary,
+              ),
+            ),
           ],
         ),
       ),

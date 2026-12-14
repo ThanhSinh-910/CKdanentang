@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../../core/config/route_name.dart';
 import '../../../../../core/dependency/injection.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/platform_image_source.dart';
 import '../../../../../core/utils/price_formatter.dart';
 import '../../../../../core/widgets/cart_badge_icon.dart';
+import '../../../bep_ai/presentation/screen/bep_ai_screen.dart';
 import '../../domain/entities/ai_scan_result_entity.dart';
 import '../cubit/ai_scanner_cubit.dart';
 import '../cubit/ai_scanner_state.dart';
@@ -81,7 +84,7 @@ class _AiScannerViewState extends State<AiScannerView> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.successMessage!),
-                backgroundColor: const Color(0xFF00B40F),
+                backgroundColor: context.colorScheme.primary,
               ),
             );
           }
@@ -90,7 +93,7 @@ class _AiScannerViewState extends State<AiScannerView> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              _buildOnDeviceBanner(),
+              _buildOnDeviceBanner(context),
               const SizedBox(height: 12),
               _buildModeTabs(context, state.mode),
               const SizedBox(height: 14),
@@ -100,19 +103,19 @@ class _AiScannerViewState extends State<AiScannerView> {
                 _buildOcrPanel(context, state),
               if (state.isScanning) ...[
                 const SizedBox(height: 16),
-                const Center(
+                Center(
                   child: Column(
                     children: [
-                      CircularProgressIndicator(color: Color(0xFF00B40F)),
-                      SizedBox(height: 8),
-                      Text('Đang suy luận AI trên thiết bị...'),
+                      CircularProgressIndicator(color: context.colorScheme.primary),
+                      const SizedBox(height: 8),
+                      const Text('Đang suy luận AI trên thiết bị...'),
                     ],
                   ),
                 ),
               ],
               if (state.errorMessage != null) ...[
                 const SizedBox(height: 12),
-                _buildErrorCard(state.errorMessage!),
+                _buildErrorCard(context, state.errorMessage!),
               ],
               if (state.result != null) ...[
                 const SizedBox(height: 16),
@@ -120,7 +123,7 @@ class _AiScannerViewState extends State<AiScannerView> {
               ],
               if (state.history.isNotEmpty) ...[
                 const SizedBox(height: 20),
-                _buildHistorySection(state.history),
+                _buildHistorySection(context, state.history),
               ],
             ],
           );
@@ -129,18 +132,19 @@ class _AiScannerViewState extends State<AiScannerView> {
     );
   }
 
-  Widget _buildOnDeviceBanner() {
+  Widget _buildOnDeviceBanner(BuildContext context) {
+    final primary = context.colorScheme.primary;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFDCF9E4),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF2CCE75)),
+        color: context.mintPillBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: context.subtleBorder),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.memory, color: Color(0xFF008A0B)),
-          SizedBox(width: 10),
+          Icon(Icons.memory, color: primary),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,13 +154,13 @@ class _AiScannerViewState extends State<AiScannerView> {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: Color(0xFF008A0B),
+                    color: primary,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'Nhận diện ảnh nguyên liệu & bóc tách ghi chú đi chợ ngay trên thiết bị, không cần API key.',
-                  style: TextStyle(fontSize: 12, color: Colors.black87),
+                  style: TextStyle(fontSize: 12, color: context.inkPrimary),
                 ),
               ],
             ),
@@ -196,16 +200,20 @@ class _AiScannerViewState extends State<AiScannerView> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.subtleBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Chụp hoặc chọn ảnh thực phẩm',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: context.inkPrimary,
+            ),
           ),
           const SizedBox(height: 10),
           Row(
@@ -216,7 +224,7 @@ class _AiScannerViewState extends State<AiScannerView> {
                       ? null
                       : () => _pickImage(ImageSource.camera),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00B40F),
+                    backgroundColor: context.colorScheme.primary,
                     foregroundColor: Colors.white,
                   ),
                   icon: const Icon(Icons.photo_camera, size: 18),
@@ -236,9 +244,9 @@ class _AiScannerViewState extends State<AiScannerView> {
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Hoặc thử nhanh với mẫu dữ liệu:',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
+            style: TextStyle(fontSize: 12, color: context.inkSecondary),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -280,25 +288,30 @@ class _AiScannerViewState extends State<AiScannerView> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.subtleBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Quét hóa đơn hoặc dán danh sách đi chợ',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: context.inkPrimary,
+            ),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _ocrController,
             maxLines: 3,
-            decoration: const InputDecoration(
+            style: TextStyle(color: context.inkPrimary),
+            decoration: InputDecoration(
               hintText: 'Ví dụ:\n500g thịt ba chỉ bò\n1 bó rau muống\n2 quả cà chua',
-              border: OutlineInputBorder(),
-              fillColor: Colors.white,
+              border: const OutlineInputBorder(),
+              fillColor: context.subtleCardBg,
               filled: true,
             ),
           ),
@@ -333,7 +346,7 @@ class _AiScannerViewState extends State<AiScannerView> {
                           .read<AiScannerCubit>()
                           .analyzeShoppingText(_ocrController.text),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00B40F),
+                    backgroundColor: context.colorScheme.primary,
                     foregroundColor: Colors.white,
                   ),
                   icon: const Icon(Icons.auto_awesome, size: 18),
@@ -355,22 +368,30 @@ class _AiScannerViewState extends State<AiScannerView> {
     );
   }
 
-  Widget _buildErrorCard(String message) {
+  Widget _buildErrorCard(BuildContext context, String message) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
+        color: context.isDarkMode ? const Color(0xFF3F1517) : Colors.red.shade50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.red.shade200),
+        border: Border.all(
+          color: context.isDarkMode ? const Color(0xFF7F1D1D) : Colors.red.shade200,
+        ),
       ),
       child: Row(
         children: [
-          Icon(Icons.error_outline, color: Colors.red.shade700),
+          Icon(
+            Icons.error_outline,
+            color: context.isDarkMode ? const Color(0xFFFCA5A5) : Colors.red.shade700,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: TextStyle(color: Colors.red.shade900, fontSize: 13),
+              style: TextStyle(
+                color: context.isDarkMode ? const Color(0xFFFECACA) : Colors.red.shade900,
+                fontSize: 13,
+              ),
             ),
           ),
         ],
@@ -383,30 +404,64 @@ class _AiScannerViewState extends State<AiScannerView> {
     AiScanResultEntity result,
     bool isAddingToCart,
   ) {
+    final primary = context.colorScheme.primary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Kết quả (${result.engineName})',
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Kết quả (${result.engineName})',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: context.inkPrimary,
+                ),
+              ),
+            ),
+            if (result.inferenceLatencyMs != null) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: context.mintPillBg,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: context.subtleBorder),
+                ),
+                child: Text(
+                  '${result.inferenceLatencyMs} ms • On-Device',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
         const SizedBox(height: 8),
         if (result.detectedLabels.isNotEmpty)
           Card(
             elevation: 0,
-            color: const Color(0xFFF9FAFB),
+            color: context.cardBg,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: Colors.grey.shade200),
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: context.subtleBorder),
             ),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Nhãn ML Kit nhận diện:',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: context.inkPrimary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   ...result.detectedLabels.map(
@@ -421,9 +476,9 @@ class _AiScannerViewState extends State<AiScannerView> {
                               Text('${label.label} (${label.vietnameseName})'),
                               Text(
                                 '${(label.confidence * 100).round()}%',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF008A0B),
+                                  color: primary,
                                 ),
                               ),
                             ],
@@ -431,8 +486,8 @@ class _AiScannerViewState extends State<AiScannerView> {
                           const SizedBox(height: 3),
                           LinearProgressIndicator(
                             value: label.confidence.clamp(0.0, 1.0),
-                            color: const Color(0xFF00B40F),
-                            backgroundColor: Colors.grey.shade200,
+                            color: primary,
+                            backgroundColor: context.subtleBorder,
                           ),
                         ],
                       ),
@@ -454,29 +509,51 @@ class _AiScannerViewState extends State<AiScannerView> {
                       e.unit != null
                           ? '${e.quantity.toStringAsFixed(e.quantity % 1 == 0 ? 0 : 1)} ${e.unit} • ${e.normalizedKeyword}'
                           : e.rawLine,
-                      style: const TextStyle(fontSize: 12),
+                      style: TextStyle(fontSize: 12, color: context.inkPrimary),
                     ),
-                    backgroundColor: const Color(0xFFDCF9E4),
+                    backgroundColor: context.mintPillBg,
+                    side: BorderSide(color: context.subtleBorder),
                   ),
                 )
                 .toList(),
           ),
         ],
         const SizedBox(height: 12),
-        Text(
-          'Nguyên liệu khớp trên DNGO (${result.matchedIngredients.length})',
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Nguyên liệu khớp trên DNGO (${result.matchedIngredients.length})',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: context.inkPrimary,
+                ),
+              ),
+            ),
+            if (result.matchedIngredients.length >= 2)
+              TextButton.icon(
+                onPressed: isAddingToCart
+                    ? null
+                    : () => context.read<AiScannerCubit>().addAllMatchedToCart(),
+                icon: const Icon(Icons.add_shopping_cart_rounded, size: 17),
+                label: const Text(
+                  'Thêm tất cả',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 8),
         if (result.matchedIngredients.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(
               'Chưa tìm thấy nguyên liệu tương ứng trong kho chợ.',
-              style: TextStyle(color: Colors.black54),
+              style: TextStyle(color: context.inkSecondary),
             ),
           )
-        else
+        else ...[
           ...result.matchedIngredients.map((match) {
             final ing = match.ingredient;
             final price = ing.finalPrice ?? ing.originalPrice ?? 0;
@@ -487,17 +564,21 @@ class _AiScannerViewState extends State<AiScannerView> {
               child: ListTile(
                 title: Text(
                   ing.name,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: context.inkPrimary,
+                  ),
                 ),
                 subtitle: Text(
                   '$seller • ${price > 0 ? PriceFormatter.formatPrice(price) : 'Liên hệ'} • Khớp ${(match.matchScore * 100).round()}%',
+                  style: TextStyle(color: context.inkSecondary),
                 ),
                 trailing: ElevatedButton(
                   onPressed: isAddingToCart
                       ? null
                       : () => context.read<AiScannerCubit>().addMatchedToCart(match),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00B40F),
+                    backgroundColor: primary,
                     foregroundColor: Colors.white,
                   ),
                   child: const Text('Thêm giỏ'),
@@ -505,17 +586,50 @@ class _AiScannerViewState extends State<AiScannerView> {
               ),
             );
           }),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                final names = result.matchedIngredients
+                    .map((m) => m.ingredient.name)
+                    .take(4)
+                    .join(', ');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: RouteName.bepAi),
+                    builder: (_) => BepAiScreen(
+                      initialPrompt:
+                          'Tủ lạnh có sẵn $names, gợi ý món ngon và nguyên liệu còn thiếu',
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.restaurant_menu_rounded, size: 18),
+              label: const Text('Hỏi Bếp AI nấu món từ nguyên liệu này'),
+            ),
+          ),
+        ],
       ],
     );
   }
 
-  Widget _buildHistorySection(List<AiScanHistoryEntryEntity> history) {
+  Widget _buildHistorySection(
+    BuildContext context,
+    List<AiScanHistoryEntryEntity> history,
+  ) {
+    final primary = context.colorScheme.primary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Lịch sử quét gần đây',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+            color: context.inkPrimary,
+          ),
         ),
         const SizedBox(height: 6),
         ...history.take(5).map(
@@ -526,18 +640,19 @@ class _AiScannerViewState extends State<AiScannerView> {
                   entry.mode == AiScanMode.imageLabeling
                       ? Icons.image_outlined
                       : Icons.receipt_long_outlined,
-                  color: const Color(0xFF0272BA),
+                  color: primary,
                 ),
                 title: Text(
                   entry.summary,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: context.inkPrimary),
                 ),
                 trailing: Text(
                   '${entry.matchedCount} SP',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF008A0B),
+                    color: primary,
                   ),
                 ),
               ),
@@ -562,14 +677,16 @@ class _ModeTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = context.colorScheme.primary;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF00B40F) : Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(10),
+          color: selected ? primary : context.subtleCardBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: selected ? primary : context.subtleBorder),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -577,7 +694,7 @@ class _ModeTabButton extends StatelessWidget {
             Icon(
               icon,
               size: 18,
-              color: selected ? Colors.white : Colors.black87,
+              color: selected ? Colors.white : context.inkPrimary,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -588,7 +705,7 @@ class _ModeTabButton extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : Colors.black87,
+                  color: selected ? Colors.white : context.inkPrimary,
                 ),
               ),
             ),

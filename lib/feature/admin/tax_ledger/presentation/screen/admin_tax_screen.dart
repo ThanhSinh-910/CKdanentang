@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/dependency/injection.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../domain/entities/market_finance_entities.dart';
 import '../cubit/admin_finance_cubit.dart';
 import '../cubit/admin_finance_state.dart';
@@ -153,22 +154,25 @@ class _AdminTaxView extends StatelessWidget {
             children: [
               Expanded(
                 child: _kpiTile(
+                  context,
                   'Phải thu',
                   _formatMoney(expected),
-                  const Color(0xFF1F2937),
+                  context.inkPrimary,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _kpiTile(
+                  context,
                   'Đã thu',
                   _formatMoney(collected),
-                  _brandGreen,
+                  context.colorScheme.primary,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _kpiTile(
+                  context,
                   'Hoàn thành',
                   '${ratio.toStringAsFixed(0)}%',
                   const Color(0xFF2563EB),
@@ -181,18 +185,18 @@ class _AdminTaxView extends StatelessWidget {
     );
   }
 
-  Widget _kpiTile(String title, String value, Color color) {
+  Widget _kpiTile(BuildContext context, String title, String value, Color color) {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
+        color: context.subtleCardBg,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: context.subtleBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+          Text(title, style: TextStyle(fontSize: 12, color: context.inkSecondary)),
           const SizedBox(height: 4),
           Text(
             value,
@@ -239,14 +243,14 @@ class _AdminTaxView extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'Chủ sạp: ${stall.ownerName} • ${stall.category}',
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7280)),
+                        style: TextStyle(fontSize: 12.5, color: context.inkSecondary),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Mức thuế: ${_formatMoney(stall.monthlyTax)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF1F2937),
+                          color: context.inkPrimary,
                         ),
                       ),
                     ],
@@ -256,9 +260,9 @@ class _AdminTaxView extends StatelessWidget {
                 if (stall.isPaid)
                   Chip(
                     label: const Text('Đã thu'),
-                    backgroundColor: const Color(0xFFDCFCE7),
-                    labelStyle: const TextStyle(
-                      color: _brandGreen,
+                    backgroundColor: context.mintPillBg,
+                    labelStyle: TextStyle(
+                      color: context.colorScheme.primary,
                       fontWeight: FontWeight.w700,
                     ),
                   )
@@ -298,15 +302,18 @@ class _AdminTaxView extends StatelessWidget {
         return Card(
           margin: const EdgeInsets.only(bottom: 10),
           child: ListTile(
-            leading: const CircleAvatar(
-              backgroundColor: Color(0xFFDCFCE7),
-              child: Icon(Icons.receipt_long, color: _brandGreen),
+            leading: CircleAvatar(
+              backgroundColor: context.mintPillBg,
+              child: Icon(Icons.receipt_long, color: context.colorScheme.primary),
             ),
             title: Text('${r.receiptId} • ${r.stallName}'),
             subtitle: Text('${r.ownerName} • ${r.paymentMethod}'),
             trailing: Text(
               _formatMoney(r.amount),
-              style: const TextStyle(fontWeight: FontWeight.w700, color: _brandGreen),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: context.colorScheme.primary,
+              ),
             ),
             onTap: () => _showReceiptDetail(context, r),
           ),

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>DNGO — Milestone Report 3: AI Benchmarks, Offline Sync &amp; Testing (VKU-MOB2026)</title>
+  <style>
+    @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      color: #102F28;
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+      font-size: 10.2pt;
+      line-height: 1.5;
+    }
+    .page-header {
+      background: linear-gradient(135deg, #063426 0%, #047857 100%);
+      color: #ffffff;
+      padding: 18px 22px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.16);
+      color: #DCF6EA;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 8.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { margin: 0 0 5px 0; font-size: 18pt; color: #ffffff; }
+    .subtitle { margin: 0; font-size: 10pt; color: #DCF6EA; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 12px 0 16px 0;
+    }
+    .kpi {
+      background: #F6F8F6;
+      border: 1px solid #DEE7E2;
+      border-top: 3px solid #047857;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .kpi .num { font-size: 15pt; font-weight: 800; color: #064E3B; }
+    .kpi .lbl { font-size: 8.2pt; color: #586D66; margin-top: 2px; }
+    h2 {
+      color: #064E3B;
+      font-size: 13pt;
+      border-bottom: 2px solid #B6EAD7;
+      padding-bottom: 4px;
+      margin: 18px 0 8px 0;
+      page-break-after: avoid;
+    }
+    h3 { color: #047857; font-size: 10.8pt; margin: 11px 0 5px 0; page-break-after: avoid; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px 0;
+      font-size: 9pt;
+      page-break-inside: avoid;
+    }
+    th { background: #064E3B; color: #ffffff; text-align: left; padding: 6px 7px; }
+    td { border: 1px solid #DEE7E2; padding: 5px 7px; vertical-align: top; }
+    tr:nth-child(even) td { background: #F8FBFA; }
+    .bar-bg { width: 100%; background: #E5ECE8; height: 9px; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #047857; border-radius: 99px; }
+    .diagram-box {
+      border: 1px solid #DEE7E2;
+      background: #FAFDFB;
+      border-radius: 12px;
+      padding: 10px;
+      margin: 10px 0;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+    code {
+      background: #EEF4F1;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 8.5pt;
+      color: #064E3B;
+    }
+    .footer-note {
+      margin-top: 16px;
+      padding-top: 8px;
+      border-top: 1px solid #DEE7E2;
+      font-size: 8.3pt;
+      color: #586D66;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-header">
+    <div class="badge">VKU-MOB2026 • Capstone Milestone Report 3 (15%) • Deadline: Week 11</div>
+    <h1>DNGO — Artificial Intelligence, Offline Sync Engine &amp; QA Testing</h1>
+    <p class="subtitle">Google ML Kit On-Device Telemetry, Gemini 2.5 Flash Streaming RAG, SQLite SyncQueue &amp; LCOV Verification</p>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="num">28 / 28</div><div class="lbl">AI Benchmark Accuracy (100.00%)</div></div>
+    <div class="kpi"><div class="num">1.902 ms</div><div class="lbl">Avg Pipeline Latency (P95: 9.440 ms)</div></div>
+    <div class="kpi"><div class="num">178 / 178</div><div class="lbl">Automated Tests Passed (0 issues)</div></div>
+    <div class="kpi"><div class="num">80.53%</div><div class="lbl">AI Scanner Coverage (Domain 95.18%)</div></div>
+  </div>
+
+  <p><strong>Giảng viên hướng dẫn:</strong> TS. Nguyễn Thành Tuấn (Dr. Nguyen Thanh Tuan)</p>
+  <table>
+    <thead><tr><th>STT</th><th>Họ và Tên</th><th>MSSV</th><th>Phụ trách chính</th><th>Đóng góp</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Trần Khim Bá Triều</td><td>23IT287</td><td>Trưởng nhóm, Clean Architecture, Bếp AI &amp; ML Kit, CI/CD</td><td>25%</td></tr>
+      <tr><td>2</td><td>Nguyễn Thành Sinh</td><td>23IT.B188</td><td>Cloud Firestore, Bảo mật <code>firestore.rules</code>, Offline SQLite</td><td>25%</td></tr>
+      <tr><td>3</td><td>Trần Văn Định</td><td>23IT.B042</td><td>UI/UX Figma Light/Dark, Phân hệ Người mua &amp; Tiểu thương, OSRM</td><td>25%</td></tr>
+      <tr><td>4</td><td>Nguyễn Thanh Long</td><td>23IT.B120</td><td>Shipper COD, Quản lý chợ (Thuế/CSV), Kiểm thử &amp; Đóng gói</td><td>25%</td></tr>
+    </tbody>
+  </table>
+
+  <h2>1. Artificial Intelligence Capabilities &amp; Measured Benchmarks</h2>
+  <ul>
+    <li><strong>Track 1 — On-Device ML Kit (Zero Cloud Latency / Offline):</strong> Sử dụng <code>google_mlkit_image_labeling</code> &amp; <code>google_mlkit_text_recognition</code> kết hợp <code>IngredientSemanticMatcher</code> (song ngữ Việt–Anh + bóc tách đơn vị <code>kg</code>, <code>g</code>, <code>bó</code>, <code>con</code>). Độ trễ được đo bằng <code>Stopwatch</code> (<code>AiScanResultEntity.inferenceLatencyMs</code>) và hiển thị huy hiệu trực tiếp trên <code>AiScannerScreen</code>.</li>
+    <li><strong>Track 2 — Gemini 2.5 Flash Streaming + Catalog RAG:</strong> Trợ lý Bếp AI truyền trực tiếp từng token qua <code>generateContentStream</code> kèm truy xuất danh mục sạp chợ thực tế và cơ chế fallback nội bộ khi mất Internet.</li>
+  </ul>
+
+  <table>
+    <thead><tr><th>Chỉ số đo đạc (<code>ai_benchmark_test.dart</code>)</th><th>Kết quả thực tế</th><th>Ghi chú kỹ thuật</th></tr></thead>
+    <tbody>
+      <tr><td>Số lượng ca kiểm thử thực phẩm &amp; OCR</td><td><strong>28 cases</strong></td><td>Bao gồm thịt heo/bò, hải sản, rau củ, gia vị &amp; ghi chú nhiều dòng</td></tr>
+      <tr><td>Độ chính xác khớp danh mục (Accuracy)</td><td><strong>100.00% (28/28)</strong></td><td>Tỷ lệ khớp đúng tên nguyên liệu + đơn vị</td></tr>
+      <tr><td>Độ trễ trung bình (Average Latency)</td><td><strong>1.902 ms</strong></td><td>Đo bằng <code>Stopwatch</code> trong <code>OnDeviceAiRepositoryImpl</code></td></tr>
+      <tr><td>Độ trễ phân vị thứ 95 (P95 Latency)</td><td><strong>9.440 ms</strong></td><td>Đạt ngưỡng phản hồi tức thì dưới 16.6ms (60 FPS budget)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Offline-First Synchronization Engine &amp; Conflict Resolution</h2>
+  <div class="diagram-box">
+    <svg width="680" height="148" viewBox="0 0 680 148" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="25" width="138" height="94" rx="10" fill="#DCF6EA" stroke="#047857" stroke-width="1.5"/>
+      <text x="79" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#064E3B">1. Local Write</text>
+      <text x="79" y="66" text-anchor="middle" font-size="8.5" fill="#102F28">User adds Cart / Cancels</text>
+      <text x="79" y="82" text-anchor="middle" font-size="8.5" fill="#102F28">SQLite: cart_local</text>
+      <text x="79" y="98" text-anchor="middle" font-size="8.5" fill="#102F28">+ sync_queue (ts)</text>
+
+      <line x1="150" y1="72" x2="176" y2="72" stroke="#047857" stroke-width="2"/>
+
+      <rect x="178" y="25" width="145" height="94" rx="10" fill="#FFF0DA" stroke="#AE450D" stroke-width="1.5"/>
+      <text x="250" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#AE450D">2. Network Monitor</text>
+      <text x="250" y="66" text-anchor="middle" font-size="8.5" fill="#102F28">ConnectivityService</text>
+      <text x="250" y="82" text-anchor="middle" font-size="8.5" fill="#102F28">OfflineStatusBanner</text>
+      <text x="250" y="98" text-anchor="middle" font-size="8.5" fill="#102F28">Wait until Online</text>
+
+      <line x1="325" y1="72" x2="351" y2="72" stroke="#047857" stroke-width="2"/>
+
+      <rect x="353" y="25" width="148" height="94" rx="10" fill="#F6F8F6" stroke="#064E3B" stroke-width="1.5"/>
+      <text x="427" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#064E3B">3. SyncManager Flush</text>
+      <text x="427" y="66" text-anchor="middle" font-size="8.5" fill="#102F28">FIFO Queue Processing</text>
+      <text x="427" y="82" text-anchor="middle" font-size="8.5" fill="#102F28">Max 3 Retries on Error</text>
+      <text x="427" y="98" text-anchor="middle" font-size="8.5" fill="#102F28">Push to Firestore</text>
+
+      <line x1="503" y1="72" x2="529" y2="72" stroke="#047857" stroke-width="2"/>
+
+      <rect x="531" y="25" width="138" height="94" rx="10" fill="#DCF6EA" stroke="#047857" stroke-width="1.5"/>
+      <text x="600" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#064E3B">4. ConflictResolver</text>
+      <text x="600" y="66" text-anchor="middle" font-size="8.5" fill="#102F28">Last-Write-Wins (LWW)</text>
+      <text x="600" y="82" text-anchor="middle" font-size="8.5" fill="#102F28">Compare updatedAt</text>
+      <text x="600" y="98" text-anchor="middle" font-size="8.5" fill="#102F28">Consistent State</text>
+    </svg>
+  </div>
+
+  <h2>3. Automated Test Suite, LCOV Coverage &amp; Release Binary Verification</h2>
+  <table>
+    <thead><tr><th style="width:32%;">Phân hệ / Phạm vi (LCOV)</th><th style="width:20%;">Dòng phủ / Tổng dòng</th><th style="width:14%;">Tỷ lệ (%)</th><th style="width:34%;">Thanh trực quan</th></tr></thead>
+    <tbody>
+      <tr><td><strong>AI Scanner (<code>ai_scanner</code> — 10 files)</strong></td><td>546 / 678</td><td><strong>80.53%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:80.53%;"></div></div></td></tr>
+      <tr><td><strong>Toàn bộ tầng Domain (32 files)</strong></td><td>434 / 456</td><td><strong>95.18%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:95.18%;"></div></div></td></tr>
+      <tr><td><strong>Admin Thuế &amp; Sổ thu chi (12 files)</strong></td><td>543 / 807</td><td><strong>67.29%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:67.29%;"></div></div></td></tr>
+      <tr><td><strong>Offline Sync Core (6 files)</strong></td><td>298 / 444</td><td><strong>67.12%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:67.12%;"></div></div></td></tr>
+      <tr><td><strong>Shipper Giao nhận (8 files)</strong></td><td>845 / 1345</td><td><strong>62.83%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:62.83%;"></div></div></td></tr>
+      <tr><td><strong>Realtime Chat (7 files)</strong></td><td>164 / 470</td><td><strong>34.89%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:34.89%;"></div></div></td></tr>
+      <tr><td><strong>Tổng toàn dự án (330 files, gồm UI)</strong></td><td>8767 / 30581</td><td><strong>28.67%</strong></td><td><div class="bar-bg"><div class="bar-fill" style="width:28.67%;"></div></div></td></tr>
+    </tbody>
+  </table>
+
+  <table>
+    <thead><tr><th>Release Artifact</th><th>Dung lượng</th><th>Công cụ xác thực chữ ký</th><th>SHA-256 Digest</th></tr></thead>
+    <tbody>
+      <tr><td><code>DNGO-v1.0.0-signed.apk</code></td><td>170.49 MB (178,773,509 B)</td><td><code>apksigner</code> v2 Verified</td><td><code>681268735A30AA1B47BD884B7AF09BFF4FB257A053A225541C74E2115E0DBDBF</code></td></tr>
+      <tr><td><code>DNGO-v1.0.0-signed.aab</code></td><td>122.91 MB (128,883,851 B)</td><td><code>jarsigner</code> Verified</td><td><code>71AB3C05782144CAF4C2745640256F014E2536546AB89A7760BB648B821ED31B</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="footer-note">
+    <span>DNGO Capstone Project — VKU-MOB2026</span>
+    <span>Report 3: AI Benchmarks, Offline Engine &amp; Automated Testing (Week 11)</span>
+  </div>
+</body>
+</html>

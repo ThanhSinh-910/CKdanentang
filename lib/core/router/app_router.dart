@@ -15,7 +15,7 @@ import '../../feature/seller/revenue/presentation/screen/revenue_screen.dart';
 import '../../feature/admin/approval/presentation/screen/account_approval_screen.dart';
 import '../../feature/admin/dispute/presentation/screen/admin_dispute_screen.dart';
 import '../../feature/buyer/market_map/presentation/screen/buyer_market_map_screen.dart';
-import '../../feature/admin/home/presentation/screen/admin_home_screen.dart';
+import '../../feature/admin/main/presentation/screen/admin_main_screen.dart';
 import '../../feature/admin/map/presentation/screen/admin_map_screen.dart';
 import '../../feature/admin/map/update/presentation/screen/update_stall_screen.dart';
 import '../models/market_map_model.dart';
@@ -41,8 +41,10 @@ import '../../feature/buyer/order/presentation/order_detail/screen/order_detail_
 import '../../feature/buyer/order/presentation/order/screen/order_page.dart';
 import '../../feature/buyer/search/presentation/screen/search_screen.dart';
 import '../../feature/buyer/ai_scanner/presentation/screen/ai_scanner_screen.dart';
+import '../../feature/buyer/bep_ai/presentation/screen/bep_ai_screen.dart';
 import '../../feature/buyer/product/presentation/screen/category_product_screen.dart';
 import '../../feature/chat/presentation/screen/chat_hub_screen.dart';
+import '../../feature/user/presentation/address/screen/address_book_screen.dart';
 import '../../feature/user/presentation/edit_profile/screen/edit_profile_page.dart';
 import '../../feature/user/presentation/screen/user_screen.dart';
 
@@ -150,6 +152,15 @@ class AppRouter {
       case RouteName.aiScanner:
         return _buildRoute(settings, const AiScannerScreen());
 
+      case RouteName.bepAi:
+        return _buildRoute(
+          settings,
+          BepAiScreen(initialPrompt: settings.arguments as String?),
+        );
+
+      case RouteName.address:
+        return _buildRoute(settings, const AddressBookScreen());
+
       case RouteName.categoryProducts:
         final args = settings.arguments as Map<String, String>?;
         return _buildRoute(
@@ -213,7 +224,8 @@ class AppRouter {
 
       // Admin Routes
       case RouteName.adminHome:
-        return _buildRoute(settings, const AdminHomeScreen());
+        final tabIndex = settings.arguments as int? ?? 0;
+        return _buildRoute(settings, AdminMainScreen(initialIndex: tabIndex));
 
       case RouteName.adminMap:
         return _buildRoute(settings, const AdminMapScreen());

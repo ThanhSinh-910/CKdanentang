@@ -137,7 +137,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
         }
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: context.canvasBg,
         body: Column(
           children: [
             // Header with background
@@ -184,10 +184,10 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
   Widget _buildHeader(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.24 : 0.06),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -209,7 +209,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F5),
+                        color: context.subtleCardBg,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Center(
@@ -217,37 +217,36 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                           'assets/img/arrow_left_cart.svg',
                           width: 22,
                           height: 22,
+                          colorFilter: ColorFilter.mode(
+                            context.inkPrimary,
+                            BlendMode.srcIn,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  
+
                   const Spacer(),
-                  
+
                   // Title
-                  const Text(
+                  Text(
                     'Tổng quan đơn hàng',
                     style: TextStyle(
                       fontFamily: 'Roboto',
                       fontWeight: FontWeight.w700,
                       fontSize: 20,
                       height: 1.1,
-                      color: Color(0xFF000000),
+                      color: context.inkPrimary,
                     ),
                   ),
-                  
+
                   const Spacer(),
-                  
+
                   // Placeholder to balance
                   const SizedBox(width: 40),
                 ],
               ),
-              
               const SizedBox(height: 8),
-              
-              
-              
-              
             ],
           ),
         ),
@@ -332,19 +331,20 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
     if (state.selectedPickupMarket.contains('Chợ Hàn')) marketId = 'DN01';
     if (state.selectedPickupMarket.contains('Bắc Mỹ An')) marketId = 'DN02';
 
+    final primary = context.colorScheme.primary;
     return GestureDetector(
       onTap: () => _showAddressEditDialog(context, orderSummary),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          color: context.cardBg,
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: const Color(0xFF00B40F).withValues(alpha: 0.2),
+            color: context.subtleBorder,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
+              color: Colors.black.withValues(alpha: context.isDarkMode ? 0.22 : 0.05),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -356,12 +356,12 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFF00B40F).withValues(alpha: 0.1),
+                color: primary.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.location_on,
-                color: Color(0xFF00B40F),
+                color: primary,
                 size: 20,
               ),
             ),
@@ -373,13 +373,13 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Địa chỉ giao hàng',
                         style: TextStyle(
                           fontFamily: 'Roboto',
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
-                          color: Color(0xFF666666),
+                          color: context.inkSecondary,
                         ),
                       ),
                       Row(
@@ -410,25 +410,25 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.mintSurface,
+                                color: context.mintPillBg,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppColors.mintBorder),
+                                border: Border.all(color: context.subtleBorder),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     Icons.map_outlined,
                                     size: 14,
-                                    color: AppColors.primaryLight,
+                                    color: primary,
                                   ),
-                                  SizedBox(width: 4),
+                                  const SizedBox(width: 4),
                                   Text(
                                     'Ghim bản đồ',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.primaryLight,
+                                      color: primary,
                                     ),
                                   ),
                                 ],
@@ -436,13 +436,13 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          const Text(
+                          Text(
                             'Sửa',
                             style: TextStyle(
                               fontFamily: 'Roboto',
                               fontWeight: FontWeight.w600,
                               fontSize: 13.5,
-                              color: Color(0xFF00B40F),
+                              color: primary,
                             ),
                           ),
                         ],
@@ -452,32 +452,32 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                 const SizedBox(height: 6),
                 Text(
                   orderSummary.customerName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Roboto',
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
-                    color: Color(0xFF000000),
+                    color: context.inkPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   orderSummary.phoneNumber,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Roboto',
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
-                    color: Color(0xFF555555),
+                    color: context.inkSecondary,
                   ),
                 ),
                   const SizedBox(height: 4),
                   Text(
                     orderSummary.deliveryAddress,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Roboto',
                       fontWeight: FontWeight.w500,
                       fontSize: 16,
                       height: 1.4,
-                      color: Color(0xFF000000),
+                      color: context.inkPrimary,
                     ),
                   ),
                   if (orderSummary.distanceKm != null) ...[
@@ -522,16 +522,16 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                                     fontWeight: FontWeight.w600,
                                     color: isSelected
                                         ? Colors.white
-                                        : AppColors.forestInk,
+                                        : context.inkPrimary,
                                   ),
                                 ),
                                 backgroundColor: isSelected
-                                    ? AppColors.primaryLight
-                                    : AppColors.mintSurface,
+                                    ? context.colorScheme.primary
+                                    : context.mintPillBg,
                                 side: BorderSide(
                                   color: isSelected
-                                      ? AppColors.primaryLight
-                                      : AppColors.mintBorder,
+                                      ? context.colorScheme.primary
+                                      : context.subtleBorder,
                                 ),
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () =>
@@ -560,10 +560,10 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.black.withValues(alpha: 0.08),
+          color: context.subtleBorder,
         ),
       ),
       child: Column(
@@ -571,19 +571,19 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.note_alt_outlined,
-                color: Color(0xFF666666),
+                color: context.inkSecondary,
                 size: 20,
               ),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 'Ghi chú cho gian hàng',
                 style: TextStyle(
                   fontFamily: 'Roboto',
                   fontWeight: FontWeight.w600,
                   fontSize: 15,
-                  color: Color(0xFF202020),
+                  color: context.inkPrimary,
                 ),
               ),
             ],
@@ -593,17 +593,18 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
             controller: _notesController,
             onChanged: (value) => context.read<PaymentCubit>().updateNotes(value),
             maxLines: 2,
+            style: TextStyle(color: context.inkPrimary),
             decoration: InputDecoration(
               hintText: 'Nhập thông tin cần lưu ý cho gian hàng...',
-              hintStyle: const TextStyle(
+              hintStyle: TextStyle(
                 fontFamily: 'Roboto',
                 fontSize: 14,
-                color: Color(0xFF999999),
+                color: context.inkSecondary,
               ),
               filled: true,
-              fillColor: const Color(0xFFF9F9F9),
+              fillColor: context.subtleCardBg,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide.none,
               ),
               contentPadding: const EdgeInsets.all(12),
@@ -633,9 +634,9 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
           builder: (context, state) {
             return Container(
               height: MediaQuery.of(context).size.height * 0.8,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              decoration: BoxDecoration(
+                color: context.cardBg,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               ),
               padding: EdgeInsets.only(
                 left: 20,
@@ -649,18 +650,18 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Thông tin nhận hàng',
                         style: TextStyle(
                           fontFamily: 'Roboto',
                           fontWeight: FontWeight.w700,
                           fontSize: 20,
-                          color: Color(0xFF202020),
+                          color: context.inkPrimary,
                         ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.close),
+                        icon: Icon(Icons.close, color: context.inkPrimary),
                       ),
                     ],
                   ),
@@ -702,9 +703,9 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                                   margin: const EdgeInsets.only(top: 4),
                                   constraints: const BoxConstraints(maxHeight: 250),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: context.cardBg,
                                     borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: Colors.grey.shade200),
+                                    border: Border.all(color: context.subtleBorder),
                                     boxShadow: [
                                       BoxShadow(
                                         color: Colors.black.withValues(alpha: 0.05),
@@ -714,27 +715,32 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                                     ],
                                   ),
                                   child: state.isSearchingAddress
-                                      ? const Padding(
-                                          padding: EdgeInsets.all(16),
-                                          child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00B40F))),
+                                      ? Padding(
+                                          padding: const EdgeInsets.all(16),
+                                          child: Center(
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: context.colorScheme.primary,
+                                            ),
+                                          ),
                                         )
                                       : ListView.separated(
                                           shrinkWrap: true,
                                           padding: EdgeInsets.zero,
                                           itemCount: state.addressSuggestions.length,
-                                          separatorBuilder: (context, index) => Divider(height: 1, color: Colors.grey.shade100),
+                                          separatorBuilder: (context, index) => Divider(height: 1, color: context.subtleBorder),
                                           itemBuilder: (context, index) {
                                             final suggestion = state.addressSuggestions[index];
                                             return ListTile(
-                                              leading: const Icon(Icons.location_on_outlined, color: Color(0xFF00B40F), size: 20),
+                                              leading: Icon(Icons.location_on_outlined, color: context.colorScheme.primary, size: 20),
                                               title: Text(
                                                 suggestion.displayName,
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontFamily: 'Roboto',
                                                   fontSize: 14,
-                                                  color: Color(0xFF333333),
+                                                  color: context.inkPrimary,
                                                 ),
                                               ),
                                               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -801,17 +807,17 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
   Widget _buildFieldLabel(String label) {
     return Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: 'Roboto',
         fontWeight: FontWeight.w600,
         fontSize: 15,
-        color: Color(0xFF666666),
+        color: context.inkSecondary,
       ),
     );
   }
 
   Widget _buildEditTextField(
-    TextEditingController controller, 
+    TextEditingController controller,
     String hint, {
     TextInputType keyboardType = TextInputType.text,
     int maxLines = 1,
@@ -822,20 +828,21 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
       keyboardType: keyboardType,
       maxLines: maxLines,
       onChanged: onChanged,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: 'Roboto',
         fontSize: 16,
         fontWeight: FontWeight.w500,
+        color: context.inkPrimary,
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(
+        hintStyle: TextStyle(
           fontFamily: 'Roboto',
           fontSize: 16,
-          color: Color(0xFF999999),
+          color: context.inkSecondary,
         ),
         filled: true,
-        fillColor: const Color(0xFFF5F5F5),
+        fillColor: context.subtleCardBg,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -864,11 +871,12 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
         return Container(
           margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(
-            color: AppColors.getCardBackground(),
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: context.subtleBorder),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
+                color: Colors.black.withValues(alpha: context.isDarkMode ? 0.22 : 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 2),
               ),
@@ -884,12 +892,12 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.mintPillBg,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.store,
-                      color: Color(0xFF00B40F),
+                      color: context.colorScheme.primary,
                       size: 20,
                     ),
                   ),
@@ -897,24 +905,24 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                   Expanded(
                     child: Text(
                       shopName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Roboto',
                         fontWeight: FontWeight.w700,
                         fontSize: 20,
                         height: 1.1,
-                        color: Color(0xFF202020),
+                        color: context.inkPrimary,
                       ),
                     ),
                   ),
                 ],
               ),
-              
+
               const SizedBox(height: 16),
-              
+
               // Divider
               Container(
                 height: 1,
-                color: Colors.black.withValues(alpha: 0.1),
+                color: context.subtleBorder,
               ),
               
               const SizedBox(height: 16),
@@ -942,10 +950,10 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.subtleCardBg,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: Colors.black.withValues(alpha: 0.08),
+          color: context.subtleBorder,
         ),
       ),
       child: Row(
@@ -967,9 +975,9 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
               child: _buildProductImage(item.productImage),
             ),
           ),
-          
+
           const SizedBox(width: 16),
-          
+
           // Product info
           Expanded(
             child: Column(
@@ -978,31 +986,31 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                 // Product name
                 Text(
                   item.productName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Roboto',
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
                     height: 1.375,
-                    color: Color(0xFF202020),
+                    color: context.inkPrimary,
                   ),
                 ),
-                
+
                 const SizedBox(height: 4),
-                
+
                 // Weight
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F5F5),
+                    color: context.cardBg,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     '${item.weight == item.weight.roundToDouble() ? item.weight.toInt() : item.weight} ${item.unit}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Roboto',
                       fontWeight: FontWeight.w500,
                       fontSize: 13,
-                      color: Color(0xFF666666),
+                      color: context.inkSecondary,
                     ),
                   ),
                 ),
@@ -1072,13 +1080,13 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Thời gian giao hàng',
           style: TextStyle(
             fontFamily: 'Roboto',
             fontWeight: FontWeight.w700,
             fontSize: 18,
-            color: Color(0xFF202020),
+            color: context.inkPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -1105,17 +1113,19 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
   }
 
   Widget _buildTimeSlotOption(BuildContext context, String id, String title, String time, bool isSelected) {
+    final primary = context.colorScheme.primary;
     return GestureDetector(
       onTap: () => context.read<PaymentCubit>().updateTimeSlotId(id),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         margin: const EdgeInsets.symmetric(vertical: 2),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
+          color: isSelected ? context.cardBg : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
+          border: isSelected ? Border.all(color: primary.withValues(alpha: 0.4)) : null,
           boxShadow: isSelected ? [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
+              color: Colors.black.withValues(alpha: context.isDarkMode ? 0.22 : 0.05),
               blurRadius: 4,
               offset: const Offset(0, 2),
             )
@@ -1130,7 +1140,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? const Color(0xFF00B40F) : const Color(0xFFCCCCCC),
+                  color: isSelected ? primary : context.subtleBorder,
                   width: 2,
                 ),
               ),
@@ -1138,8 +1148,8 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                 child: Container(
                   width: 10,
                   height: 10,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF00B40F),
+                  decoration: BoxDecoration(
+                    color: primary,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -1152,7 +1162,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                 fontFamily: 'Roboto',
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                 fontSize: 15,
-                color: isSelected ? const Color(0xFF00B40F) : const Color(0xFF333333),
+                color: isSelected ? primary : context.inkPrimary,
               ),
             ),
             const SizedBox(width: 16), // Replaced Spacer to prevent RenderFlex crash in horizontal list
@@ -1162,7 +1172,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                 fontFamily: 'Roboto',
                 fontWeight: FontWeight.w500,
                 fontSize: 14,
-                color: isSelected ? const Color(0xFF00B40F) : const Color(0xFF666666),
+                color: isSelected ? primary : context.inkSecondary,
               ),
             ),
           ],
@@ -1179,9 +1189,9 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.mintBorder),
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.subtleBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1191,13 +1201,13 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
               const Icon(Icons.local_offer_outlined,
                   size: 18, color: AppColors.accentOrange),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Mã giảm giá & Freeship DNGO',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.forestInk,
+                    color: context.inkPrimary,
                   ),
                 ),
               ),
@@ -1228,13 +1238,13 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                 selected: isSelected,
                 selectedColor: AppColors.accentOrange,
                 backgroundColor:
-                    eligible ? AppColors.mintSurface : Colors.grey.shade100,
+                    eligible ? context.mintPillBg : context.subtleCardBg,
                 labelStyle: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: isSelected
                       ? Colors.white
-                      : (eligible ? AppColors.forestInk : Colors.grey),
+                      : (eligible ? context.inkPrimary : context.inkSecondary),
                 ),
                 onSelected: eligible
                     ? (_) => cubit.applyVoucher(isSelected ? null : v)
@@ -1263,14 +1273,14 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.black.withValues(alpha: 0.1),
+          color: context.subtleBorder,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.22 : 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1279,32 +1289,32 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Tóm tắt đơn hàng',
             style: TextStyle(
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w700,
               fontSize: 20,
               height: 1.1,
-              color: Color(0xFF202020),
+              color: context.inkPrimary,
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Divider
           Container(
             height: 1,
-            color: Colors.black.withValues(alpha: 0.1),
+            color: context.subtleBorder,
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Subtotal
           _buildSummaryRow('Tạm tính tiền hàng', orderSummary.subtotal, false),
-          
+
           const SizedBox(height: 10),
-          
+
           // Shipping
           _buildSummaryRow(
             orderSummary.distanceKm != null
@@ -1322,17 +1332,17 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
               false,
             ),
           ],
-          
+
           const SizedBox(height: 16),
-          
+
           // Divider
           Container(
             height: 1,
-            color: Colors.black.withValues(alpha: 0.1),
+            color: context.subtleBorder,
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Total
           _buildSummaryRow('Tổng cộng', orderSummary.total, true),
         ],
@@ -1352,7 +1362,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
             fontWeight: isTotal ? FontWeight.w700 : FontWeight.w400,
             fontSize: isTotal ? 18 : 16,
             height: 1.29,
-            color: isTotal ? const Color(0xFF000000) : const Color(0xFF666666),
+            color: isTotal ? context.inkPrimary : context.inkSecondary,
           ),
         ),
         Text(
@@ -1363,8 +1373,8 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
             fontSize: isTotal ? 20 : 16,
             height: 1.29,
             color: isTotal
-                ? const Color(0xFF00B40F)
-                : (amount < 0 ? AppColors.accentOrange : const Color(0xFF000000)),
+                ? context.colorScheme.primary
+                : (amount < 0 ? AppColors.accentOrange : context.inkPrimary),
           ),
         ),
       ],
@@ -1374,18 +1384,18 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
   /// Payment method section
   Widget _buildPaymentMethod(BuildContext context, PaymentLoaded state) {
     final cubit = context.read<PaymentCubit>();
-    
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.black.withValues(alpha: 0.1),
+          color: context.subtleBorder,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.22 : 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1394,23 +1404,23 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Phương thức thanh toán',
             style: TextStyle(
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w700,
               fontSize: 20,
               height: 1.1,
-              color: Color(0xFF202020),
+              color: context.inkPrimary,
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Divider
           Container(
             height: 1,
-            color: Colors.black.withValues(alpha: 0.1),
+            color: context.subtleBorder,
           ),
           
           const SizedBox(height: 16),
@@ -1466,6 +1476,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
     bool isLogo = false,
     Widget? customIcon,
   }) {
+    final primary = context.colorScheme.primary;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: Material(
@@ -1476,14 +1487,12 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isSelected 
-                  ? const Color(0xFF00B40F).withValues(alpha: 0.08)
-                  : Colors.white,
+              color: isSelected
+                  ? context.mintPillBg
+                  : context.subtleCardBg,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isSelected 
-                    ? const Color(0xFF00B40F)
-                    : Colors.black.withValues(alpha: 0.1),
+                color: isSelected ? primary : context.subtleBorder,
                 width: isSelected ? 2 : 1,
               ),
             ),
@@ -1494,10 +1503,10 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.cardBg,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: Colors.black.withValues(alpha: 0.1),
+                      color: context.subtleBorder,
                     ),
                   ),
                   alignment: Alignment.center,
@@ -1515,9 +1524,9 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                               height: 30,
                             )),
                 ),
-                
+
                 const SizedBox(width: 16),
-                
+
                 // Label
                 Expanded(
                   child: Text(
@@ -1527,11 +1536,11 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                       fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                       fontSize: 17,
                       height: 1.1,
-                      color: const Color(0xFF202020),
+                      color: context.inkPrimary,
                     ),
                   ),
                 ),
-                
+
                 // Checkbox
                 Container(
                   width: 24,
@@ -1539,12 +1548,10 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: isSelected 
-                          ? const Color(0xFF00B40F)
-                          : Colors.black.withValues(alpha: 0.3),
+                      color: isSelected ? primary : context.subtleBorder,
                       width: 2,
                     ),
-                    color: isSelected ? const Color(0xFF00B40F) : Colors.white,
+                    color: isSelected ? primary : context.cardBg,
                   ),
                   child: isSelected
                       ? const Icon(
@@ -1564,19 +1571,15 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
 
   /// Total section
   Widget _buildTotalSection(OrderSummary orderSummary) {
+    final primary = context.colorScheme.primary;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF00B40F).withValues(alpha: 0.15),
-            const Color(0xFF00B40F).withValues(alpha: 0.08),
-          ],
-        ),
+        color: context.mintPillBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF00B40F).withValues(alpha: 0.3),
-          width: 2,
+          color: primary.withValues(alpha: 0.35),
+          width: 1.5,
         ),
       ),
       child: Row(
@@ -1585,35 +1588,35 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Tổng thanh toán',
                 style: TextStyle(
                   fontFamily: 'Roboto',
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
-                  color: Color(0xFF666666),
+                  color: context.inkPrimary,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 '${orderSummary.totalItemCount} mặt hàng',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Roboto',
                   fontWeight: FontWeight.w400,
                   fontSize: 13,
-                  color: Color(0xFF999999),
+                  color: context.inkSecondary,
                 ),
               ),
             ],
           ),
           Text(
             '${_formatPrice(orderSummary.total)}đ',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w700,
               fontSize: 24,
               height: 1.2,
-              color: Color(0xFF00B40F),
+              color: primary,
             ),
           ),
         ],
@@ -1706,23 +1709,23 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
               Text(
                 state.message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Inter',
                   fontWeight: FontWeight.w700,
                   fontSize: 18,
                   height: 1.21,
-                  color: Color(0xFF000000),
+                  color: context.inkPrimary,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Mã đơn hàng: ${state.orderId}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Roboto',
                   fontWeight: FontWeight.w400,
                   fontSize: 14,
-                  color: Color(0xFF666666),
+                  color: context.inkSecondary,
                 ),
               ),
               const SizedBox(height: 24),
@@ -1796,46 +1799,46 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                 const SizedBox(height: 20),
                 
                 // Title
-                const Text(
+                Text(
                   'Chờ thanh toán',
                   style: TextStyle(
                     fontFamily: 'Roboto',
                     fontWeight: FontWeight.w700,
                     fontSize: 22,
-                    color: Color(0xFF202020),
+                    color: context.inkPrimary,
                   ),
                 ),
-                
+
                 const SizedBox(height: 12),
-                
+
                 // Message
                 Text(
                   state.message,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Roboto',
                     fontSize: 15,
-                    color: Color(0xFF666666),
+                    color: context.inkSecondary,
                     height: 1.4,
                   ),
                 ),
-                
+
                 const SizedBox(height: 8),
-                
+
                 // Order code
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F5F5),
+                    color: context.subtleCardBg,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     'Mã đơn: ${state.orderId}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Roboto',
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
-                      color: Color(0xFF666666),
+                      color: context.inkPrimary,
                     ),
                   ),
                 ),
@@ -1935,40 +1938,40 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
           const SizedBox(height: 24),
           
           // Title
-          const Text(
+          Text(
             'Đơn hàng chờ thanh toán',
             style: TextStyle(
               fontFamily: 'Roboto',
               fontWeight: FontWeight.w700,
               fontSize: 24,
-              color: Color(0xFF202020),
+              color: context.inkPrimary,
             ),
           ),
-          
+
           const SizedBox(height: 12),
-          
+
           // Message
           Text(
             state.message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Roboto',
               fontSize: 16,
-              color: Color(0xFF666666),
+              color: context.inkSecondary,
               height: 1.5,
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Order code card
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: const Color(0xFFFF9500).withValues(alpha: 0.3),
+                color: const Color(0xFFFF9500).withValues(alpha: 0.35),
               ),
             ),
             child: Row(
@@ -1982,11 +1985,11 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                 const SizedBox(width: 8),
                 Text(
                   'Mã đơn hàng: ${state.orderId}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Roboto',
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
-                    color: Color(0xFF202020),
+                    color: context.inkPrimary,
                   ),
                 ),
               ],

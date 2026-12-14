@@ -1,4 +1,3 @@
-import '../../../../../core/error/app_exception.dart';
 import '../../../../../core/offline/connectivity_service.dart';
 import '../../../../../core/offline/local_database_service.dart';
 import '../../domain/entities/ai_chat_entity.dart';
@@ -27,16 +26,12 @@ class AiChatRepositoryImpl implements AiChatRepository {
     List<AiChatHistoryEntity> history = const [],
   }) async {
     final online = await _connectivityService.isOnline;
-    if (!online) {
-      throw NetworkException(
-        message: 'Bạn đang ở chế độ ngoại tuyến. Kết nối mạng để trò chuyện với AI.',
-      );
-    }
 
     final reply = await _remoteDataSource.sendMessage(
       message: message,
       sessionId: sessionId,
       history: history,
+      offlineOnly: !online,
     );
 
     await _saveToHistoryCache(
@@ -55,16 +50,12 @@ class AiChatRepositoryImpl implements AiChatRepository {
     List<AiChatHistoryEntity> history = const [],
   }) async* {
     final online = await _connectivityService.isOnline;
-    if (!online) {
-      throw NetworkException(
-        message: 'Bạn đang ở chế độ ngoại tuyến. Kết nối mạng để trò chuyện với AI.',
-      );
-    }
 
     await for (final event in _remoteDataSource.sendMessageStream(
       message: message,
       sessionId: sessionId,
       history: history,
+      offlineOnly: !online,
     )) {
       if (event.isDone && event.finalReply != null) {
         await _saveToHistoryCache(
@@ -82,20 +73,22 @@ class AiChatRepositoryImpl implements AiChatRepository {
     required String message,
     required String replyText,
   }) async {
-    final updated = [
-      ...history,
-      AiChatHistoryEntity(role: 'user', content: message),
-      AiChatHistoryEntity(role: 'assistant', content: replyText),
-    ];
-    await _localDb.putCache(
-      key: _historyCacheKey,
-      collection: 'ai_chat',
-      payload: {
-        'items': updated
-            .map((e) => {'role': e.role, 'content': e.content})
-            .toList(),
-      },
-    );
+    try {
+      final updated = [
+        ...history,
+        AiChatHistoryEntity(role: 'user', content: message),
+        AiChatHistoryEntity(role: 'assistant', content: replyText),
+      ];
+      await _localDb.putCache(
+        key: _historyCacheKey,
+        collection: 'ai_chat',
+        payload: {
+          'items': updated
+              .map((e) => {'role': e.role, 'content': e.content})
+              .toList(),
+        },
+      );
+    } catch (_) {}
   }
 
   @override

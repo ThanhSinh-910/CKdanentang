@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/config/route_name.dart';
 import '../../../../../core/router/app_router.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../cubit/home_state.dart';
 
 class LowStockSection extends StatelessWidget {
@@ -59,9 +60,9 @@ class LowStockSection extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.orange.withValues(alpha: 0.1)),
+        border: Border.all(color: Colors.orange.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: [
@@ -69,7 +70,7 @@ class LowStockSection extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: Colors.grey[100],
+              color: context.subtleCardBg,
               borderRadius: BorderRadius.circular(8),
               image: prod['hinh_anh'] != null ? DecorationImage(
                 image: NetworkImage(prod['hinh_anh']),

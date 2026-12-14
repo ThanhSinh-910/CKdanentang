@@ -101,4 +101,5 @@ class RouteName {
   static const String support = '/support';
   static const String chat = '/chat';
   static const String aiScanner = '/ai-scanner';
+  static const String bepAi = '/bep-ai';
 }

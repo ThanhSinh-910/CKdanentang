@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../cubit/home_state.dart';
 
+/// Hàng 2 thẻ KPI đồng bộ Figma `041 • Đơn mới / Sản phẩm`.
 class StatsGrid extends StatelessWidget {
   final SellerHomeState state;
 
@@ -12,16 +14,18 @@ class StatsGrid extends StatelessWidget {
       children: [
         Expanded(
           child: _buildStatCard(
+            context,
             'Đơn hàng hôm nay',
-            state.dailyOverview.orderCount.toString(),
+            state.dailyOverview.orderCount.toString().padLeft(2, '0'),
             Icons.shopping_bag_outlined,
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 12),
         Expanded(
           child: _buildStatCard(
+            context,
             'Sản phẩm đang bán',
-            state.productInfo.activeProducts.toString(),
+            state.productInfo.activeProducts.toString().padLeft(2, '0'),
             Icons.inventory_2_outlined,
           ),
         ),
@@ -29,34 +33,47 @@ class StatsGrid extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon) {
+  Widget _buildStatCard(
+    BuildContext context,
+    String title,
+    String value,
+    IconData icon,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: context.subtleBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: context.inkSecondary,
+                  ),
+                ),
+              ),
+              Icon(icon, size: 17, color: context.colorScheme.primary),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF1B5E20),
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: context.inkPrimary,
             ),
           ),
         ],

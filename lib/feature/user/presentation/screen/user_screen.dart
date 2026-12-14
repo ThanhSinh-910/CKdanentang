@@ -2,25 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubit/user_cubit.dart';
 import '../cubit/user_state.dart';
+import '../../../../core/config/route_name.dart';
 import '../../../../core/dependency/injection.dart';
 import '../../../../core/services/accessibility_service.dart';
 import '../../../../core/services/auth/auth_service.dart';
 import '../../../../core/services/local_storage_service.dart';
 import '../../../../core/services/voucher_service.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/config/route_name.dart';
 import '../../../../core/widgets/buyer_loading.dart';
 import '../../../../core/widgets/theme_mode_selector.dart';
-import '../../../buyer/payment/presentation/widgets/address_book_sheet.dart';
+import '../../../buyer/home/presentation/widgets/market_picker_sheet.dart';
 
+/// Màn hình Tài khoản Người mua đồng bộ Figma `005 • Minh Anh / Người mua`.
 class UserScreen extends StatelessWidget {
   const UserScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => UserCubit(authService: getIt<AuthService>())..loadUserData(),
-      child: const _UserView(), // Bỏ AuthGuard để tránh check 2 lần
+      create: (context) =>
+          UserCubit(authService: getIt<AuthService>())..loadUserData(),
+      child: const _UserView(),
     );
   }
 }
@@ -30,12 +32,10 @@ class _UserView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: cs.surface,
+      backgroundColor: AppColors.forestDeep,
       body: BlocConsumer<UserCubit, UserState>(
         listener: (context, state) {
-          // Chuyển hướng đến trang login nếu phiên đăng nhập hết hạn
           if (state.requiresLogin) {
             Navigator.of(context).pushNamedAndRemoveUntil(
               '/login',
@@ -43,108 +43,64 @@ class _UserView extends StatelessWidget {
             );
             return;
           }
-          
-          // Hiển thị lỗi nếu có
           if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.errorMessage!),
                 backgroundColor: Colors.red,
-                action: SnackBarAction(
-                  label: 'Đóng',
-                  textColor: Colors.white,
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  },
-                ),
               ),
             );
           }
         },
         builder: (context, state) {
           if (state.isLoading) {
-            return const BuyerLoading(
-              message: 'Đang tải thông tin người dùng...',
+            return const Scaffold(
+              body: BuyerLoading(message: 'Đang tải thông tin người dùng...'),
             );
           }
 
-          return Stack(
-            children: [
-              _buildScrollableContent(context, state),
-              _buildHeader(context),
-            ],
-          );
-        },
-      ),
-      
-    );
-  }
-
-  Widget _buildScrollableContent(BuildContext context, UserState state) {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 77),
-          _buildProfileSection(context, state),
-          const SizedBox(height: 24),
-          _buildLoyaltyCard(),
-          const SizedBox(height: 16),
-          _buildMenuSection(context),
-          const SizedBox(height: 40),
-          _buildLogoutButton(context),
-          const SizedBox(height: 100),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLoyaltyCard() {
-    final voucherService = isDependencyRegistered<VoucherService>()
-        ? getIt<VoucherService>()
-        : VoucherService();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: FutureBuilder<int>(
-        future: voucherService.getUserLoyaltyPoints(),
-        builder: (context, snapshot) {
-          final points = snapshot.data ?? 0;
-          return Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.primaryLight, AppColors.secondaryLight],
-              ),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
+          return SafeArea(
+            bottom: false,
+            child: Column(
               children: [
-                const Icon(Icons.stars_rounded, color: Colors.amber, size: 30),
-                const SizedBox(width: 12),
+                _buildHeroHeader(context, state),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Điểm thưởng đi chợ DNGO',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: context.canvasBg,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(28),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '$points điểm • Tích lũy khi đơn hàng hoàn tất',
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
+                    ),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildAccountQuickCard(context),
+                          const SizedBox(height: 16),
+                          _buildLoyaltyCard(context),
+                          const SizedBox(height: 18),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 10),
+                            child: Text(
+                              'Tiện ích đi chợ',
+                              style: TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                                color: context.inkPrimary,
+                              ),
+                            ),
+                          ),
+                          _buildUtilitiesCard(context),
+                          const SizedBox(height: 22),
+                          _buildLogoutButton(context),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-                const Icon(Icons.card_giftcard, color: Colors.white),
               ],
             ),
           );
@@ -153,138 +109,249 @@ class _UserView extends StatelessWidget {
     );
   }
 
-  Widget _buildMenuSection(BuildContext context) {
+  Widget _buildHeroHeader(BuildContext context, UserState state) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(18, 12, 16, 18),
+      child: Row(
         children: [
-          // Cập nhật thông tin cá nhân
-          _buildMenuItem(
-            context,
-            icon: Icons.person_outline,
-            iconColor: const Color(0xFF00B40F),
-            label: 'Cập nhật thông tin cá nhân',
-            onTap: () {
-              Navigator.pushNamed(context, RouteName.editProfile);
-            },
-          ),
-          const SizedBox(height: 12),
-          // Xem danh sách đơn hàng
-          _buildMenuItem(
-            context,
-            icon: Icons.receipt_long_outlined,
-            iconColor: const Color(0xFF2196F3),
-            label: 'Xem danh sách đơn hàng',
-            onTap: () {
-              Navigator.pushNamed(context, RouteName.orderList);
-            },
-          ),
-          const SizedBox(height: 12),
-          // Giỏ hàng
-          _buildMenuItem(
-            context,
-            icon: Icons.shopping_cart_outlined,
-            iconColor: const Color(0xFFFF9800),
-            label: 'Giỏ hàng của tôi',
-            onTap: () {
-              Navigator.pushNamed(context, RouteName.cart);
-            },
-          ),
-          const SizedBox(height: 12),
-          _buildMenuItem(
-            context,
-            icon: Icons.chat_bubble_outline,
-            iconColor: const Color(0xFF9C27B0),
-            label: 'Tin nhắn với người bán',
-            onTap: () {
-              Navigator.pushNamed(context, RouteName.chat);
-            },
-          ),
-          const SizedBox(height: 12),
-          _buildMenuItem(
-            context,
-            icon: Icons.location_on_outlined,
-            iconColor: AppColors.primaryLight,
-            label: 'Sổ địa chỉ giao hàng',
-            onTap: () => showAddressBookSheet(context),
-          ),
-          if (isDependencyRegistered<AccessibilityService>()) ...[
-            const SizedBox(height: 12),
-            ValueListenableBuilder<bool>(
-              valueListenable: getIt<AccessibilityService>().largeTextNotifier,
-              builder: (ctx, isLargeText, _) {
-                final cs = Theme.of(ctx).colorScheme;
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Tài khoản người mua',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontWeight: FontWeight.w500,
                   ),
-                  decoration: BoxDecoration(
-                    color: cs.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: cs.outlineVariant.withValues(alpha: 0.6),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  state.userName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
                   ),
-                  child: SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0EA5E9).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.format_size_rounded,
-                        color: Color(0xFF0EA5E9),
-                      ),
-                    ),
-                    title: Text(
-                      'Chế độ chữ to dễ đọc',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15.5,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Phóng to chữ toàn ứng dụng (+18%)',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                    activeThumbColor: cs.primary,
-                    value: isLargeText,
-                    onChanged: (val) => getIt<AccessibilityService>()
-                        .setLargeTextEnabled(val),
-                  ),
-                );
-              },
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: 12),
-          const ThemeModeToggleTile(),
-          if (isDependencyRegistered<LocalStorageService>()) ...[
-            const SizedBox(height: 12),
-            _buildMenuItem(
-              context,
-              icon: Icons.auto_awesome_outlined,
-              iconColor: const Color(0xFF7C3AED),
-              label: 'Trợ lý AI (Firebase AI Logic)',
-              onTap: () => _showGeminiKeyDialog(context),
+          ),
+          InkWell(
+            onTap: () => Navigator.pushNamed(context, RouteName.editProfile),
+            borderRadius: BorderRadius.circular(22),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.edit_outlined,
+                color: Colors.white,
+                size: 21,
+              ),
             ),
-          ],
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _buildAccountQuickCard(BuildContext context) {
+    final primary = context.colorScheme.primary;
+    return Container(
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.subtleBorder),
+      ),
+      child: Column(
+        children: [
+          ValueListenableBuilder<MarketOption>(
+            valueListenable: MarketSessionController.activeMarket,
+            builder: (context, market, _) => _RowMenuTile(
+              icon: Icons.location_on_outlined,
+              iconColor: primary,
+              title: market.name,
+              subtitle: 'Chợ đang chọn (${market.district})',
+              onTap: () => MarketSessionController.showPicker(context),
+            ),
+          ),
+          Divider(height: 1, indent: 68, color: context.subtleBorder),
+          _RowMenuTile(
+            icon: Icons.receipt_long_outlined,
+            iconColor: const Color(0xFF0284C7),
+            title: 'Đơn hàng',
+            subtitle: 'Theo dõi hành trình & Lịch sử mua',
+            onTap: () => Navigator.pushNamed(context, RouteName.orderList),
+          ),
+          Divider(height: 1, indent: 68, color: context.subtleBorder),
+          _RowMenuTile(
+            icon: Icons.shopping_basket_outlined,
+            iconColor: AppColors.accentOrange,
+            title: 'Giỏ hàng',
+            subtitle: 'Quản lý giỏ hàng & đồng bộ Offline',
+            onTap: () => Navigator.pushNamed(context, RouteName.cart),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoyaltyCard(BuildContext context) {
+    final voucherService = isDependencyRegistered<VoucherService>()
+        ? getIt<VoucherService>()
+        : VoucherService();
+    return FutureBuilder<int>(
+      future: voucherService.getUserLoyaltyPoints(),
+      builder: (context, snapshot) {
+        final points = snapshot.data ?? 0;
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.forestDeep,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.stars_rounded, color: Color(0xFFC9F68F), size: 30),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Điểm thưởng đi chợ DNGO',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$points điểm • Tích lũy khi đơn hàng hoàn tất',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.card_giftcard, color: Color(0xFFC9F68F)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildUtilitiesCard(BuildContext context) {
+    final primary = context.colorScheme.primary;
+    return Column(
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: context.cardBg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: context.subtleBorder),
+          ),
+          child: Column(
+            children: [
+              _RowMenuTile(
+                icon: Icons.soup_kitchen_outlined,
+                iconColor: primary,
+                title: 'Bếp AI',
+                subtitle: 'Gợi ý thực đơn & công thức chi tiết',
+                onTap: () => Navigator.pushNamed(context, RouteName.bepAi),
+              ),
+              Divider(height: 1, indent: 68, color: context.subtleBorder),
+              _RowMenuTile(
+                icon: Icons.qr_code_scanner_rounded,
+                iconColor: const Color(0xFF0284C7),
+                title: 'Quét AI',
+                subtitle: 'Nhận diện nguyên liệu & OCR offline',
+                onTap: () => Navigator.pushNamed(context, RouteName.aiScanner),
+              ),
+              Divider(height: 1, indent: 68, color: context.subtleBorder),
+              _RowMenuTile(
+                icon: Icons.map_outlined,
+                iconColor: AppColors.accentOrange,
+                title: 'Sổ địa chỉ giao hàng',
+                subtitle: 'Địa chỉ đã lưu & ghim bản đồ OSRM',
+                onTap: () => Navigator.pushNamed(context, RouteName.address),
+              ),
+              Divider(height: 1, indent: 68, color: context.subtleBorder),
+              _RowMenuTile(
+                icon: Icons.chat_bubble_outline_rounded,
+                iconColor: const Color(0xFF7C3AED),
+                title: 'Tin nhắn',
+                subtitle: 'Trao đổi trực tiếp với các sạp',
+                onTap: () => Navigator.pushNamed(context, RouteName.chat),
+              ),
+              if (isDependencyRegistered<LocalStorageService>()) ...[
+                Divider(height: 1, indent: 68, color: context.subtleBorder),
+                _RowMenuTile(
+                  icon: Icons.auto_awesome_outlined,
+                  iconColor: const Color(0xFF7C3AED),
+                  title: 'Cài đặt Gemini AI',
+                  subtitle: 'Firebase AI Logic & API Key dự phòng',
+                  onTap: () => _showGeminiKeyDialog(context),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (isDependencyRegistered<AccessibilityService>()) ...[
+          const SizedBox(height: 12),
+          ValueListenableBuilder<bool>(
+            valueListenable: getIt<AccessibilityService>().largeTextNotifier,
+            builder: (ctx, isLargeText, _) {
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                decoration: BoxDecoration(
+                  color: context.cardBg,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: context.subtleBorder),
+                ),
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: CircleAvatar(
+                    backgroundColor: const Color(0xFF0EA5E9).withValues(alpha: 0.14),
+                    child: const Icon(
+                      Icons.format_size_rounded,
+                      color: Color(0xFF0EA5E9),
+                    ),
+                  ),
+                  title: Text(
+                    'Chế độ chữ to dễ đọc',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: context.inkPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Phóng to chữ toàn ứng dụng (+18%)',
+                    style: TextStyle(fontSize: 12, color: context.inkSecondary),
+                  ),
+                  value: isLargeText,
+                  onChanged: (val) =>
+                      getIt<AccessibilityService>().setLargeTextEnabled(val),
+                ),
+              );
+            },
+          ),
+        ],
+        const SizedBox(height: 12),
+        const ThemeModeToggleTile(),
+      ],
     );
   }
 
@@ -305,9 +372,9 @@ class _UserView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'DNGO đã tích hợp sẵn Firebase AI Logic (tự gọi Gemini qua dự án Firebase của bạn — không cần dán khóa thủ công).\n\nChỉ cần bật mục Services d\'IA → Firebase AI Logic trong Firebase Console, hoặc nhập thêm khóa dự phòng bên dưới nếu muốn:',
-              style: TextStyle(fontSize: 12.5, color: Colors.black54),
+            Text(
+              'DNGO tích hợp sẵn Firebase AI Logic + Bộ tri thức Bếp AI thông minh offline. Bạn cũng có thể nhập khóa dự phòng từ Google AI Studio nếu muốn:',
+              style: TextStyle(fontSize: 12.5, color: context.inkSecondary),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -325,15 +392,8 @@ class _UserView extends StatelessWidget {
             onPressed: () async {
               await storage.removeGeminiApiKey();
               if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Đã chuyển về AI Firestore miễn phí.'),
-                  ),
-                );
-              }
             },
-            child: const Text('Dùng mặc định', style: TextStyle(color: Colors.grey)),
+            child: const Text('Dùng mặc định'),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -344,23 +404,7 @@ class _UserView extends StatelessWidget {
                 await storage.saveGeminiApiKey(val);
               }
               if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: AppColors.primaryLight,
-                    content: Text(
-                      val.isEmpty
-                          ? 'Đã xóa khóa Gemini.'
-                          : 'Đã lưu khóa Gemini AI thành công!',
-                    ),
-                  ),
-                );
-              }
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryLight,
-              foregroundColor: Colors.white,
-            ),
             child: const Text('Lưu'),
           ),
         ],
@@ -369,188 +413,30 @@ class _UserView extends StatelessWidget {
     controller.dispose();
   }
 
-  Widget _buildMenuItem(
-    BuildContext context, {
-    required IconData icon,
-    required Color iconColor,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    final cs = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        decoration: BoxDecoration(
-          color: cs.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                icon,
-                color: iconColor,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'Roboto',
-                  fontWeight: FontWeight.w500,
-                  fontSize: 16,
-                  color: cs.onSurface,
-                ),
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_ios,
-              size: 16,
-              color: cs.onSurfaceVariant,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      child: Container(
-        height: 77,
-        color: cs.surfaceContainerLowest,
-        child: SafeArea(
-          child: Center(
-            child: Text(
-              'Tài khoản',
-              style: TextStyle(
-                fontFamily: 'Roboto',
-                fontWeight: FontWeight.w700,
-                fontSize: 17,
-                height: 1.29,
-                color: cs.onSurface,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileSection(BuildContext context, UserState state) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: cs.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            // Default user avatar
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: cs.primary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.person,
-                size: 32,
-                color: cs.primary,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    state.userName,
-                    style: TextStyle(
-                      fontFamily: 'Roboto',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18,
-                      color: cs.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Chào mừng bạn!',
-                    style: TextStyle(
-                      fontFamily: 'Roboto',
-                      fontWeight: FontWeight.w400,
-                      fontSize: 14,
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildLogoutButton(BuildContext context) {
-    return Center(
-      child: GestureDetector(
-        onTap: () => _showLogoutDialog(context),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFFF5252)),
-            borderRadius: BorderRadius.circular(12),
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: OutlinedButton.icon(
+        onPressed: () => _showLogoutDialog(context),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFFDC2626),
+          side: const BorderSide(color: Color(0xFFEF4444)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-          child: const Text(
-            'Đăng Xuất',
-            style: TextStyle(
-              fontFamily: 'Roboto',
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: Color(0xFFFF5252),
-            ),
-          ),
+        ),
+        icon: const Icon(Icons.logout_rounded, size: 19),
+        label: const Text(
+          'Đăng xuất',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),
       ),
     );
   }
 
   void _showLogoutDialog(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Đăng xuất'),
@@ -562,13 +448,8 @@ class _UserView extends StatelessWidget {
           ),
           TextButton(
             onPressed: () async {
-              // Đóng dialog trước
               Navigator.pop(dialogContext);
-              
-              // Gọi logout từ cubit
               await context.read<UserCubit>().logout();
-              
-              // Navigate về màn hình login
               if (context.mounted) {
                 Navigator.of(context).pushNamedAndRemoveUntil(
                   '/login',
@@ -582,5 +463,72 @@ class _UserView extends StatelessWidget {
       ),
     );
   }
+}
 
+class _RowMenuTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _RowMenuTile({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.13),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: iconColor, size: 21),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: context.inkPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: context.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: context.inkSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
