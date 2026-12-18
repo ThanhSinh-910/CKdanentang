@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/widgets/ai_settings_dialog.dart';
 import '../../../../../core/widgets/buyer_loading.dart';
 import '../cubit/admin_user_cubit.dart';
 import '../cubit/admin_user_state.dart';
@@ -376,6 +377,13 @@ class AdminUserView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
+            _buildSettingItem(
+              context,
+              icon: Icons.auto_awesome_outlined,
+              label: 'Cài đặt & Kiểm tra AI',
+              onTap: () => showAiSettingsDialog(context),
+            ),
+            const Divider(height: 32),
             _buildSettingItem(
               context,
               icon: Icons.lock_outline,

@@ -177,9 +177,12 @@ class LocalStorageService {
   /// Remove user data
   Future<bool> removeUserData() => _deleteSecureAndPrefs(AppConfig.userKey);
 
-  // ==================== Gemini AI Key (Optional User Setting) ====================
+  // ==================== Gemini AI & Proxy Settings ====================
 
   static const String _geminiApiKeyStorageKey = 'dngo_gemini_api_key';
+  static const String _aiProxyUrlStorageKey = 'dngo_ai_proxy_url';
+  static const String _aiModelStorageKey = 'dngo_ai_model';
+  static const String _dietaryProfileStorageKey = 'dngo_dietary_profile';
 
   /// Lưu khóa Gemini AI Studio cá nhân (miễn phí, tùy chọn)
   Future<bool> saveGeminiApiKey(String key) =>
@@ -192,6 +195,56 @@ class LocalStorageService {
   /// Xóa khóa Gemini AI Studio đã lưu
   Future<bool> removeGeminiApiKey() =>
       _deleteSecureAndPrefs(_geminiApiKeyStorageKey);
+
+  /// Lưu URL AI Proxy (Cloudflare Worker / Cloud Functions)
+  Future<bool> saveAiProxyUrl(String url) =>
+      setString(_aiProxyUrlStorageKey, url.trim());
+
+  /// Đọc URL AI Proxy đã lưu
+  String? getAiProxyUrl() {
+    try {
+      final raw = prefs.getString(_aiProxyUrlStorageKey)?.trim();
+      return (raw != null && raw.isNotEmpty) ? raw : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Xóa URL AI Proxy đã lưu
+  Future<bool> removeAiProxyUrl() => remove(_aiProxyUrlStorageKey);
+
+  /// Lưu tên model Gemini ưa thích
+  Future<bool> saveAiModel(String model) =>
+      setString(_aiModelStorageKey, model.trim());
+
+  /// Đọc tên model Gemini đã lưu
+  String? getAiModel() {
+    try {
+      final raw = prefs.getString(_aiModelStorageKey)?.trim();
+      return (raw != null && raw.isNotEmpty) ? raw : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Xóa cấu hình model Gemini đã lưu
+  Future<bool> removeAiModel() => remove(_aiModelStorageKey);
+
+  /// Lưu hồ sơ khẩu vị & dị ứng cho Bếp AI
+  Future<bool> saveDietaryProfile(Map<String, dynamic> profile) =>
+      setObject(_dietaryProfileStorageKey, profile);
+
+  /// Đọc hồ sơ khẩu vị & dị ứng đã lưu
+  Map<String, dynamic>? getDietaryProfile() {
+    try {
+      return getObject(_dietaryProfileStorageKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Xóa hồ sơ khẩu vị & dị ứng
+  Future<bool> removeDietaryProfile() => remove(_dietaryProfileStorageKey);
 
   // ==================== Generic Storage Methods ====================
 

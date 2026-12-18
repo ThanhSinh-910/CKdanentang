@@ -13,6 +13,7 @@ import '../../../../../core/services/address_book_service.dart';
 import '../../../../../core/services/home_state_service.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/price_formatter.dart';
+import '../../../../../core/widgets/ai_settings_dialog.dart';
 import '../../../../../core/widgets/home/chat_message_widget.dart';
 import '../../../../../core/widgets/home/home_search_bar.dart';
 import '../../../../../core/widgets/home/typing_indicator.dart';
@@ -812,6 +813,10 @@ class _HomeViewState extends State<_HomeView>
                         context.read<HomeCubit>().selectOption(option),
                     onRetryTap: (failedText) =>
                         context.read<HomeCubit>().retryLastMessage(failedText),
+                    onOfflineFallbackTap: (failedText) => context
+                        .read<HomeCubit>()
+                        .retryLastMessageOffline(failedText),
+                    onOpenAiSettingsTap: () => showAiSettingsDialog(context),
                     onMenuSelected: (menuText) {
                       context.read<HomeCubit>().sendMessage(menuText);
                       _scrollToBottom();

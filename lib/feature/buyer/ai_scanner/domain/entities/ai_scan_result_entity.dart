@@ -57,6 +57,8 @@ class AiScanResultEntity {
   final DateTime createdAt;
   final String engineName;
   final int? inferenceLatencyMs;
+  final bool isCloudAi;
+  final String? freshnessNote;
 
   const AiScanResultEntity({
     required this.id,
@@ -69,6 +71,8 @@ class AiScanResultEntity {
     required this.createdAt,
     this.engineName = 'Google ML Kit On-Device',
     this.inferenceLatencyMs,
+    this.isCloudAi = false,
+    this.freshnessNote,
   });
 }
 

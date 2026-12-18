@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:dngo/core/dependency/injection.dart';
+import 'package:dngo/core/services/admin_ai_service.dart';
 import 'package:dngo/core/services/dispute_service.dart';
 import 'package:dngo/core/theme/app_colors.dart';
+import 'package:dngo/core/widgets/ai_settings_dialog.dart';
 import 'package:dngo/core/widgets/smart_image.dart';
 
 /// Màn hình Ban quản lý chợ xử lý Khiếu nại & Hoàn tiền đồ tươi sống trong 2 giờ.
 class AdminDisputeScreen extends StatefulWidget {
   final DisputeService? disputeService;
+  final AdminAiService? adminAiService;
 
-  const AdminDisputeScreen({super.key, this.disputeService});
+  const AdminDisputeScreen({
+    super.key,
+    this.disputeService,
+    this.adminAiService,
+  });
 
   @override
   State<AdminDisputeScreen> createState() => _AdminDisputeScreenState();
@@ -16,9 +23,13 @@ class AdminDisputeScreen extends StatefulWidget {
 
 class _AdminDisputeScreenState extends State<AdminDisputeScreen> {
   late final DisputeService _service;
+  late final AdminAiService _aiService;
   bool _isLoading = true;
   String? _processingId;
+  String? _analyzingId;
   List<DisputeEntity> _disputes = const [];
+  final Map<String, DisputeAiAnalysisResult> _aiAnalyses = {};
+  final Map<String, String> _aiErrors = {};
 
   @override
   void initState() {
@@ -27,7 +38,34 @@ class _AdminDisputeScreenState extends State<AdminDisputeScreen> {
         (isDependencyRegistered<DisputeService>()
             ? getIt<DisputeService>()
             : DisputeService());
+    _aiService = widget.adminAiService ??
+        (isDependencyRegistered<AdminAiService>()
+            ? getIt<AdminAiService>()
+            : AdminAiService());
     _load();
+  }
+
+  Future<void> _analyzeDispute(DisputeEntity dispute) async {
+    if (_analyzingId != null) return;
+    setState(() {
+      _analyzingId = dispute.id;
+      _aiErrors.remove(dispute.id);
+    });
+    try {
+      final result = await _aiService.analyzeFreshFoodDispute(dispute: dispute);
+      if (!mounted) return;
+      setState(() {
+        _aiAnalyses[dispute.id] = result;
+        _analyzingId = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _aiErrors[dispute.id] =
+            e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+        _analyzingId = null;
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -48,12 +86,15 @@ class _AdminDisputeScreenState extends State<AdminDisputeScreen> {
   Future<void> _resolve(DisputeEntity dispute, {required bool approve}) async {
     setState(() => _processingId = dispute.id);
     try {
+      final aiNote = _aiAnalyses[dispute.id]?.suggestedResolutionNote;
+      final defaultNote = approve
+          ? 'Ban quản lý chợ đã duyệt hoàn tiền & tặng voucher bồi thường DNGO15K.'
+          : 'Chưa đủ cơ sở hoàn tiền theo ảnh đối chứng.';
       await _service.resolveDispute(
         disputeId: dispute.id,
         approveRefund: approve,
-        resolutionNote: approve
-            ? 'Ban quản lý chợ đã duyệt hoàn tiền & tặng voucher bồi thường DNGO15K.'
-            : 'Chưa đủ cơ sở hoàn tiền theo ảnh đối chứng.',
+        resolutionNote:
+            (aiNote != null && aiNote.isNotEmpty) ? aiNote : defaultNote,
         compensationCode: approve ? 'DNGO15K' : null,
       );
       await _load();
@@ -219,6 +260,8 @@ class _AdminDisputeScreenState extends State<AdminDisputeScreen> {
                                 ),
                               ),
                             ],
+                            const SizedBox(height: 10),
+                            _buildAiAnalysisSection(context, item),
                             if (isPending) ...[
                               const SizedBox(height: 12),
                               Row(
@@ -257,6 +300,152 @@ class _AdminDisputeScreenState extends State<AdminDisputeScreen> {
                     },
                   ),
                 ),
+    );
+  }
+
+  Widget _buildAiAnalysisSection(BuildContext context, DisputeEntity item) {
+    const violet = Color(0xFF7C3AED);
+    final isAnalyzingThis = _analyzingId == item.id;
+    final analysis = _aiAnalyses[item.id];
+    final error = _aiErrors[item.id];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _analyzingId != null ? null : () => _analyzeDispute(item),
+            icon: isAnalyzingThis
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 16,
+                    color: violet,
+                  ),
+            label: Text(
+              isAnalyzingThis
+                  ? 'AI đang phân tích bằng chứng...'
+                  : (analysis == null
+                      ? 'AI phân tích bằng chứng'
+                      : 'AI phân tích lại'),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+                color: violet,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: violet.withValues(alpha: 0.4)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.red.shade50,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.red.shade200),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    error,
+                    style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => showAiSettingsDialog(context),
+                  child: const Text('Cài đặt AI'),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (analysis != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F3FF),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: violet.withValues(alpha: 0.35)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${analysis.sourceLabel} • ${analysis.severityLabel}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF5B21B6),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: violet.withValues(alpha: 0.3)),
+                      ),
+                      child: Text(
+                        '${analysis.actionLabel} (${analysis.recommendedRefundPercent}%)',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: violet,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Đánh giá: ${analysis.reasoning}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.forestInk,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Bằng chứng: ${analysis.evidenceAssessment}',
+                  style: const TextStyle(fontSize: 12, color: Colors.black87),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Gợi ý kết luận: ${analysis.suggestedResolutionNote}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryLight,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

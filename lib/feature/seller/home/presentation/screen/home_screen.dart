@@ -9,6 +9,7 @@ import '../widgets/stats_grid.dart';
 import '../widgets/low_stock_section.dart';
 import '../widgets/quick_actions.dart';
 import '../widgets/recent_orders_section.dart';
+import '../widgets/seller_ai_advisor_card.dart';
 
 class SellerHomeScreen extends StatelessWidget {
   const SellerHomeScreen({super.key});
@@ -167,6 +168,8 @@ class _SellerHomeView extends StatelessWidget {
                             KPIOverviewCard(state: state),
                             const SizedBox(height: 16),
                             StatsGrid(state: state),
+                            const SizedBox(height: 16),
+                            SellerAiAdvisorCard(state: state),
                             const SizedBox(height: 24),
                             // Quick Actions Section
                             const QuickActions(),

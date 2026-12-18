@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../feature/buyer/cart/domain/usecases/cart_usecases.dart';
 import '../../../feature/buyer/home/presentation/cubit/home_state.dart';
+import '../ai_settings_dialog.dart';
 import '../cart_badge_icon.dart';
 import '../../dependency/injection.dart';
 import 'chat_option_widget.dart';
@@ -13,12 +14,14 @@ import '../../config/route_name.dart';
 import '../../models/chat_ai_model.dart' as chat_model;
 import '../../services/cart_api_service.dart';
 
-/// Widget hiển thị một tin nhắn trong chat
+/// Widget hiển thị một tin nhắn trong chat Bếp AI
 class ChatMessageWidget extends StatelessWidget {
   final ChatMessage message;
   final Function(ChatOption) onOptionTap;
   final Function(String)? onMenuSelected;
   final Function(String)? onRetryTap;
+  final Function(String)? onOfflineFallbackTap;
+  final VoidCallback? onOpenAiSettingsTap;
 
   const ChatMessageWidget({
     super.key,
@@ -26,16 +29,22 @@ class ChatMessageWidget extends StatelessWidget {
     required this.onOptionTap,
     this.onMenuSelected,
     this.onRetryTap,
+    this.onOfflineFallbackTap,
+    this.onOpenAiSettingsTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isOfflineSource =
+        (message.sourceLabel ?? '').toLowerCase().contains('offline');
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
-        mainAxisAlignment: message.isBot ? MainAxisAlignment.start : MainAxisAlignment.end,
+        mainAxisAlignment:
+            message.isBot ? MainAxisAlignment.start : MainAxisAlignment.end,
         children: [
           if (message.isBot) ...[
             Container(
@@ -55,19 +64,64 @@ class ChatMessageWidget extends StatelessWidget {
           ],
           Flexible(
             child: Column(
-              crossAxisAlignment: message.isBot ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+              crossAxisAlignment: message.isBot
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.end,
               children: [
+                if (message.isBot &&
+                    message.sourceLabel != null &&
+                    message.sourceLabel!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isOfflineSource
+                            ? (isDark
+                                ? const Color(0xFF3A2A12)
+                                : const Color(0xFFFFF4E5))
+                            : cs.primaryContainer.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        message.sourceLabel!,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: isOfflineSource
+                              ? (isDark
+                                  ? const Color(0xFFFBBF24)
+                                  : const Color(0xFFB45309))
+                              : cs.primary,
+                        ),
+                      ),
+                    ),
+                  ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
                     color: message.isError
-                        ? (isDark ? const Color(0xFF450A0A) : Colors.red.shade50)
+                        ? (isDark
+                            ? const Color(0xFF450A0A)
+                            : Colors.red.shade50)
                         : (message.isBot
                             ? cs.surfaceContainerLowest
                             : const Color(0x4D008EDB)),
                     borderRadius: message.isBot
-                        ? const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20), bottomRight: Radius.circular(20))
-                        : const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20), bottomLeft: Radius.circular(20)),
+                        ? const BorderRadius.only(
+                            topLeft: Radius.circular(20),
+                            topRight: Radius.circular(20),
+                            bottomRight: Radius.circular(20),
+                          )
+                        : const BorderRadius.only(
+                            topLeft: Radius.circular(20),
+                            topRight: Radius.circular(20),
+                            bottomLeft: Radius.circular(20),
+                          ),
                     border: message.isBot
                         ? Border.all(
                             color: message.isError
@@ -80,6 +134,22 @@ class ChatMessageWidget extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (message.attachedImageBytes != null) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxHeight: 170,
+                              maxWidth: 220,
+                            ),
+                            child: Image.memory(
+                              message.attachedImageBytes!,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       _buildRichMarkdownText(
                         message.message,
                         TextStyle(
@@ -88,7 +158,9 @@ class ChatMessageWidget extends StatelessWidget {
                           fontWeight: FontWeight.w300,
                           height: 1.33,
                           color: message.isError
-                              ? (isDark ? Colors.red.shade200 : Colors.red.shade900)
+                              ? (isDark
+                                  ? Colors.red.shade200
+                                  : Colors.red.shade900)
                               : cs.onSurface,
                         ),
                       ),
@@ -97,18 +169,62 @@ class ChatMessageWidget extends StatelessWidget {
                           onRetryTap != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
-                          child: TextButton.icon(
-                            onPressed: () => onRetryTap!(message.retryMessage!),
-                            icon: const Icon(Icons.refresh, size: 16),
-                            label: const Text('Thử lại'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: Colors.red.shade700,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              TextButton.icon(
+                                onPressed: () =>
+                                    onRetryTap!(message.retryMessage!),
+                                icon: const Icon(Icons.refresh, size: 16),
+                                label: const Text('Thử lại'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.red.shade700,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  minimumSize: const Size(0, 28),
+                                ),
                               ),
-                              minimumSize: const Size(0, 28),
-                            ),
+                              if (message.isAiConfigError)
+                                TextButton.icon(
+                                  onPressed: onOpenAiSettingsTap ??
+                                      () => showAiSettingsDialog(context),
+                                  icon: const Icon(
+                                    Icons.settings_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Cài đặt AI'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: cs.primary,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    minimumSize: const Size(0, 28),
+                                  ),
+                                ),
+                              if (onOfflineFallbackTap != null)
+                                TextButton.icon(
+                                  onPressed: () => onOfflineFallbackTap!(
+                                    message.retryMessage!,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.offline_bolt_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Dùng tạm Offline'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: const Color(0xFFB45309),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    minimumSize: const Size(0, 28),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                     ],
@@ -120,10 +236,16 @@ class ChatMessageWidget extends StatelessWidget {
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: message.options!.map((option) => ChatOptionWidget(option: option, onTap: () => onOptionTap(option))).toList(),
+                      children: message.options!
+                          .map((option) => ChatOptionWidget(
+                                option: option,
+                                onTap: () => onOptionTap(option),
+                              ))
+                          .toList(),
                     ),
                   ),
-                if (message.monAnSuggestions != null && message.monAnSuggestions!.isNotEmpty)
+                if (message.monAnSuggestions != null &&
+                    message.monAnSuggestions!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: SizedBox(
@@ -133,12 +255,20 @@ class ChatMessageWidget extends StatelessWidget {
                         itemCount: message.monAnSuggestions!.length,
                         itemBuilder: (context, index) {
                           final monAn = message.monAnSuggestions![index];
-                          return MonAnSuggestionCard(monAn: monAn, onTap: () => AppRouter.navigateTo(context, RouteName.productDetail, arguments: monAn.maMonAn));
+                          return MonAnSuggestionCard(
+                            monAn: monAn,
+                            onTap: () => AppRouter.navigateTo(
+                              context,
+                              RouteName.productDetail,
+                              arguments: monAn.maMonAn,
+                            ),
+                          );
                         },
                       ),
                     ),
                   ),
-                if (message.nguyenLieuSuggestions != null && message.nguyenLieuSuggestions!.isNotEmpty)
+                if (message.nguyenLieuSuggestions != null &&
+                    message.nguyenLieuSuggestions!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: SizedBox(
@@ -147,8 +277,10 @@ class ChatMessageWidget extends StatelessWidget {
                         scrollDirection: Axis.horizontal,
                         itemCount: message.nguyenLieuSuggestions!.length,
                         itemBuilder: (context, index) {
-                          final nguyenLieu = message.nguyenLieuSuggestions![index];
-                          final chatModelNguyenLieu = chat_model.NguyenLieuSuggestion(
+                          final nguyenLieu =
+                              message.nguyenLieuSuggestions![index];
+                          final chatModelNguyenLieu =
+                              chat_model.NguyenLieuSuggestion(
                             maNguyenLieu: nguyenLieu.maNguyenLieu,
                             tenNguyenLieu: nguyenLieu.tenNguyenLieu,
                             donVi: nguyenLieu.donVi,
@@ -156,64 +288,102 @@ class ChatMessageWidget extends StatelessWidget {
                             hinhAnh: nguyenLieu.hinhAnh,
                             gianHangSuggest: nguyenLieu.gianHangSuggest != null
                                 ? chat_model.GianHangSuggest(
-                                    maGianHang: nguyenLieu.gianHangSuggest!.maGianHang,
-                                    tenGianHang: nguyenLieu.gianHangSuggest!.tenGianHang,
+                                    maGianHang:
+                                        nguyenLieu.gianHangSuggest!.maGianHang,
+                                    tenGianHang:
+                                        nguyenLieu.gianHangSuggest!.tenGianHang,
                                     viTri: nguyenLieu.gianHangSuggest!.viTri,
                                     gia: nguyenLieu.gianHangSuggest!.gia,
-                                    donViBan: nguyenLieu.gianHangSuggest!.donViBan,
-                                    soLuong: nguyenLieu.gianHangSuggest!.soLuong,
+                                    donViBan:
+                                        nguyenLieu.gianHangSuggest!.donViBan,
+                                    soLuong:
+                                        nguyenLieu.gianHangSuggest!.soLuong,
                                   )
                                 : null,
                             actions: chat_model.NguyenLieuActions(
                               canViewDetail: true,
                               canAddToCart: nguyenLieu.canAddToCart,
-                              detailEndpoint: '/api/buyer/nguyen-lieu/${nguyenLieu.maNguyenLieu}',
-                              addToCartEndpoint: nguyenLieu.canAddToCart ? '/api/cart' : null,
+                              detailEndpoint:
+                                  '/api/buyer/nguyen-lieu/${nguyenLieu.maNguyenLieu}',
+                              addToCartEndpoint: nguyenLieu.canAddToCart
+                                  ? '/api/cart'
+                                  : null,
                             ),
                           );
                           return NguyenLieuSuggestionCard(
                             nguyenLieu: chatModelNguyenLieu,
-                              onTap: () => AppRouter.navigateTo(context, RouteName.ingredientDetail, arguments: {
+                            onTap: () => AppRouter.navigateTo(
+                              context,
+                              RouteName.ingredientDetail,
+                              arguments: {
                                 'maNguyenLieu': nguyenLieu.maNguyenLieu,
                                 'name': nguyenLieu.tenNguyenLieu,
                                 'image': nguyenLieu.hinhAnh ?? '',
                                 'price': nguyenLieu.gianHangSuggest?.gia ?? '',
                                 'unit': nguyenLieu.gianHangSuggest?.donViBan,
-                                'shopName': nguyenLieu.gianHangSuggest?.tenGianHang,
-                              }),
-                              onAddToCart: nguyenLieu.canAddToCart && nguyenLieu.gianHangSuggest != null
-                                  ? () async {
-                                      try {
-                                        final shop = nguyenLieu.gianHangSuggest!;
-                                        if (isDependencyRegistered<AddToCartUseCase>()) {
-                                          await getIt<AddToCartUseCase>()(
-                                            AddToCartParams(
-                                              ingredientId: nguyenLieu.maNguyenLieu,
-                                              stallId: shop.maGianHang,
-                                              quantity: 1.0,
-                                              stallName: shop.tenGianHang,
-                                              ingredientName: nguyenLieu.tenNguyenLieu,
-                                              imageUrl: nguyenLieu.hinhAnh ?? '',
-                                              price: double.tryParse(shop.gia) ?? 0,
-                                            ),
-                                          );
-                                        } else {
-                                          final cartApi = isDependencyRegistered<CartApiService>()
-                                              ? getIt<CartApiService>()
-                                              : CartApiService();
-                                          await cartApi.addToCart(
-                                            maNguyenLieu: nguyenLieu.maNguyenLieu,
-                                            maGianHang: shop.maGianHang,
-                                            soLuong: 1.0,
-                                          );
-                                        }
-                                        refreshCartBadge();
-                                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã thêm vào giỏ hàng'), duration: Duration(seconds: 2)));
-                                      } catch (e) {
-                                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Lỗi: ${e.toString()}'), duration: const Duration(seconds: 2)));
+                                'shopName':
+                                    nguyenLieu.gianHangSuggest?.tenGianHang,
+                              },
+                            ),
+                            onAddToCart: nguyenLieu.canAddToCart &&
+                                    nguyenLieu.gianHangSuggest != null
+                                ? () async {
+                                    try {
+                                      final shop = nguyenLieu.gianHangSuggest!;
+                                      if (isDependencyRegistered<
+                                          AddToCartUseCase>()) {
+                                        await getIt<AddToCartUseCase>()(
+                                          AddToCartParams(
+                                            ingredientId:
+                                                nguyenLieu.maNguyenLieu,
+                                            stallId: shop.maGianHang,
+                                            quantity: 1.0,
+                                            stallName: shop.tenGianHang,
+                                            ingredientName:
+                                                nguyenLieu.tenNguyenLieu,
+                                            imageUrl: nguyenLieu.hinhAnh ?? '',
+                                            price:
+                                                double.tryParse(shop.gia) ?? 0,
+                                          ),
+                                        );
+                                      } else {
+                                        final cartApi = isDependencyRegistered<
+                                                CartApiService>()
+                                            ? getIt<CartApiService>()
+                                            : CartApiService();
+                                        await cartApi.addToCart(
+                                          maNguyenLieu:
+                                              nguyenLieu.maNguyenLieu,
+                                          maGianHang: shop.maGianHang,
+                                          soLuong: 1.0,
+                                        );
+                                      }
+                                      refreshCartBadge();
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                            content:
+                                                Text('Đã thêm vào giỏ hàng'),
+                                            duration: Duration(seconds: 2),
+                                          ),
+                                        );
+                                      }
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content:
+                                                Text('Lỗi: ${e.toString()}'),
+                                            duration:
+                                                const Duration(seconds: 2),
+                                          ),
+                                        );
                                       }
                                     }
-                                  : null,
+                                  }
+                                : null,
                           );
                         },
                       ),
@@ -249,9 +419,9 @@ class ChatMessageWidget extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
                               message.hint!,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 13,
-                                color: const Color.fromARGB(255, 255, 255, 255),
+                                color: Color.fromARGB(255, 255, 255, 255),
                                 fontStyle: FontStyle.italic,
                               ),
                             ),

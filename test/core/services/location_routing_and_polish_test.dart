@@ -1,10 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:dngo/core/models/llm_chat_models.dart';
+import 'package:dngo/core/error/app_exception.dart';
 import 'package:dngo/core/services/accessibility_service.dart';
 import 'package:dngo/core/services/address_book_service.dart';
 import 'package:dngo/core/services/chat_ai_service.dart';
 import 'package:dngo/core/services/geocoding_service.dart';
-import 'package:dngo/core/services/llm_chatbot_service.dart';
 import 'package:dngo/core/services/local_storage_service.dart';
 import 'package:dngo/core/services/location_service.dart';
 import 'package:dngo/core/widgets/shimmer_skeleton.dart';
@@ -17,8 +16,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockDio extends Mock implements Dio {}
-
-class _MockLlmChatbotService extends Mock implements LlmChatbotService {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -297,9 +294,7 @@ void main() {
   group('AiRemoteDataSource Firebase AI Logic', () {
     test('sử dụng Firebase AI Logic khi bật và parse JSON gợi ý món + nguyên liệu',
         () async {
-      final mockFallback = _MockLlmChatbotService();
       final ds = AiRemoteDataSource(
-        fallbackService: mockFallback,
         firebaseAiRunner: ({
           required systemPrompt,
           required history,
@@ -315,30 +310,12 @@ void main() {
       expect(res.dishes.single.title, 'Canh chua cá lóc');
       expect(res.ingredients.single.name, 'Cá lóc đồng');
       expect(res.sessionId, startsWith('firebase_ai_'));
-      verifyNever(() => mockFallback.sendMessage(
-            message: any(named: 'message'),
-            sessionId: any(named: 'sessionId'),
-            history: any(named: 'history'),
-          ));
     });
 
-    test('tự fallback sang Firestore Smart Engine khi Firebase AI Logic chưa bật hoặc lỗi',
+    test('ném ServerException minh bạch khi Firebase AI Logic lỗi và không có key dự phòng',
         () async {
-      final mockFallback = _MockLlmChatbotService();
-      when(() => mockFallback.sendMessage(
-            message: any(named: 'message'),
-            sessionId: any(named: 'sessionId'),
-            history: any(named: 'history'),
-          )).thenAnswer(
-        (_) async => const LlmChatResponse(
-          reply: 'Gợi ý từ Firestore Smart Engine',
-          sessionId: 'fallback_1',
-          responseType: 'suggestions',
-        ),
-      );
-
+      SharedPreferences.setMockInitialValues({});
       final ds = AiRemoteDataSource(
-        fallbackService: mockFallback,
         firebaseAiRunner: ({
           required systemPrompt,
           required history,
@@ -347,10 +324,12 @@ void main() {
             throw Exception('Firebase AI Logic API chưa kích hoạt'),
       );
 
-      final res = await ds.sendMessage(message: 'Thực đơn giảm cân');
-
-      expect(res.sessionId, 'fallback_1');
-      expect(res.reply, contains('Firestore Smart Engine'));
+      await expectLater(
+        () => ds.sendMessage(message: 'Thực đơn giảm cân'),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'statusCode', 403),
+        ),
+      );
     });
   });
 }

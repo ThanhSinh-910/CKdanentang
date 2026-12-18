@@ -6,6 +6,7 @@ import '../../../../../core/dependency/injection.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/platform_image_source.dart';
 import '../../../../../core/utils/price_formatter.dart';
+import '../../../../../core/widgets/ai_settings_dialog.dart';
 import '../../../../../core/widgets/cart_badge_icon.dart';
 import '../../../bep_ai/presentation/screen/bep_ai_screen.dart';
 import '../../domain/entities/ai_scan_result_entity.dart';
@@ -41,6 +42,13 @@ class _AiScannerViewState extends State<AiScannerView> {
     super.dispose();
   }
 
+  String _inferMimeType(String? fileNameOrPath) {
+    final lower = (fileNameOrPath ?? '').toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     final cubit = context.read<AiScannerCubit>();
     try {
@@ -50,7 +58,15 @@ class _AiScannerViewState extends State<AiScannerView> {
         imageQuality: 85,
       );
       if (file == null || !mounted) return;
-      await cubit.scanImage(file.path, hintName: file.name);
+      final bytes = await file.readAsBytes();
+      final mime = _inferMimeType(file.name.isNotEmpty ? file.name : file.path);
+      if (!mounted) return;
+      await cubit.scanImage(
+        file.path,
+        hintName: file.name,
+        imageBytes: bytes,
+        mimeType: mime,
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -68,11 +84,16 @@ class _AiScannerViewState extends State<AiScannerView> {
         backgroundColor: cs.surfaceContainerLowest,
         surfaceTintColor: cs.surfaceContainerLowest,
         title: const Text(
-          'Quét AI On-Device',
+          'Quét AI Thực Phẩm',
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
-        actions: const [
-          Padding(
+        actions: [
+          IconButton(
+            tooltip: 'Cài đặt & Kiểm tra AI',
+            onPressed: () => showAiSettingsDialog(context),
+            icon: const Icon(Icons.tune_rounded),
+          ),
+          const Padding(
             padding: EdgeInsets.only(right: 12),
             child: CartBadgeIcon(iconSize: 24),
           ),
@@ -93,7 +114,7 @@ class _AiScannerViewState extends State<AiScannerView> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              _buildOnDeviceBanner(context),
+              _buildHybridBanner(context),
               const SizedBox(height: 12),
               _buildModeTabs(context, state.mode),
               const SizedBox(height: 14),
@@ -101,6 +122,10 @@ class _AiScannerViewState extends State<AiScannerView> {
                 _buildImageLabelingPanel(context, state)
               else
                 _buildOcrPanel(context, state),
+              if (state.selectedImageBytes != null) ...[
+                const SizedBox(height: 12),
+                _buildSelectedImagePreview(context, state),
+              ],
               if (state.isScanning) ...[
                 const SizedBox(height: 16),
                 Center(
@@ -108,14 +133,14 @@ class _AiScannerViewState extends State<AiScannerView> {
                     children: [
                       CircularProgressIndicator(color: context.colorScheme.primary),
                       const SizedBox(height: 8),
-                      const Text('Đang suy luận AI trên thiết bị...'),
+                      const Text('Đang phân tích bằng AI...'),
                     ],
                   ),
                 ),
               ],
               if (state.errorMessage != null) ...[
                 const SizedBox(height: 12),
-                _buildErrorCard(context, state.errorMessage!),
+                _buildErrorCard(context, state),
               ],
               if (state.result != null) ...[
                 const SizedBox(height: 16),
@@ -132,7 +157,7 @@ class _AiScannerViewState extends State<AiScannerView> {
     );
   }
 
-  Widget _buildOnDeviceBanner(BuildContext context) {
+  Widget _buildHybridBanner(BuildContext context) {
     final primary = context.colorScheme.primary;
     return Container(
       padding: const EdgeInsets.all(12),
@@ -143,14 +168,14 @@ class _AiScannerViewState extends State<AiScannerView> {
       ),
       child: Row(
         children: [
-          Icon(Icons.memory, color: primary),
+          Icon(Icons.auto_awesome_rounded, color: primary),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'On-Device AI • Google ML Kit (Offline Ready)',
+                  'Hybrid AI • Gemini Vision (Online) + ML Kit (Offline)',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
@@ -159,11 +184,70 @@ class _AiScannerViewState extends State<AiScannerView> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Nhận diện ảnh nguyên liệu & bóc tách ghi chú đi chợ ngay trên thiết bị, không cần API key.',
+                  'Khi có mạng gửi ảnh thật lên Gemini Vision để nhận diện chính xác thực phẩm Việt & chữ viết tay (Android + Web). Mất mạng tự chuyển ML Kit On-Device.',
                   style: TextStyle(fontSize: 12, color: context.inkPrimary),
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectedImagePreview(
+    BuildContext context,
+    AiScannerState state,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: context.subtleBorder),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.memory(
+              state.selectedImageBytes!,
+              width: 72,
+              height: 72,
+              fit: BoxFit.cover,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Ảnh đã chọn',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: context.inkPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  state.selectedHintName?.isNotEmpty == true
+                      ? state.selectedHintName!
+                      : 'Ảnh thực phẩm / hóa đơn',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: context.inkSecondary),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Gỡ ảnh',
+            onPressed: state.isScanning
+                ? null
+                : () => context.read<AiScannerCubit>().clearSelectedImage(),
+            icon: const Icon(Icons.close_rounded, size: 19),
           ),
         ],
       ),
@@ -208,7 +292,7 @@ class _AiScannerViewState extends State<AiScannerView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Chụp hoặc chọn ảnh thực phẩm',
+            'Chụp hoặc chọn ảnh thực phẩm thật',
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 14,
@@ -245,10 +329,10 @@ class _AiScannerViewState extends State<AiScannerView> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Hoặc thử nhanh với mẫu dữ liệu:',
-            style: TextStyle(fontSize: 12, color: context.inkSecondary),
+            'Thử nhanh không cần chụp ảnh (mô phỏng offline):',
+            style: TextStyle(fontSize: 11.5, color: context.inkSecondary),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -296,7 +380,7 @@ class _AiScannerViewState extends State<AiScannerView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Quét hóa đơn hoặc dán danh sách đi chợ',
+            'Quét ảnh giấy đi chợ / hóa đơn hoặc dán danh sách',
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 14,
@@ -355,7 +439,7 @@ class _AiScannerViewState extends State<AiScannerView> {
               ),
               const SizedBox(width: 8),
               IconButton.outlined(
-                tooltip: 'Quét từ ảnh',
+                tooltip: 'Quét chữ viết tay / hóa đơn từ ảnh',
                 onPressed: state.isScanning
                     ? null
                     : () => _pickImage(ImageSource.gallery),
@@ -368,32 +452,70 @@ class _AiScannerViewState extends State<AiScannerView> {
     );
   }
 
-  Widget _buildErrorCard(BuildContext context, String message) {
+  Widget _buildErrorCard(BuildContext context, AiScannerState state) {
+    final message = state.errorMessage ?? '';
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: context.isDarkMode ? const Color(0xFF3F1517) : Colors.red.shade50,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: context.isDarkMode ? const Color(0xFF7F1D1D) : Colors.red.shade200,
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.error_outline,
-            color: context.isDarkMode ? const Color(0xFFFCA5A5) : Colors.red.shade700,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                color: context.isDarkMode ? const Color(0xFFFECACA) : Colors.red.shade900,
-                fontSize: 13,
+          Row(
+            children: [
+              Icon(
+                Icons.error_outline,
+                color: context.isDarkMode
+                    ? const Color(0xFFFCA5A5)
+                    : Colors.red.shade700,
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: context.isDarkMode
+                        ? const Color(0xFFFECACA)
+                        : Colors.red.shade900,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
           ),
+          if (state.isCloudAiError) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                TextButton.icon(
+                  onPressed: state.isScanning
+                      ? null
+                      : () => context.read<AiScannerCubit>().retryLastImageScan(),
+                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  label: const Text('Thử lại'),
+                ),
+                TextButton.icon(
+                  onPressed: () => showAiSettingsDialog(context),
+                  icon: const Icon(Icons.settings_outlined, size: 16),
+                  label: const Text('Cài đặt AI'),
+                ),
+                TextButton.icon(
+                  onPressed: state.isScanning
+                      ? null
+                      : () => context.read<AiScannerCubit>().retryScanOffline(),
+                  icon: const Icon(Icons.memory_rounded, size: 16),
+                  label: const Text('Quét Offline (ML Kit)'),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -405,6 +527,17 @@ class _AiScannerViewState extends State<AiScannerView> {
     bool isAddingToCart,
   ) {
     final primary = context.colorScheme.primary;
+    final badgeBg = result.isCloudAi
+        ? context.mintPillBg
+        : (context.isDarkMode
+            ? const Color(0xFF3A2A12)
+            : const Color(0xFFFFF4E5));
+    final badgeFg = result.isCloudAi
+        ? primary
+        : (context.isDarkMode
+            ? const Color(0xFFFBBF24)
+            : AppColors.amberInk);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -415,32 +548,56 @@ class _AiScannerViewState extends State<AiScannerView> {
                 'Kết quả (${result.engineName})',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 15,
+                  fontSize: 14.5,
                   color: context.inkPrimary,
                 ),
               ),
             ),
-            if (result.inferenceLatencyMs != null) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: context.mintPillBg,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: context.subtleBorder),
-                ),
-                child: Text(
-                  '${result.inferenceLatencyMs} ms • On-Device',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: primary,
-                  ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: badgeBg,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: context.subtleBorder),
+              ),
+              child: Text(
+                result.inferenceLatencyMs != null
+                    ? '${result.inferenceLatencyMs} ms • ${result.isCloudAi ? 'Gemini Cloud' : 'Offline'}'
+                    : (result.isCloudAi ? 'Gemini Cloud' : 'Offline'),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: badgeFg,
                 ),
               ),
-            ],
+            ),
           ],
         ),
+        if (result.freshnessNote != null && result.freshnessNote!.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: context.mintPillBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: context.subtleBorder),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.eco_outlined, color: primary, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    result.freshnessNote!,
+                    style: TextStyle(fontSize: 12.5, color: context.inkPrimary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
         if (result.detectedLabels.isNotEmpty)
           Card(
@@ -456,7 +613,9 @@ class _AiScannerViewState extends State<AiScannerView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Nhãn ML Kit nhận diện:',
+                    result.isCloudAi
+                        ? 'Nhận diện từ Gemini Vision:'
+                        : 'Nhãn ML Kit nhận diện:',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
@@ -473,7 +632,9 @@ class _AiScannerViewState extends State<AiScannerView> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('${label.label} (${label.vietnameseName})'),
+                              Expanded(
+                                child: Text('${label.label} (${label.vietnameseName})'),
+                              ),
                               Text(
                                 '${(label.confidence * 100).round()}%',
                                 style: TextStyle(

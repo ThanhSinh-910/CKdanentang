@@ -1,12 +1,18 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../../core/config/route_name.dart';
 import '../../../../../core/dependency/injection.dart';
 import '../../../../../core/services/home_state_service.dart';
+import '../../../../../core/services/voice_input_service.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/platform_image_source.dart';
 import '../../../../../core/utils/price_formatter.dart';
+import '../../../../../core/widgets/ai_settings_dialog.dart';
 import '../../../../../core/widgets/home/chat_message_widget.dart';
 import '../../../../../core/widgets/home/typing_indicator.dart';
+import '../../../home/domain/entities/ai_chat_entity.dart';
 import '../../../home/presentation/cubit/home_cubit.dart';
 import '../../../home/presentation/cubit/home_state.dart';
 
@@ -23,8 +29,14 @@ class BepAiScreen extends StatefulWidget {
 class _BepAiScreenState extends State<BepAiScreen> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final ImagePicker _imagePicker = ImagePicker();
+  final VoiceInputService _voiceService = VoiceInputService();
   late final HomeCubit _homeCubit;
+
   bool _sentInitialPrompt = false;
+  bool _isListeningVoice = false;
+  Uint8List? _attachedImageBytes;
+  String? _attachedImageMimeType;
 
   static const _quickPrompts = [
     (
@@ -78,6 +90,7 @@ class _BepAiScreenState extends State<BepAiScreen> {
 
   @override
   void dispose() {
+    _voiceService.cancel();
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -97,9 +110,433 @@ class _BepAiScreenState extends State<BepAiScreen> {
 
   void _submitPrompt(String text) {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    final imageBytes = _attachedImageBytes;
+    final mime = _attachedImageMimeType;
+    if (trimmed.isEmpty && (imageBytes == null || imageBytes.isEmpty)) return;
+
     _inputController.clear();
-    _homeCubit.sendMessage(trimmed);
+    if (imageBytes != null) {
+      setState(() {
+        _attachedImageBytes = null;
+        _attachedImageMimeType = null;
+      });
+    }
+    _homeCubit.sendMessage(
+      trimmed,
+      imageBytes: imageBytes,
+      imageMimeType: mime,
+    );
+  }
+
+  String _inferMime(String nameOrPath) {
+    final lower = nameOrPath.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
+  }
+
+  Future<void> _pickAttachmentImage() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Chụp ảnh tủ lạnh / món ăn'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Chọn ảnh từ thư viện'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    try {
+      final file = await _imagePicker.pickImage(
+        source: resolveSupportedImageSource(source),
+        maxWidth: 1280,
+        imageQuality: 85,
+      );
+      if (file == null || !mounted) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _attachedImageBytes = bytes;
+        _attachedImageMimeType = _inferMime(
+          file.name.isNotEmpty ? file.name : file.path,
+        );
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Không thể chọn ảnh: $e')),
+      );
+    }
+  }
+
+  Future<void> _toggleVoiceInput() async {
+    if (_isListeningVoice) {
+      await _voiceService.stopListening();
+      if (mounted) setState(() => _isListeningVoice = false);
+      return;
+    }
+
+    setState(() => _isListeningVoice = true);
+    final started = await _voiceService.startListening(
+      onPartialResult: (words) {
+        if (!mounted) return;
+        _inputController.value = TextEditingValue(
+          text: words,
+          selection: TextSelection.collapsed(offset: words.length),
+        );
+      },
+      onDone: () {
+        if (mounted) setState(() => _isListeningVoice = false);
+      },
+      onError: (msg) {
+        if (!mounted) return;
+        setState(() => _isListeningVoice = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg)),
+        );
+      },
+    );
+
+    if (!started && mounted) {
+      setState(() => _isListeningVoice = false);
+    }
+  }
+
+  Future<void> _showChatHistorySheet(
+    BuildContext context,
+    HomeState state,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.cardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Lịch sử hội thoại Bếp AI',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: context.inkPrimary,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(sheetCtx);
+                      _homeCubit.startNewConversation();
+                    },
+                    icon: const Icon(Icons.add_comment_outlined, size: 17),
+                    label: const Text('Chat mới'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (state.chatSessions.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: Text(
+                      'Chưa có cuộc trò chuyện nào được lưu.',
+                      style: TextStyle(color: context.inkSecondary),
+                    ),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: state.chatSessions.length,
+                    separatorBuilder: (_, __) =>
+                        Divider(height: 1, color: context.subtleBorder),
+                    itemBuilder: (_, idx) {
+                      final s = state.chatSessions[idx];
+                      final selected = s.id == state.conversationId;
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          color: selected
+                              ? context.colorScheme.primary
+                              : context.inkSecondary,
+                        ),
+                        title: Text(
+                          s.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: context.inkPrimary,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${s.updatedAt.day}/${s.updatedAt.month} • ${s.updatedAt.hour.toString().padLeft(2, '0')}:${s.updatedAt.minute.toString().padLeft(2, '0')}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.inkSecondary,
+                          ),
+                        ),
+                        onTap: () {
+                          Navigator.pop(sheetCtx);
+                          _homeCubit.loadConversation(s.id);
+                        },
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showDietaryProfileSheet(
+    BuildContext context,
+    AiDietaryProfile current,
+  ) async {
+    var servings = current.servings;
+    var dietMode = current.dietMode;
+    final allergies = List<String>.from(current.allergies);
+    final allergyCtrl = TextEditingController();
+    final noteCtrl = TextEditingController(text: current.note);
+
+    const commonAllergies = [
+      'Hải sản',
+      'Tôm cua',
+      'Đậu phộng',
+      'Sữa',
+      'Thịt bò',
+      'Ớt cay',
+    ];
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.cardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(18, 16, 18, bottomInset + 18),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hồ sơ Khẩu vị & Dị ứng',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: context.inkPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Bếp AI tự động ghi nhớ số người ăn, chế độ ăn và tránh nguyên liệu kiêng kỵ.',
+                      style:
+                          TextStyle(fontSize: 12.5, color: context.inkSecondary),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Số người ăn mặc định:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: context.inkPrimary,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            IconButton(
+                              onPressed: servings > 1
+                                  ? () => setModalState(() => servings--)
+                                  : null,
+                              icon: const Icon(Icons.remove_circle_outline),
+                            ),
+                            Text(
+                              '$servings',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                                color: context.inkPrimary,
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: servings < 12
+                                  ? () => setModalState(() => servings++)
+                                  : null,
+                              icon: const Icon(Icons.add_circle_outline),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      initialValue: dietMode,
+                      decoration: const InputDecoration(
+                        labelText: 'Chế độ ăn',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'binh_thuong',
+                          child: Text('Cân bằng gia đình Việt'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'eat_clean',
+                          child: Text('Eat Clean / Ít dầu mỡ / Giảm cân'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'an_chay',
+                          child: Text('Ăn chay / Thanh đạm'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'tiet_kiem',
+                          child: Text('Tiết kiệm chi phí'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'tre_em',
+                          child: Text('Gia đình có trẻ nhỏ (ít cay)'),
+                        ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) setModalState(() => dietMode = val);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Món dị ứng / cần tránh:',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: context.inkPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final item in commonAllergies)
+                          FilterChip(
+                            label: Text(item),
+                            selected: allergies.contains(item),
+                            onSelected: (selected) {
+                              setModalState(() {
+                                if (selected) {
+                                  allergies.add(item);
+                                } else {
+                                  allergies.remove(item);
+                                }
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: allergyCtrl,
+                            decoration: const InputDecoration(
+                              hintText: 'Thêm món kiêng khác (vd: mắm tôm)...',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          onPressed: () {
+                            final t = allergyCtrl.text.trim();
+                            if (t.isNotEmpty && !allergies.contains(t)) {
+                              setModalState(() {
+                                allergies.add(t);
+                                allergyCtrl.clear();
+                              });
+                            }
+                          },
+                          icon: const Icon(Icons.add),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: noteCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Ghi chú thêm (vd: thích canh chua, ít ngọt)',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          _homeCubit.updateDietaryProfile(
+                            AiDietaryProfile(
+                              servings: servings,
+                              dietMode: dietMode,
+                              allergies: allergies,
+                              note: noteCtrl.text.trim(),
+                            ),
+                          );
+                          Navigator.pop(sheetCtx);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: context.colorScheme.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                        ),
+                        child: const Text(
+                          'Lưu hồ sơ khẩu vị',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    allergyCtrl.dispose();
+    noteCtrl.dispose();
   }
 
   Future<void> _addAllToCart(List<NguyenLieuSuggestion> items) async {
@@ -153,36 +590,79 @@ class _BepAiScreenState extends State<BepAiScreen> {
               ),
             ),
           ),
-          centerTitle: true,
-          title: Column(
-            children: [
-              Text(
-                'Bếp AI',
-                style: TextStyle(
-                  color: context.inkPrimary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
+          centerTitle: false,
+          title: BlocBuilder<HomeCubit, HomeState>(
+            buildWhen: (p, c) =>
+                p.activeAiSourceLabel != c.activeAiSourceLabel,
+            builder: (_, state) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Bếp AI',
+                  style: TextStyle(
+                    color: context.inkPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                  ),
                 ),
-              ),
-              Text(
-                'Trợ lý nấu ăn & RAG Chợ DNGO',
-                style: TextStyle(
-                  color: primary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                Text(
+                  state.activeAiSourceLabel ?? 'Gemini RAG Chợ DNGO',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: primary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           actions: [
+            IconButton(
+              tooltip: 'Đoạn chat mới',
+              onPressed: () => _homeCubit.startNewConversation(),
+              icon: Icon(Icons.add_comment_outlined, color: context.inkPrimary),
+              visualDensity: VisualDensity.compact,
+            ),
+            BlocBuilder<HomeCubit, HomeState>(
+              buildWhen: (p, c) => p.chatSessions != c.chatSessions,
+              builder: (ctx, state) => IconButton(
+                tooltip: 'Lịch sử chat',
+                onPressed: () => _showChatHistorySheet(ctx, state),
+                icon: Icon(Icons.history_rounded, color: context.inkPrimary),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+            BlocBuilder<HomeCubit, HomeState>(
+              buildWhen: (p, c) => p.dietaryProfile != c.dietaryProfile,
+              builder: (ctx, state) => IconButton(
+                tooltip: 'Khẩu vị & Dị ứng',
+                onPressed: () =>
+                    _showDietaryProfileSheet(ctx, state.dietaryProfile),
+                icon: Icon(
+                  Icons.tune_rounded,
+                  color: state.dietaryProfile.hasCustomPreferences
+                      ? primary
+                      : context.inkPrimary,
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Cài đặt AI',
+              onPressed: () => showAiSettingsDialog(context),
+              icon: Icon(Icons.settings_outlined, color: context.inkPrimary),
+              visualDensity: VisualDensity.compact,
+            ),
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.only(right: 10),
               child: InkWell(
                 onTap: () => Navigator.pushNamed(context, RouteName.aiScanner),
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
-                  width: 38,
-                  height: 38,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     color: context.cardBg,
                     shape: BoxShape.circle,
@@ -191,7 +671,7 @@ class _BepAiScreenState extends State<BepAiScreen> {
                   child: Icon(
                     Icons.qr_code_scanner_rounded,
                     color: primary,
-                    size: 20,
+                    size: 19,
                   ),
                 ),
               ),
@@ -255,7 +735,8 @@ class _BepAiScreenState extends State<BepAiScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: const [
-                Icon(Icons.shopping_basket_rounded, color: Color(0xFFC9F68F), size: 46),
+                Icon(Icons.shopping_basket_rounded,
+                    color: Color(0xFFC9F68F), size: 46),
                 SizedBox(height: 4),
                 Text(
                   'BẾP AI',
@@ -282,7 +763,7 @@ class _BepAiScreenState extends State<BepAiScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          'Chọn gợi ý nhanh hoặc hỏi theo ngân sách, số người và nguyên liệu có sẵn.',
+          'Chọn gợi ý nhanh, chụp ảnh tủ lạnh hoặc nói giọng nói theo ngân sách & số người ăn.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, color: context.inkSecondary),
         ),
@@ -376,7 +857,8 @@ class _BepAiScreenState extends State<BepAiScreen> {
           return const TypingIndicator();
         }
         final msg = state.chatMessages[index];
-        final ings = msg.nguyenLieuSuggestions ?? const <NguyenLieuSuggestion>[];
+        final ings =
+            msg.nguyenLieuSuggestions ?? const <NguyenLieuSuggestion>[];
         final totalSuggested = ings.fold<double>(
           0,
           (sum, e) => sum + (double.tryParse(e.gianHangSuggest?.gia ?? '0') ?? 0),
@@ -388,7 +870,11 @@ class _BepAiScreenState extends State<BepAiScreen> {
             ChatMessageWidget(
               message: msg,
               onOptionTap: (opt) => _submitPrompt(opt.label),
-              onRetryTap: (retryText) => _homeCubit.retryLastMessage(retryText),
+              onRetryTap: (retryText) =>
+                  _homeCubit.retryLastMessage(retryText),
+              onOfflineFallbackTap: (retryText) =>
+                  _homeCubit.retryLastMessageOffline(retryText),
+              onOpenAiSettingsTap: () => showAiSettingsDialog(context),
               onMenuSelected: _submitPrompt,
             ),
             if (msg.isBot && ings.length >= 2)
@@ -458,52 +944,133 @@ class _BepAiScreenState extends State<BepAiScreen> {
   ) {
     return SafeArea(
       top: false,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-        padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
-        decoration: BoxDecoration(
-          color: context.cardBg,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: context.subtleBorder),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _inputController,
-                enabled: !state.isTyping,
-                style: TextStyle(color: context.inkPrimary, fontSize: 14.5),
-                decoration: InputDecoration(
-                  hintText: 'Nhập câu hỏi nấu ăn, ngân sách...',
-                  hintStyle: TextStyle(color: context.inkSecondary),
-                  border: InputBorder.none,
-                  isDense: true,
-                ),
-                onSubmitted: _submitPrompt,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_attachedImageBytes != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+              child: Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.memory(
+                      _attachedImageBytes!,
+                      width: 68,
+                      height: 68,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Positioned(
+                    top: 2,
+                    right: 2,
+                    child: InkWell(
+                      onTap: () => setState(() {
+                        _attachedImageBytes = null;
+                        _attachedImageMimeType = null;
+                      }),
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(
+                          color: Colors.black54,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: state.isTyping
-                  ? null
-                  : () => _submitPrompt(_inputController.text),
-              borderRadius: BorderRadius.circular(22),
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: state.isTyping ? context.subtleBorder : primary,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.send_rounded,
-                  color: Colors.white,
-                  size: 19,
+          if (_isListeningVoice)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              child: Text(
+                '🎙️ Đang nghe giọng nói tiếng Việt...',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: primary,
                 ),
               ),
             ),
-          ],
-        ),
+          Container(
+            margin: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+            decoration: BoxDecoration(
+              color: context.cardBg,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: context.subtleBorder),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Đính kèm ảnh tủ lạnh / món ăn',
+                  onPressed: state.isTyping ? null : _pickAttachmentImage,
+                  icon: Icon(
+                    Icons.add_photo_alternate_outlined,
+                    color: primary,
+                    size: 21,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  tooltip: _isListeningVoice
+                      ? 'Dừng ghi âm'
+                      : 'Nhập bằng giọng nói tiếng Việt',
+                  onPressed: state.isTyping ? null : _toggleVoiceInput,
+                  icon: Icon(
+                    _isListeningVoice
+                        ? Icons.mic_rounded
+                        : Icons.mic_none_rounded,
+                    color: _isListeningVoice ? Colors.red : primary,
+                    size: 21,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: _inputController,
+                    enabled: !state.isTyping,
+                    style: TextStyle(color: context.inkPrimary, fontSize: 14.5),
+                    decoration: InputDecoration(
+                      hintText: 'Nhập câu hỏi nấu ăn, ngân sách...',
+                      hintStyle: TextStyle(color: context.inkSecondary),
+                      border: InputBorder.none,
+                      isDense: true,
+                    ),
+                    onSubmitted: _submitPrompt,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: state.isTyping
+                      ? null
+                      : () => _submitPrompt(_inputController.text),
+                  borderRadius: BorderRadius.circular(22),
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: state.isTyping ? context.subtleBorder : primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.send_rounded,
+                      color: Colors.white,
+                      size: 19,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

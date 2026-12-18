@@ -9,6 +9,7 @@ import '../../../../core/services/auth/auth_service.dart';
 import '../../../../core/services/local_storage_service.dart';
 import '../../../../core/services/voucher_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/ai_settings_dialog.dart';
 import '../../../../core/widgets/buyer_loading.dart';
 import '../../../../core/widgets/theme_mode_selector.dart';
 import '../../../buyer/home/presentation/widgets/market_picker_sheet.dart';
@@ -300,9 +301,9 @@ class _UserView extends StatelessWidget {
                 _RowMenuTile(
                   icon: Icons.auto_awesome_outlined,
                   iconColor: const Color(0xFF7C3AED),
-                  title: 'Cài đặt Gemini AI',
-                  subtitle: 'Firebase AI Logic & API Key dự phòng',
-                  onTap: () => _showGeminiKeyDialog(context),
+                  title: 'Cài đặt & Kiểm tra AI',
+                  subtitle: 'AI Proxy, Firebase AI Logic & GEMINI_API_KEY',
+                  onTap: () => showAiSettingsDialog(context),
                 ),
               ],
             ],
@@ -353,64 +354,6 @@ class _UserView extends StatelessWidget {
         const ThemeModeToggleTile(),
       ],
     );
-  }
-
-  Future<void> _showGeminiKeyDialog(BuildContext context) async {
-    final storage = getIt<LocalStorageService>();
-    final existing = await storage.getGeminiApiKey() ?? '';
-    if (!context.mounted) return;
-    final controller = TextEditingController(text: existing);
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text(
-          'Trợ lý AI (Firebase AI Logic)',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'DNGO tích hợp sẵn Firebase AI Logic + Bộ tri thức Bếp AI thông minh offline. Bạn cũng có thể nhập khóa dự phòng từ Google AI Studio nếu muốn:',
-              style: TextStyle(fontSize: 12.5, color: context.inkSecondary),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'GEMINI_API_KEY (AIza...)',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await storage.removeGeminiApiKey();
-              if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-            },
-            child: const Text('Dùng mặc định'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final val = controller.text.trim();
-              if (val.isEmpty) {
-                await storage.removeGeminiApiKey();
-              } else {
-                await storage.saveGeminiApiKey(val);
-              }
-              if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-            },
-            child: const Text('Lưu'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
   }
 
   Widget _buildLogoutButton(BuildContext context) {

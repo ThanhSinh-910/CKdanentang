@@ -50,7 +50,9 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>DNGO cần quyền truy cập thư viện ảnh để chọn ảnh nguyên liệu, đánh giá gian hàng và ảnh đại diện.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>DNGO cần quyền truy cập micro khi quay video hoặc nhập liệu bằng giọng nói.</string>
+	<string>DNGO cần quyền truy cập micro để nhập câu hỏi cho Trợ lý Bếp AI bằng giọng nói.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>DNGO cần quyền nhận diện giọng nói để chuyển lời nói tiếng Việt thành văn bản tìm món ăn và nguyên liệu.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>DNGO cần quyền vị trí để tự động tìm chợ gần nhất, định vị địa chỉ giao hàng chính xác và hỗ trợ shipper dẫn đường.</string>
 	<key>LSApplicationQueriesSchemes</key>

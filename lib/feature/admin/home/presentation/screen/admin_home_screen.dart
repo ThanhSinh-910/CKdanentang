@@ -12,6 +12,7 @@ import '../../../../../core/usecase/usecase.dart';
 import '../../../../auth/domain/usecases/logout_usecase.dart';
 import '../cubit/admin_home_cubit.dart';
 import '../cubit/admin_home_state.dart';
+import '../widgets/admin_ai_executive_card.dart';
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
@@ -67,6 +68,8 @@ class AdminHomeView extends StatelessWidget {
                     _buildHeaderSection(context, state),
                     const SizedBox(height: 16),
                     _buildKPISection(context, state),
+                    const SizedBox(height: 16),
+                    AdminAiExecutiveCard(state: state),
                     const SizedBox(height: 16),
                     _buildCoreManagementSection(context, state),
                     const SizedBox(height: 16),

@@ -3,7 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/dependency/injection.dart';
 import '../../../../core/services/cloud_image_upload_service.dart';
+import '../../../../core/services/local_storage_service.dart';
+import '../../../../core/services/seller_ai_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/ai_settings_dialog.dart';
 import '../../../../core/widgets/smart_image.dart';
 import '../cubit/chat_hub_cubit.dart';
 import '../cubit/chat_hub_state.dart';
@@ -11,8 +14,9 @@ import '../cubit/chat_hub_state.dart';
 /// Màn hình nhắn tin realtime giữa Người mua và Người bán thông qua Clean Architecture (`ChatHubCubit`).
 class ChatHubScreen extends StatelessWidget {
   final Map<String, dynamic>? initialArgs;
+  final SellerAiService? aiService;
 
-  const ChatHubScreen({super.key, this.initialArgs});
+  const ChatHubScreen({super.key, this.initialArgs, this.aiService});
 
   @override
   Widget build(BuildContext context) {
@@ -35,13 +39,15 @@ class ChatHubScreen extends StatelessWidget {
         }
         return cubit;
       },
-      child: const ChatHubView(),
+      child: ChatHubView(aiService: aiService),
     );
   }
 }
 
 class ChatHubView extends StatefulWidget {
-  const ChatHubView({super.key});
+  final SellerAiService? aiService;
+
+  const ChatHubView({super.key, this.aiService});
 
   @override
   State<ChatHubView> createState() => _ChatHubViewState();
@@ -50,6 +56,11 @@ class ChatHubView extends StatefulWidget {
 class _ChatHubViewState extends State<ChatHubView> {
   final TextEditingController _messageController = TextEditingController();
   bool _isUploadingImage = false;
+  String? _aiRoomId;
+  List<String> _aiReplies = const [];
+  String? _aiSourceLabel;
+  bool _isLoadingAiReplies = false;
+  String? _aiError;
 
   static const List<String> _quickReplies = [
     'Đồ hôm nay mới về tươi không ạ?',
@@ -57,6 +68,54 @@ class _ChatHubViewState extends State<ChatHubView> {
     'Đơn mình đang được chuẩn bị tới đâu rồi?',
     'Sạp đang cân hàng và đóng gói cho bạn ngay!',
   ];
+
+  Future<void> _requestAiReplies(ChatHubState state, String currentUid) async {
+    if (_isLoadingAiReplies) return;
+    final roomId = state.selectedRoomId;
+    setState(() {
+      _aiRoomId = roomId;
+      _isLoadingAiReplies = true;
+      _aiError = null;
+    });
+
+    try {
+      var isSellerRole = false;
+      if (isDependencyRegistered<LocalStorageService>()) {
+        final userData = await getIt<LocalStorageService>().getUserData();
+        final role =
+            (userData?['role'] ?? userData?['vai_tro'] ?? '').toString().toLowerCase();
+        isSellerRole = role == 'nguoi_ban' || role == 'seller';
+      }
+
+      final service = widget.aiService ??
+          (isDependencyRegistered<SellerAiService>()
+              ? getIt<SellerAiService>()
+              : SellerAiService());
+      final recent = state.messages
+          .map((m) => (isMe: m.senderId == currentUid, text: m.text))
+          .toList();
+
+      final result = await service.suggestChatReplies(
+        recentMessages: recent,
+        peerName: state.selectedPeerName ?? 'Đối tác',
+        isSellerRole: isSellerRole,
+      );
+      if (!mounted) return;
+      setState(() {
+        _aiRoomId = roomId;
+        _aiReplies = result.replies;
+        _aiSourceLabel = result.sourceLabel;
+        _isLoadingAiReplies = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _aiRoomId = roomId;
+        _isLoadingAiReplies = false;
+        _aiError = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      });
+    }
+  }
 
   Future<void> _pickAndSendImage(BuildContext context) async {
     if (_isUploadingImage) return;
@@ -186,6 +245,11 @@ class _ChatHubViewState extends State<ChatHubView> {
     ChatHubState state,
     String currentUid,
   ) {
+    final sameRoom = _aiRoomId == state.selectedRoomId;
+    final aiReplies = sameRoom ? _aiReplies : const <String>[];
+    final aiError = sameRoom ? _aiError : null;
+    final aiSource = sameRoom ? _aiSourceLabel : null;
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -209,22 +273,128 @@ class _ChatHubViewState extends State<ChatHubView> {
           Expanded(
             child: _buildMessagesList(state, currentUid),
           ),
+          if (aiError != null)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.red.shade200),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      aiError,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, color: Colors.red.shade900),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => showAiSettingsDialog(context),
+                    child: const Text('Cài đặt AI'),
+                  ),
+                ],
+              ),
+            ),
+          if (aiReplies.isNotEmpty)
+            SizedBox(
+              height: 42,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                itemCount: aiReplies.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (context, idx) {
+                  final text = aiReplies[idx];
+                  return ActionChip(
+                    avatar: const Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 14,
+                      color: Color(0xFF7C3AED),
+                    ),
+                    label: Tooltip(
+                      message: aiSource ?? 'Gemini AI',
+                      child: Text(
+                        text,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFF4C1D95),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    backgroundColor: const Color(0xFFF5F3FF),
+                    side: BorderSide(
+                      color: const Color(0xFF7C3AED).withValues(alpha: 0.4),
+                    ),
+                    onPressed: () {
+                      _messageController.text = text;
+                      _messageController.selection = TextSelection.collapsed(
+                        offset: text.length,
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
           SizedBox(
             height: 40,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
+            child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              itemCount: _quickReplies.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
-              itemBuilder: (context, idx) => ActionChip(
-                label: Text(
-                  _quickReplies[idx],
-                  style: const TextStyle(fontSize: 11.5),
-                ),
-                backgroundColor: AppColors.mintSurface,
-                side: const BorderSide(color: AppColors.mintBorder),
-                onPressed: () =>
-                    context.read<ChatHubCubit>().sendMessage(_quickReplies[idx]),
+              child: Row(
+                children: [
+                  ActionChip(
+                    avatar: _isLoadingAiReplies
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 15,
+                            color: Color(0xFF7C3AED),
+                          ),
+                    label: Text(
+                      _isLoadingAiReplies ? 'Đang gợi ý...' : 'Gợi ý AI',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF5B21B6),
+                      ),
+                    ),
+                    backgroundColor: const Color(0xFFEDE9FE),
+                    side: BorderSide(
+                      color: const Color(0xFF7C3AED).withValues(alpha: 0.35),
+                    ),
+                    onPressed: _isLoadingAiReplies
+                        ? null
+                        : () => _requestAiReplies(state, currentUid),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _quickReplies.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (context, idx) => ActionChip(
+                        label: Text(
+                          _quickReplies[idx],
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        backgroundColor: AppColors.mintSurface,
+                        side: const BorderSide(color: AppColors.mintBorder),
+                        onPressed: () => context
+                            .read<ChatHubCubit>()
+                            .sendMessage(_quickReplies[idx]),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

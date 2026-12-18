@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'package:dngo/core/models/llm_chat_models.dart';
+import 'package:dngo/core/error/app_exception.dart';
 import 'package:dngo/core/offline/connectivity_service.dart';
 import 'package:dngo/core/offline/local_database_service.dart';
-import 'package:dngo/core/services/chat_ai_service.dart';
-import 'package:dngo/core/services/llm_chatbot_service.dart';
 import 'package:dngo/feature/buyer/home/data/datasources/ai_remote_datasource.dart';
 import 'package:dngo/feature/buyer/home/data/repositories/ai_chat_repository_impl.dart';
 import 'package:dngo/feature/buyer/home/domain/entities/ai_chat_entity.dart';
@@ -13,8 +11,6 @@ import 'package:dngo/feature/buyer/home/presentation/cubit/home_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-
-class _MockLlmChatbotService extends Mock implements LlmChatbotService {}
 
 class _MockAiChatRepository extends Mock implements AiChatRepository {}
 
@@ -73,7 +69,6 @@ void main() {
 
     test('sendMessageStream phát nhiều chunk tăng dần và kết thúc với finalReply', () async {
       final dataSource = AiRemoteDataSource(
-        fallbackService: _MockLlmChatbotService(),
         fallbackChunkDelay: Duration.zero,
         firebaseAiStreamRunner: ({required systemPrompt, required history, required message}) async* {
           yield '{"response_type":"suggestions","message":"Chào bạn! ';
@@ -101,7 +96,6 @@ void main() {
       await localDb.database;
 
       final dataSource = AiRemoteDataSource(
-        fallbackService: _MockLlmChatbotService(),
         fallbackChunkDelay: Duration.zero,
         firebaseAiStreamRunner: ({required systemPrompt, required history, required message}) async* {
           yield '{"response_type":"text","message":"Xin chào ';
@@ -127,23 +121,9 @@ void main() {
     });
 
     test(
-        'sendMessageStream bắt được lỗi từ Firebase AI stream và fallback về LlmChatbotService',
+        'sendMessageStream ném ServerException minh bạch khi Firebase AI stream lỗi (không fallback cứng)',
         () async {
-      final mockFallback = _MockLlmChatbotService();
-      when(() => mockFallback.sendMessage(
-            message: any(named: 'message'),
-            sessionId: any(named: 'sessionId'),
-            history: any(named: 'history'),
-          )).thenAnswer(
-        (_) async => const LlmChatResponse(
-          reply: 'Gợi ý fallback canh chua cá lóc 120k',
-          sessionId: 'fallback_stream_1',
-          responseType: 'suggestions',
-        ),
-      );
-
       final dataSource = AiRemoteDataSource(
-        fallbackService: mockFallback,
         fallbackChunkDelay: Duration.zero,
         firebaseAiStreamRunner: (
             {required systemPrompt, required history, required message}) async* {
@@ -151,23 +131,18 @@ void main() {
         },
       );
 
-      final events =
-          await dataSource.sendMessageStream(message: 'Nấu canh chua').toList();
-
-      expect(events.last.isDone, isTrue);
-      expect(events.last.finalReply, isNotNull);
-      expect(
-        events.last.finalReply!.reply,
-        contains('Gợi ý fallback canh chua cá lóc 120k'),
+      await expectLater(
+        () => dataSource.sendMessageStream(message: 'Nấu canh chua').toList(),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'statusCode', 403),
+        ),
       );
-      expect(events.last.finalReply!.sessionId, 'fallback_stream_1');
     });
 
     test(
         'sendMessageStream trích xuất JSON nằm trong markdown fence và trường reply',
         () async {
       final dataSource = AiRemoteDataSource(
-        fallbackService: _MockLlmChatbotService(),
         fallbackChunkDelay: Duration.zero,
         firebaseAiStreamRunner: (
             {required systemPrompt, required history, required message}) async* {
@@ -189,7 +164,7 @@ void main() {
     });
 
     test(
-        'AiChatRepositoryImpl.sendMessageStream vẫn trả lời qua ChatAIService khi isOnline = false',
+        'AiChatRepositoryImpl.sendMessageStream ném NetworkException khi isOnline = false',
         () async {
       final localDb = LocalDatabaseService(
         databaseFactory: databaseFactoryFfi,
@@ -198,7 +173,6 @@ void main() {
       await localDb.database;
 
       final dataSource = AiRemoteDataSource(
-        fallbackService: LlmChatbotService(chatAiService: ChatAIService()),
         fallbackChunkDelay: Duration.zero,
       );
 
@@ -208,14 +182,12 @@ void main() {
         connectivityService: _OfflineConnectivity(),
       );
 
-      final events = await repo
-          .sendMessageStream(message: 'Gợi ý bữa tối 150k cho 4 người')
-          .toList();
-
-      expect(events.last.isDone, isTrue);
-      expect(events.last.finalReply, isNotNull);
-      expect(events.last.finalReply!.reply, contains('Bếp AI DNGO'));
-      expect(events.last.finalReply!.ingredients, isNotEmpty);
+      await expectLater(
+        () => repo
+            .sendMessageStream(message: 'Gợi ý bữa tối 150k cho 4 người')
+            .toList(),
+        throwsA(isA<NetworkException>()),
+      );
 
       await localDb.close();
     });
@@ -279,8 +251,20 @@ void main() {
 
     test('initializeHome không ghi đè tin nhắn đã gửi trong lúc đang tải Home',
         () async {
+      final mockRepo = _MockAiChatRepository();
+      when(() => mockRepo.sendMessage(
+            message: any(named: 'message'),
+            sessionId: any(named: 'sessionId'),
+            history: any(named: 'history'),
+          )).thenAnswer(
+        (_) async => const AiReplyEntity(
+          reply: 'Gợi ý Đậu hũ sốt cà chua và nấm xào thanh đạm!',
+          sessionId: 'init_sess_1',
+        ),
+      );
+
       final cubit = HomeCubit(
-        llmService: LlmChatbotService(chatAiService: ChatAIService()),
+        sendAiMessageUseCase: SendAiMessageUseCase(mockRepo),
       );
 
       final initFuture = cubit.initializeHome();

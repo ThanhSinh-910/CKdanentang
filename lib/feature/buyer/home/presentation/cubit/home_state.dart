@@ -1,10 +1,12 @@
+import 'dart:typed_data';
 import 'package:equatable/equatable.dart';
 
 import '../../../../../core/models/llm_chat_models.dart';
 import '../../../../../core/services/favorite_stall_service.dart';
+import '../../domain/entities/ai_chat_entity.dart';
 import '../../domain/entities/market_deal_entity.dart';
 
-/// State cho Home Screen
+/// State cho Home Screen & Bếp AI
 class HomeState extends Equatable {
   final String userName;
   final String searchQuery;
@@ -15,6 +17,9 @@ class HomeState extends Equatable {
   final String? errorMessage;
   final String? conversationId;
   final List<LlmChatHistoryItem> history;
+  final List<AiChatSessionSummary> chatSessions;
+  final AiDietaryProfile dietaryProfile;
+  final String? activeAiSourceLabel;
   final List<FlashSaleItem> flashSales;
   final List<BudgetMealCombo> budgetCombos;
   final List<FavoriteStallItem> favoriteStalls;
@@ -32,6 +37,9 @@ class HomeState extends Equatable {
     this.errorMessage,
     this.conversationId,
     this.history = const [],
+    this.chatSessions = const [],
+    this.dietaryProfile = const AiDietaryProfile(),
+    this.activeAiSourceLabel,
     this.flashSales = const [],
     this.budgetCombos = const [],
     this.favoriteStalls = const [],
@@ -48,8 +56,14 @@ class HomeState extends Equatable {
     int? selectedBottomNavIndex,
     int? cartItemCount,
     String? errorMessage,
+    bool clearErrorMessage = false,
     String? conversationId,
+    bool clearConversationId = false,
     List<LlmChatHistoryItem>? history,
+    List<AiChatSessionSummary>? chatSessions,
+    AiDietaryProfile? dietaryProfile,
+    String? activeAiSourceLabel,
+    bool clearActiveAiSourceLabel = false,
     List<FlashSaleItem>? flashSales,
     List<BudgetMealCombo>? budgetCombos,
     List<FavoriteStallItem>? favoriteStalls,
@@ -64,11 +78,19 @@ class HomeState extends Equatable {
       searchQuery: searchQuery ?? this.searchQuery,
       chatMessages: chatMessages ?? this.chatMessages,
       isTyping: isTyping ?? this.isTyping,
-      selectedBottomNavIndex: selectedBottomNavIndex ?? this.selectedBottomNavIndex,
+      selectedBottomNavIndex:
+          selectedBottomNavIndex ?? this.selectedBottomNavIndex,
       cartItemCount: cartItemCount ?? this.cartItemCount,
-      errorMessage: errorMessage ?? this.errorMessage,
-      conversationId: conversationId ?? this.conversationId,
+      errorMessage:
+          clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
+      conversationId:
+          clearConversationId ? null : (conversationId ?? this.conversationId),
       history: history ?? this.history,
+      chatSessions: chatSessions ?? this.chatSessions,
+      dietaryProfile: dietaryProfile ?? this.dietaryProfile,
+      activeAiSourceLabel: clearActiveAiSourceLabel
+          ? null
+          : (activeAiSourceLabel ?? this.activeAiSourceLabel),
       flashSales: flashSales ?? this.flashSales,
       budgetCombos: budgetCombos ?? this.budgetCombos,
       favoriteStalls: favoriteStalls ?? this.favoriteStalls,
@@ -91,6 +113,9 @@ class HomeState extends Equatable {
         errorMessage,
         conversationId,
         history,
+        chatSessions,
+        dietaryProfile,
+        activeAiSourceLabel,
         flashSales,
         budgetCombos,
         favoriteStalls,
@@ -109,11 +134,14 @@ class ChatMessage extends Equatable {
   final List<ChatOption>? options;
   final List<MonAnSuggestion>? monAnSuggestions;
   final List<NguyenLieuSuggestion>? nguyenLieuSuggestions;
-  final List<MenuSelection>? menus; // Menu selection
-  final SelectedMenuDetail? selectedMenu; // Menu detail after selection
+  final List<MenuSelection>? menus;
+  final SelectedMenuDetail? selectedMenu;
   final String? hint;
   final bool isError;
   final String? retryMessage;
+  final String? sourceLabel;
+  final Uint8List? attachedImageBytes;
+  final bool isAiConfigError;
 
   const ChatMessage({
     required this.message,
@@ -128,6 +156,9 @@ class ChatMessage extends Equatable {
     this.hint,
     this.isError = false,
     this.retryMessage,
+    this.sourceLabel,
+    this.attachedImageBytes,
+    this.isAiConfigError = false,
   });
 
   @override
@@ -144,6 +175,9 @@ class ChatMessage extends Equatable {
         hint,
         isError,
         retryMessage,
+        sourceLabel,
+        attachedImageBytes?.length,
+        isAiConfigError,
       ];
 }
 
@@ -184,7 +218,15 @@ class NguyenLieuSuggestion extends Equatable {
   });
 
   @override
-  List<Object?> get props => [maNguyenLieu, tenNguyenLieu, donVi, dinhLuong, hinhAnh, gianHangSuggest, canAddToCart];
+  List<Object?> get props => [
+        maNguyenLieu,
+        tenNguyenLieu,
+        donVi,
+        dinhLuong,
+        hinhAnh,
+        gianHangSuggest,
+        canAddToCart,
+      ];
 }
 
 /// Model cho gian hàng suggest
@@ -206,7 +248,8 @@ class GianHangSuggest extends Equatable {
   });
 
   @override
-  List<Object?> get props => [maGianHang, tenGianHang, viTri, gia, donViBan, soLuong];
+  List<Object?> get props =>
+      [maGianHang, tenGianHang, viTri, gia, donViBan, soLuong];
 }
 
 /// Model cho các lựa chọn trong chat
@@ -236,7 +279,6 @@ class ChatOption extends Equatable {
   @override
   List<Object?> get props => [label, value, isSelected];
 }
-
 
 /// Model cho menu selection
 class MenuSelection extends Equatable {
@@ -321,7 +363,16 @@ class MonAnDetail extends Equatable {
   });
 
   @override
-  List<Object?> get props => [maMonAn, tenMonAn, hinhAnh, khoangThoiGian, doKho, khauPhanTieuChuan, calories, nguyenLieu];
+  List<Object?> get props => [
+        maMonAn,
+        tenMonAn,
+        hinhAnh,
+        khoangThoiGian,
+        doKho,
+        khauPhanTieuChuan,
+        calories,
+        nguyenLieu,
+      ];
 }
 
 /// Model cho nguyên liệu chi tiết trong món ăn
@@ -365,5 +416,6 @@ class GianHangDetail extends Equatable {
   });
 
   @override
-  List<Object?> get props => [maGianHang, tenGianHang, viTri, maCho, gia, donViBan, soLuong];
+  List<Object?> get props =>
+      [maGianHang, tenGianHang, viTri, maCho, gia, donViBan, soLuong];
 }

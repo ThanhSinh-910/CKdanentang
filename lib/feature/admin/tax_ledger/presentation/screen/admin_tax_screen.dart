@@ -1,27 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/dependency/injection.dart';
+import '../../../../../core/services/admin_ai_service.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/widgets/ai_settings_dialog.dart';
 import '../../domain/entities/market_finance_entities.dart';
 import '../cubit/admin_finance_cubit.dart';
 import '../cubit/admin_finance_state.dart';
 
 class AdminTaxScreen extends StatelessWidget {
   final AdminFinanceCubit? cubit;
+  final AdminAiService? adminAiService;
 
-  const AdminTaxScreen({super.key, this.cubit});
+  const AdminTaxScreen({super.key, this.cubit, this.adminAiService});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<AdminFinanceCubit>(
       create: (_) => (cubit ?? getIt<AdminFinanceCubit>())..loadTaxOverview(),
-      child: const _AdminTaxView(),
+      child: _AdminTaxView(adminAiService: adminAiService),
     );
   }
 }
 
 class _AdminTaxView extends StatelessWidget {
-  const _AdminTaxView();
+  final AdminAiService? adminAiService;
+
+  const _AdminTaxView({this.adminAiService});
 
   static const Color _brandGreen = Color(0xFF2F8000);
 
@@ -65,6 +70,16 @@ class _AdminTaxView extends StatelessWidget {
                 ),
               ),
               actions: [
+                IconButton(
+                  tooltip: 'Phân tích thuế AI',
+                  onPressed: summary == null
+                      ? null
+                      : () => _showTaxAiAnalysisSheet(context, state, summary),
+                  icon: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: Colors.white,
+                  ),
+                ),
                 IconButton(
                   tooltip: 'Xuất CSV',
                   onPressed: summary == null
@@ -444,12 +459,243 @@ class _AdminTaxView extends StatelessWidget {
     );
   }
 
+  void _showTaxAiAnalysisSheet(
+    BuildContext context,
+    AdminFinanceState state,
+    TaxOverviewSummaryEntity summary,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _TaxAiAnalysisSheet(
+        month: state.selectedMonth,
+        summary: summary,
+        adminAiService: adminAiService,
+      ),
+    );
+  }
+
   List<String> _recentMonths() {
     final now = DateTime.now();
     return List.generate(4, (i) {
       final d = DateTime(now.year, now.month - i, 1);
       return '${d.year}-${d.month.toString().padLeft(2, '0')}';
     });
+  }
+}
+
+class _TaxAiAnalysisSheet extends StatefulWidget {
+  final String month;
+  final TaxOverviewSummaryEntity summary;
+  final AdminAiService? adminAiService;
+
+  const _TaxAiAnalysisSheet({
+    required this.month,
+    required this.summary,
+    this.adminAiService,
+  });
+
+  @override
+  State<_TaxAiAnalysisSheet> createState() => _TaxAiAnalysisSheetState();
+}
+
+class _TaxAiAnalysisSheetState extends State<_TaxAiAnalysisSheet> {
+  bool _isLoading = true;
+  AdminExecutiveSummaryResult? _result;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _runAnalysis();
+  }
+
+  Future<void> _runAnalysis() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final service = widget.adminAiService ??
+          (isDependencyRegistered<AdminAiService>()
+              ? getIt<AdminAiService>()
+              : AdminAiService());
+      final unpaid = widget.summary.stalls.where((s) => !s.isPaid).toList();
+      final res = await service.generateExecutiveSummary(
+        marketName: 'Chợ DNGO',
+        activeSellers: widget.summary.stalls.length,
+        lockedSellers: 0,
+        ordersToday: widget.summary.receipts.length,
+        pendingApprovals: 0,
+        openDisputes: 0,
+        taxMonth: widget.month,
+        taxExpected: widget.summary.totalExpected,
+        taxCollected: widget.summary.totalCollected,
+        unpaidStallCount: unpaid.length,
+        unpaidStallNames:
+            unpaid.map((s) => '${s.stallCode} (${s.stallName})').toList(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _result = res;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _error = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const violet = Color(0xFF7C3AED);
+    final primary = context.colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.auto_awesome_rounded, color: violet),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Phân tích thu thuế AI • Tháng ${widget.month}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Cài đặt AI',
+                  onPressed: () => showAiSettingsDialog(context),
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    SizedBox(width: 10),
+                    Text('Gemini AI đang phân tích công nợ & tiến độ thuế...'),
+                  ],
+                ),
+              )
+            else if (_error != null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _error!,
+                      style: TextStyle(color: Colors.red.shade900),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _runAnalysis,
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('Thử lại'),
+                        ),
+                        TextButton(
+                          onPressed: () => showAiSettingsDialog(context),
+                          child: const Text('Cài đặt AI'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              )
+            else if (_result != null) ...[
+              Text(
+                '${_result!.sourceLabel} • ${_result!.modelName}',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: primary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _result!.headline,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              ),
+              const SizedBox(height: 8),
+              ..._result!.highlights.map(
+                (h) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('• $h', style: TextStyle(color: primary)),
+                ),
+              ),
+              if (_result!.risks.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                ..._result!.risks.map(
+                  (r) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      '⚠ $r',
+                      style: const TextStyle(
+                        color: AppColors.accentOrange,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              if (_result!.recommendedActions.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Hành động đề xuất:',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                ..._result!.recommendedActions.asMap().entries.map(
+                      (e) => Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text('${e.key + 1}. ${e.value}'),
+                      ),
+                    ),
+              ],
+            ],
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Đóng'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

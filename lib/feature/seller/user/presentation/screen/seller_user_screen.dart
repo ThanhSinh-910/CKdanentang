@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../../core/utils/platform_image_source.dart';
+import '../../../../../core/widgets/ai_settings_dialog.dart';
 import '../../../../../core/widgets/buyer_loading.dart';
 import '../../../../../core/widgets/theme_mode_selector.dart';
 import '../../../../../core/config/route_name.dart';
@@ -77,6 +78,8 @@ class _SellerUserView extends StatelessWidget {
                             const SizedBox(height: 16),
                             _buildInfoSection(context, info),
                             const SizedBox(height: 16),
+                            const AiSettingsMenuTile(),
+                            const SizedBox(height: 12),
                             const ThemeModeToggleTile(),
                             const SizedBox(height: 24),
                             _buildLogoutButton(context),

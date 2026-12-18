@@ -1,4 +1,5 @@
 import 'package:dngo/core/dependency/injection.dart';
+import 'package:dngo/core/error/app_exception.dart';
 import 'package:dngo/core/services/auth/auth_service.dart';
 import 'package:dngo/core/services/chat_ai_service.dart';
 import 'package:dngo/core/services/home_state_service.dart';
@@ -9,6 +10,7 @@ import 'package:dngo/core/models/seller_list_model.dart';
 import 'package:dngo/feature/admin/main/presentation/screen/admin_main_screen.dart';
 import 'package:dngo/feature/buyer/bep_ai/presentation/screen/bep_ai_screen.dart';
 import 'package:dngo/feature/buyer/cart/domain/usecases/cart_usecases.dart';
+import 'package:dngo/feature/buyer/home/data/datasources/ai_remote_datasource.dart';
 import 'package:dngo/feature/buyer/home/domain/entities/ai_chat_entity.dart';
 import 'package:dngo/feature/buyer/home/domain/repositories/ai_chat_repository.dart';
 import 'package:dngo/feature/buyer/home/domain/usecases/send_ai_message_usecase.dart';
@@ -36,56 +38,90 @@ void main() {
     );
   });
 
-  group('ChatAIService Multi-Turn Culinary RAG', () {
+  group('Real AI Pipeline (No Hardcoded Recipes)', () {
+    setUp(() async {
+      await clearDependencies();
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    tearDown(() async {
+      await clearDependencies();
+    });
+
     test(
-        'trả về công thức, calo, ngân sách và giữ ngữ cảnh lịch sử đa lượt (cách nấu chi tiết / đổi món / tủ lạnh / calo)',
+        'ChatAIService không trả công thức cứng mà báo ServerException khi thiếu backend REST',
         () async {
       final service = ChatAIService();
 
-      final first = await service.sendMessage(
-        message: 'Bữa tối 150k cho 4 người nấu Bún bò Huế',
+      await expectLater(
+        () => service.sendMessage(
+          message: 'Bữa tối 150k cho 4 người nấu Bún bò Huế',
+        ),
+        throwsA(isA<ServerException>()),
       );
-      expect(first.success, isTrue);
-      expect(first.message, contains('Bún bò Huế'));
-      expect(first.message, contains('kcal/suất'));
-      expect(first.message, contains('Các bước thực hiện'));
-      expect(first.suggestions, isNotNull);
-      expect(first.suggestions!.nguyenLieu, isNotEmpty);
+    });
 
-      final history = [
-        {'role': 'user', 'content': 'Bữa tối 150k cho 4 người nấu Bún bò Huế'},
-        {'role': 'assistant', 'content': first.message},
+    test(
+        'AiRemoteDataSource truyền đầy đủ lịch sử hội thoại đa lượt sang Gemini stream runner',
+        () async {
+      List<AiChatHistoryEntity>? capturedHistory;
+      String? capturedMessage;
+
+      final ds = AiRemoteDataSource(
+        fallbackChunkDelay: Duration.zero,
+        firebaseAiStreamRunner: ({
+          required systemPrompt,
+          required history,
+          required message,
+        }) async* {
+          capturedHistory = history;
+          capturedMessage = message;
+          yield '{"response_type":"suggestions","message":"Bước 1: Ninh xương bò 30 phút.","suggestions":{"mon_an":[{"ma_mon_an":"MA_PHO","ten_mon_an":"Phở bò tái chín","hinh_anh":""}],"nguyen_lieu":[{"ma_nguyen_lieu":"NL04","ten_nguyen_lieu":"Bắp bò Úc","don_vi":"Kg","dinh_luong":"0.5"}]}}';
+        },
+      );
+
+      final history = const [
+        AiChatHistoryEntity(role: 'user', content: 'Hôm nay ăn gì với thịt bò?'),
+        AiChatHistoryEntity(
+          role: 'assistant',
+          content: 'Bạn có thể nấu Phở bò tái chín hoặc Bò kho.',
+        ),
       ];
 
-      final followUpRecipe = await service.sendMessage(
-        message: 'Cách nấu chi tiết',
-        history: history,
-      );
-      expect(followUpRecipe.message, contains('Công thức chi tiết'));
-      expect(followUpRecipe.message, contains('Bún bò Huế'));
+      final events = await ds
+          .sendMessageStream(
+            message: 'Cho mình cách nấu chi tiết Phở bò',
+            history: history,
+          )
+          .toList();
 
-      final switchDish = await service.sendMessage(
-        message: 'Đổi thực đơn khác đi',
-        history: history,
-      );
-      expect(switchDish.message, isNotEmpty);
-      expect(
-        switchDish.suggestions!.monAn.first.tenMonAn,
-        isNot(equals('Bún bò Huế chuẩn vị')),
+      expect(capturedMessage, 'Cho mình cách nấu chi tiết Phở bò');
+      expect(capturedHistory, hasLength(2));
+      expect(capturedHistory!.first.content, contains('thịt bò'));
+      expect(events.last.isDone, isTrue);
+      expect(events.last.finalReply?.dishes.single.title, 'Phở bò tái chín');
+      expect(events.last.finalReply?.ingredients.single.name, 'Bắp bò Úc');
+    });
+
+    test(
+        'AiRemoteDataSource ném NetworkException khi offline và ServerException khi chưa cấu hình AI thật',
+        () async {
+      final ds = AiRemoteDataSource(enableFirebaseAiLogic: false);
+
+      await expectLater(
+        () => ds.sendMessage(
+          message: 'Gợi ý món ngon',
+          offlineOnly: true,
+        ),
+        throwsA(isA<NetworkException>()),
       );
 
-      final calorieAsk = await service.sendMessage(
-        message: 'Ước tính calo cho bữa này',
-        history: history,
+      await expectLater(
+        () => ds.sendMessage(message: 'Gợi ý món ngon'),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'statusCode', 503),
+        ),
       );
-      expect(calorieAsk.message, contains('Phân tích dinh dưỡng'));
-      expect(calorieAsk.message, contains('kcal'));
-
-      final fridgeAsk = await service.sendMessage(
-        message: 'Tủ lạnh có sẵn trứng gà và cà chua, nấu gì nhanh?',
-      );
-      expect(fridgeAsk.message, contains('Tận dụng đồ có sẵn'));
-      expect(fridgeAsk.suggestions!.nguyenLieu, isNotEmpty);
     });
   });
 

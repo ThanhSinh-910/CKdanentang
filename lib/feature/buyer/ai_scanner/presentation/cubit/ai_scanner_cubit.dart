@@ -1,8 +1,11 @@
+import 'dart:typed_data';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/dependency/injection.dart';
+import '../../../../../core/error/app_exception.dart';
 import '../../../../../core/usecase/usecase.dart';
 import '../../../../../core/widgets/cart_badge_icon.dart';
 import '../../../cart/domain/usecases/cart_usecases.dart';
+import '../../../home/presentation/widgets/market_picker_sheet.dart';
 import '../../domain/entities/ai_scan_result_entity.dart';
 import '../../domain/usecases/ai_scanner_usecases.dart';
 import 'ai_scanner_state.dart';
@@ -10,6 +13,7 @@ import 'ai_scanner_state.dart';
 class AiScannerCubit extends Cubit<AiScannerState> {
   final AnalyzeIngredientImageUseCase _analyzeImageUseCase;
   final ScanShoppingListImageUseCase _scanListImageUseCase;
+  final ScanShoppingListImageWithBytesUseCase? _scanListImageWithBytesUseCase;
   final ParseShoppingListTextUseCase _parseListTextUseCase;
   final GetAiScanHistoryUseCase _getHistoryUseCase;
   final AddToCartUseCase? _addToCartUseCase;
@@ -17,6 +21,7 @@ class AiScannerCubit extends Cubit<AiScannerState> {
   AiScannerCubit({
     AnalyzeIngredientImageUseCase? analyzeImageUseCase,
     ScanShoppingListImageUseCase? scanListImageUseCase,
+    ScanShoppingListImageWithBytesUseCase? scanListImageWithBytesUseCase,
     ParseShoppingListTextUseCase? parseListTextUseCase,
     GetAiScanHistoryUseCase? getHistoryUseCase,
     AddToCartUseCase? addToCartUseCase,
@@ -24,6 +29,10 @@ class AiScannerCubit extends Cubit<AiScannerState> {
             analyzeImageUseCase ?? getIt<AnalyzeIngredientImageUseCase>(),
         _scanListImageUseCase =
             scanListImageUseCase ?? getIt<ScanShoppingListImageUseCase>(),
+        _scanListImageWithBytesUseCase = scanListImageWithBytesUseCase ??
+            (isDependencyRegistered<ScanShoppingListImageWithBytesUseCase>()
+                ? getIt<ScanShoppingListImageWithBytesUseCase>()
+                : null),
         _parseListTextUseCase =
             parseListTextUseCase ?? getIt<ParseShoppingListTextUseCase>(),
         _getHistoryUseCase =
@@ -51,24 +60,62 @@ class AiScannerCubit extends Cubit<AiScannerState> {
     ));
   }
 
-  Future<void> scanImage(String imagePath, {String? hintName}) async {
+  void clearSelectedImage() {
+    emit(state.copyWith(clearSelectedImage: true));
+  }
+
+  Future<void> scanImage(
+    String imagePath, {
+    String? hintName,
+    Uint8List? imageBytes,
+    String? mimeType,
+    String? marketId,
+    bool forceOffline = false,
+  }) async {
     if (imagePath.trim().isEmpty) return;
+
+    final hasBytes = imageBytes != null && imageBytes.isNotEmpty;
+    final resolvedMarketId = hasBytes
+        ? (marketId ?? MarketSessionController.activeMarket.value.id)
+        : marketId;
 
     emit(state.copyWith(
       isScanning: true,
       clearError: true,
       clearSuccess: true,
+      selectedImageBytes: imageBytes,
+      selectedImagePath: imagePath,
+      selectedImageMimeType: mimeType,
+      selectedHintName: hintName,
+      clearSelectedImage: !hasBytes,
     ));
 
     try {
-      final result = state.mode == AiScanMode.imageLabeling
-          ? await _analyzeImageUseCase(
-              AnalyzeIngredientImageParams(
-                imagePath: imagePath,
-                hintName: hintName,
-              ),
-            )
-          : await _scanListImageUseCase(imagePath);
+      final AiScanResultEntity result;
+      if (state.mode == AiScanMode.imageLabeling) {
+        result = await _analyzeImageUseCase(
+          AnalyzeIngredientImageParams(
+            imagePath: imagePath,
+            hintName: hintName,
+            imageBytes: imageBytes,
+            mimeType: mimeType,
+            marketId: resolvedMarketId,
+            forceOffline: forceOffline,
+          ),
+        );
+      } else if (hasBytes && _scanListImageWithBytesUseCase != null) {
+        result = await _scanListImageWithBytesUseCase(
+          ScanShoppingListImageParams(
+            imagePath: imagePath,
+            imageBytes: imageBytes,
+            mimeType: mimeType,
+            marketId: resolvedMarketId,
+            forceOffline: forceOffline,
+          ),
+        );
+      } else {
+        result = await _scanListImageUseCase(imagePath);
+      }
 
       final history = await _getHistoryUseCase(const NoParams());
       if (!isClosed) {
@@ -80,12 +127,42 @@ class AiScannerCubit extends Cubit<AiScannerState> {
       }
     } catch (e) {
       if (!isClosed) {
+        final readable = e is AppException
+            ? e.message
+            : 'Không thể phân tích ảnh: $e';
         emit(state.copyWith(
           isScanning: false,
-          errorMessage: 'Không thể phân tích ảnh: $e',
+          errorMessage: readable,
+          isCloudAiError: hasBytes && !forceOffline,
         ));
       }
     }
+  }
+
+  /// Quét lại ảnh đang chọn bằng bộ ML Kit On-Device Offline khi Gemini Cloud lỗi.
+  Future<void> retryScanOffline() async {
+    final path = state.selectedImagePath;
+    if (path == null || path.isEmpty) return;
+    await scanImage(
+      path,
+      hintName: state.selectedHintName,
+      imageBytes: state.selectedImageBytes,
+      mimeType: state.selectedImageMimeType,
+      forceOffline: true,
+    );
+  }
+
+  /// Thử lại phân tích ảnh đang chọn bằng Gemini Vision Cloud.
+  Future<void> retryLastImageScan() async {
+    final path = state.selectedImagePath;
+    if (path == null || path.isEmpty) return;
+    await scanImage(
+      path,
+      hintName: state.selectedHintName,
+      imageBytes: state.selectedImageBytes,
+      mimeType: state.selectedImageMimeType,
+      forceOffline: false,
+    );
   }
 
   Future<void> analyzeShoppingText(String rawText) async {

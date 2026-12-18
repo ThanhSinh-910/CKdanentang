@@ -113,6 +113,7 @@ service cloud.firestore {
               'bankName',
               'weight',
               'height',
+              'dietaryProfile',
               'updatedAt'
             ])
             && (!('fullName' in request.resource.data.diff(resource.data).affectedKeys())
@@ -125,6 +126,9 @@ service cloud.firestore {
             && isOptionalString(request.resource.data, 'avatarUrl', 150000)
             && isOptionalString(request.resource.data, 'bankAccount', 40)
             && isOptionalString(request.resource.data, 'bankName', 80)
+            && (!('dietaryProfile' in request.resource.data.diff(resource.data).affectedKeys())
+                || request.resource.data.dietaryProfile == null
+                || request.resource.data.dietaryProfile is map)
             && (!('favoriteStallIds' in request.resource.data.diff(resource.data).affectedKeys())
                 || (request.resource.data.favoriteStallIds is list
                     && request.resource.data.favoriteStallIds.size() <= 100))

@@ -76,3 +76,8 @@ android/.kotlin/
 deliverables/builds/*.apk
 deliverables/builds/*.aab
 deliverables/video/*.mp4
+
+# Cloudflare Workers local state & secrets
+workers/**/.wrangler/
+workers/**/node_modules/
+workers/**/.dev.vars

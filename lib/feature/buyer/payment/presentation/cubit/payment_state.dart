@@ -143,6 +143,8 @@ class PaymentPendingVietQR extends PaymentState {
   final String orderId;
   final double amount;
   final String qrUrl;
+  final String qrPayload;
+  final String title;
   final String transferContent;
   final String bankLabel;
   final String accountNumber;
@@ -153,6 +155,8 @@ class PaymentPendingVietQR extends PaymentState {
     required this.orderId,
     required this.amount,
     required this.qrUrl,
+    this.qrPayload = '',
+    this.title = 'Quét mã VietQR để thanh toán',
     required this.transferContent,
     required this.bankLabel,
     required this.accountNumber,
@@ -165,6 +169,8 @@ class PaymentPendingVietQR extends PaymentState {
         orderId,
         amount,
         qrUrl,
+        qrPayload,
+        title,
         transferContent,
         bankLabel,
         accountNumber,

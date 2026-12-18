@@ -1,11 +1,13 @@
 const { onRequest } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { GoogleGenAI } = require('@google/genai');
 
 admin.initializeApp();
 const db = admin.firestore();
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
+const DEFAULT_AI_MODEL = 'gemini-3.8-flash';
+const FALLBACK_AI_MODEL = 'gemini-3.5-flash-lite';
 
 const ALLOWED_ORIGINS = [
   /^https?:\/\/localhost(:\d+)?$/,
@@ -151,13 +153,8 @@ exports.aiChat = onRequest(
         });
       }
 
-      const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({
-        model: 'gemini-2.5-flash',
-        generationConfig: {
-          responseMimeType: 'application/json',
-        },
-        systemInstruction: `Bạn là trợ lý đi chợ & đầu bếp thông minh DNGO.
+      const ai = new GoogleGenAI({ apiKey });
+      const systemInstruction = `Bạn là trợ lý đi chợ & đầu bếp thông minh DNGO.
 Hãy trả lời bằng tiếng Việt hữu ích và LUÔN trả về JSON hợp lệ theo schema:
 {
   "response_type": "text" | "suggestions",
@@ -169,22 +166,49 @@ Hãy trả lời bằng tiếng Việt hữu ích và LUÔN trả về JSON hợ
 }
 Khi người dùng hỏi công thức hoặc cách làm món ăn, trường "message" PHẢI trình bày đầy đủ: Thời gian nấu & khẩu phần, Nguyên liệu & định lượng, Sơ chế, và Các bước nấu chi tiết đánh số (Bước 1, Bước 2, Bước 3...).
 Danh sách món ăn trong DNGO: ${JSON.stringify(dishes)}
-Danh sách nguyên liệu tham khảo trong chợ: ${JSON.stringify(compactCatalog)}`,
-      });
+Danh sách nguyên liệu tham khảo trong chợ: ${JSON.stringify(compactCatalog)}`;
 
       const formattedHistory = Array.isArray(history)
         ? history
             .filter((h) => h && typeof h.content === 'string')
             .slice(-20)
             .map((h) => ({
-              role: h.role === 'assistant' ? 'model' : 'user',
+              role: h.role === 'assistant' || h.role === 'model' ? 'model' : 'user',
               parts: [{ text: h.content.slice(0, 4000) }],
             }))
         : [];
 
-      const chat = model.startChat({ history: formattedHistory });
-      const result = await chat.sendMessage(trimmedMessage);
-      const rawText = result.response.text();
+      const contents = [
+        ...formattedHistory,
+        { role: 'user', parts: [{ text: trimmedMessage }] },
+      ];
+
+      let result;
+      try {
+        result = await ai.models.generateContent({
+          model: DEFAULT_AI_MODEL,
+          contents,
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+          },
+        });
+      } catch (modelErr) {
+        const msg = String(modelErr?.message || modelErr || '').toLowerCase();
+        if (msg.includes('404') || msg.includes('not found')) {
+          result = await ai.models.generateContent({
+            model: FALLBACK_AI_MODEL,
+            contents,
+            config: {
+              systemInstruction,
+              responseMimeType: 'application/json',
+            },
+          });
+        } else {
+          throw modelErr;
+        }
+      }
+      const rawText = result.text || '';
 
       let parsed;
       try {
@@ -602,6 +626,99 @@ exports.placeOrder = onRequest(
           typeof error?.message === 'string' && status < 500
             ? error.message
             : 'Không thể tạo đơn hàng, vui lòng thử lại.',
+      });
+    }
+  }
+);
+
+/**
+ * Cloud Function tổng quát cho AI Vision & trợ lý Seller/Admin.
+ */
+exports.aiGenerate = onRequest(
+  {
+    region: 'asia-southeast1',
+    cors: ALLOWED_ORIGINS,
+    maxInstances: 10,
+    secrets: [geminiApiKey],
+  },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      return res.status(405).json({ ok: false, message: 'Method Not Allowed' });
+    }
+    try {
+      const uid = await requireUid(req);
+      await enforceRateLimit(uid, 'ai_gen', 20);
+
+      const {
+        model: requestedModel,
+        systemPrompt = 'Bạn là trợ lý thông minh DNGO.',
+        prompt = '',
+        message = '',
+        history = [],
+        image,
+        jsonMode = true,
+      } = req.body || {};
+
+      const activePrompt = (typeof prompt === 'string' && prompt.trim())
+        ? prompt.trim()
+        : (typeof message === 'string' ? message.trim() : '');
+      if (!activePrompt && !(image && image.base64)) {
+        return res.status(400).json({ ok: false, message: 'Thiếu prompt hoặc ảnh đầu vào' });
+      }
+
+      const apiKey = geminiApiKey.value() || process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.status(503).json({ ok: false, message: 'GEMINI_API_KEY chưa được cấu hình.' });
+      }
+
+      const ai = new GoogleGenAI({ apiKey });
+      const formattedHistory = Array.isArray(history)
+        ? history
+            .filter((h) => h && typeof h.content === 'string')
+            .slice(-24)
+            .map((h) => ({
+              role: h.role === 'assistant' || h.role === 'model' ? 'model' : 'user',
+              parts: [{ text: h.content.slice(0, 6000) }],
+            }))
+        : [];
+      const userParts = [{ text: activePrompt || 'Hãy phân tích ảnh này.' }];
+      if (image && typeof image.base64 === 'string' && image.base64.length > 0) {
+        userParts.push({
+          inlineData: {
+            mimeType: typeof image.mimeType === 'string' ? image.mimeType : 'image/jpeg',
+            data: image.base64,
+          },
+        });
+      }
+      const contents = [...formattedHistory, { role: 'user', parts: userParts }];
+      const config = {
+        systemInstruction: String(systemPrompt),
+        ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+      };
+      const primaryModel = typeof requestedModel === 'string' && requestedModel.trim()
+        ? requestedModel.trim()
+        : DEFAULT_AI_MODEL;
+
+      let usedModel = primaryModel;
+      let result;
+      try {
+        result = await ai.models.generateContent({ model: primaryModel, contents, config });
+      } catch (err) {
+        const msg = String(err?.message || err || '').toLowerCase();
+        if (primaryModel !== FALLBACK_AI_MODEL && (msg.includes('404') || msg.includes('not found'))) {
+          usedModel = FALLBACK_AI_MODEL;
+          result = await ai.models.generateContent({ model: FALLBACK_AI_MODEL, contents, config });
+        } else {
+          throw err;
+        }
+      }
+
+      return res.status(200).json({ ok: true, text: result.text || '', model: usedModel });
+    } catch (error) {
+      const status = typeof error?.status === 'number' ? error.status : 500;
+      return res.status(status).json({
+        ok: false,
+        message: typeof error?.message === 'string' && status < 500 ? error.message : 'Lỗi xử lý AI.',
       });
     }
   }

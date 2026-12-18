@@ -6,6 +6,7 @@ import 'package:equatable/equatable.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../core/utils/price_formatter.dart';
+import '../../../../../core/utils/vietqr_payload.dart';
 import '../../../../../core/config/app_config.dart';
 import '../../../../../core/config/firebase_bootstrap.dart';
 import '../../../../../core/dependency/injection.dart';
@@ -863,26 +864,11 @@ class PaymentCubit extends Cubit<PaymentState> {
           _maDonHang = orderId;
           refreshCartBadge();
 
-          // Chế độ Cloud thuần (không cần backend VNPay riêng): dùng mã QR VietQR động
-          final amount = (_orderSummary?.total ?? 0).round();
-          final shortCode = orderId.length > 8
-              ? orderId.substring(orderId.length - 8).toUpperCase()
-              : orderId.toUpperCase();
-          final content = 'DNGO $shortCode';
-          const bankBin = '970422';
-          const accountNo = '0901234567';
-          const accountName = 'DNGO MARKET';
-          final qrUrl =
-              'https://img.vietqr.io/image/$bankBin-$accountNo-compact2.png?amount=$amount&addInfo=${Uri.encodeComponent(content)}&accountName=${Uri.encodeComponent(accountName)}';
-          emit(PaymentPendingVietQR(
-            orderId: orderId,
-            amount: amount.toDouble(),
-            qrUrl: qrUrl,
-            transferContent: content,
-            bankLabel: 'MB Bank (VNPay / VietQR)',
-            accountNumber: accountNo,
-            accountName: accountName,
-            orderSummary: _orderSummary!,
+          // Chế độ Cloud thuần (không cần backend VNPay riêng): dùng mã VietQR động tự sinh
+          emit(_buildVietQrPending(
+            orderId,
+            bankLabel: 'VNPAY-QR / VietQR (MB Bank)',
+            title: 'Quét mã bằng app VNPAY hoặc ngân hàng',
           ));
           return;
         }
@@ -1136,25 +1122,10 @@ class PaymentCubit extends Cubit<PaymentState> {
         refreshCartBadge();
 
         if (isVietQr) {
-          final amount = (_orderSummary?.total ?? 0).round();
-          final shortCode = orderId.length > 8
-              ? orderId.substring(orderId.length - 8).toUpperCase()
-              : orderId.toUpperCase();
-          final content = 'DNGO $shortCode';
-          const bankBin = '970422'; // MB Bank
-          const accountNo = '0901234567';
-          const accountName = 'DNGO MARKET';
-          final qrUrl =
-              'https://img.vietqr.io/image/$bankBin-$accountNo-compact2.png?amount=$amount&addInfo=${Uri.encodeComponent(content)}&accountName=${Uri.encodeComponent(accountName)}';
-          emit(PaymentPendingVietQR(
-            orderId: orderId,
-            amount: amount.toDouble(),
-            qrUrl: qrUrl,
-            transferContent: content,
+          emit(_buildVietQrPending(
+            orderId,
             bankLabel: 'MB Bank (VietQR)',
-            accountNumber: accountNo,
-            accountName: accountName,
-            orderSummary: _orderSummary!,
+            title: 'Quét mã VietQR để thanh toán',
           ));
           return;
         }
@@ -1218,6 +1189,41 @@ class PaymentCubit extends Cubit<PaymentState> {
   /// Get phương thức thanh toán đã chọn
   PaymentMethod get selectedPaymentMethod => _selectedPaymentMethod;
 
+  PaymentPendingVietQR _buildVietQrPending(
+    String orderId, {
+    required String bankLabel,
+    required String title,
+  }) {
+    final amount = (_orderSummary?.total ?? 0).round();
+    final shortCode = orderId.length > 8
+        ? orderId.substring(orderId.length - 8).toUpperCase()
+        : orderId.toUpperCase();
+    final content = 'DNGO $shortCode';
+    const bankBin = VietQrConfig.bankBin;
+    const accountNo = VietQrConfig.accountNo;
+    const accountName = VietQrConfig.accountName;
+    final qrUrl =
+        'https://img.vietqr.io/image/$bankBin-$accountNo-compact2.png?amount=$amount&addInfo=${Uri.encodeComponent(content)}&accountName=${Uri.encodeComponent(accountName)}';
+    final qrPayload = VietQrPayload.build(
+      bankBin: bankBin,
+      accountNo: accountNo,
+      amount: amount,
+      addInfo: content,
+    );
+    return PaymentPendingVietQR(
+      orderId: orderId,
+      amount: amount.toDouble(),
+      qrUrl: qrUrl,
+      qrPayload: qrPayload,
+      title: title,
+      transferContent: content,
+      bankLabel: bankLabel,
+      accountNumber: accountNo,
+      accountName: accountName,
+      orderSummary: _orderSummary!,
+    );
+  }
+
   /// Get tên phương thức thanh toán
   String getPaymentMethodName(PaymentMethod method) {
     switch (method) {
@@ -1226,7 +1232,7 @@ class PaymentCubit extends Cubit<PaymentState> {
       case PaymentMethod.vietqr:
         return 'Chuyển khoản VietQR';
       case PaymentMethod.vnpay:
-        return 'VNpay';
+        return 'VNPAY-QR';
     }
   }
 

@@ -8,7 +8,10 @@ import '../offline/local_database_service.dart';
 import '../offline/sync_manager.dart';
 import '../services/accessibility_service.dart';
 import '../services/address_book_service.dart';
+import '../services/ai_gateway_service.dart';
+import '../services/admin_ai_service.dart';
 import '../services/api_service.dart';
+import '../services/seller_ai_service.dart';
 import '../services/theme_service.dart';
 import '../services/location_service.dart';
 import '../services/cloud_image_upload_service.dart';
@@ -199,6 +202,17 @@ Future<void> initDependencies() async {
   getIt.registerLazySingleton<LlmChatbotService>(
     () => LlmChatbotService(chatAiService: getIt<ChatAIService>()),
   );
+  getIt.registerLazySingleton<AiGatewayService>(
+    () => AiGatewayService(
+      localStorage: localStorageService,
+    ),
+  );
+  getIt.registerLazySingleton<SellerAiService>(
+    () => SellerAiService(gateway: getIt<AiGatewayService>()),
+  );
+  getIt.registerLazySingleton<AdminAiService>(
+    () => AdminAiService(gateway: getIt<AiGatewayService>()),
+  );
   getIt.registerLazySingleton<SearchService>(() => SearchService());
   getIt.registerLazySingleton<SearchHistoryService>(
     () => SearchHistoryService(localStorageService.prefs),
@@ -269,7 +283,7 @@ Future<void> initDependencies() async {
     () => LocalCartDataSource(localDatabaseService),
   );
   getIt.registerLazySingleton<AiRemoteDataSource>(
-    () => AiRemoteDataSource(fallbackService: getIt<LlmChatbotService>()),
+    () => AiRemoteDataSource(aiGateway: getIt<AiGatewayService>()),
   );
   getIt.registerLazySingleton<MlKitVisionEngine>(
     () => createDefaultMlKitVisionEngine(),
@@ -367,6 +381,8 @@ Future<void> initDependencies() async {
       matcher: getIt<IngredientSemanticMatcher>(),
       ingredientRepository: getIt<IngredientRepository>(),
       localDb: localDatabaseService,
+      aiGateway: getIt<AiGatewayService>(),
+      connectivityService: connectivityService,
     ),
   );
 
@@ -533,6 +549,7 @@ Future<void> initDependencies() async {
 
   getIt.registerLazySingleton(() => AnalyzeIngredientImageUseCase(getIt<OnDeviceAiRepository>()));
   getIt.registerLazySingleton(() => ScanShoppingListImageUseCase(getIt<OnDeviceAiRepository>()));
+  getIt.registerLazySingleton(() => ScanShoppingListImageWithBytesUseCase(getIt<OnDeviceAiRepository>()));
   getIt.registerLazySingleton(() => ParseShoppingListTextUseCase(getIt<OnDeviceAiRepository>()));
   getIt.registerLazySingleton(() => GetAiScanHistoryUseCase(getIt<OnDeviceAiRepository>()));
 
@@ -593,6 +610,9 @@ Future<void> initDependencies() async {
       streamAiMessageUseCase: getIt<StreamAiMessageUseCase>(),
       llmService: getIt<LlmChatbotService>(),
       authService: authService,
+      aiChatRepository: getIt<AiChatRepository>(),
+      cartRepository: getIt<CartRepository>(),
+      localStorageService: localStorageService,
     ),
   );
   getIt.registerFactory<CartCubit>(
@@ -671,6 +691,7 @@ Future<void> initDependencies() async {
     () => AiScannerCubit(
       analyzeImageUseCase: getIt<AnalyzeIngredientImageUseCase>(),
       scanListImageUseCase: getIt<ScanShoppingListImageUseCase>(),
+      scanListImageWithBytesUseCase: getIt<ScanShoppingListImageWithBytesUseCase>(),
       parseListTextUseCase: getIt<ParseShoppingListTextUseCase>(),
       getHistoryUseCase: getIt<GetAiScanHistoryUseCase>(),
       addToCartUseCase: getIt<AddToCartUseCase>(),

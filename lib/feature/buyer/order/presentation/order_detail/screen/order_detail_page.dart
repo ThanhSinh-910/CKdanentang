@@ -462,20 +462,24 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                       'assets/img/back.svg',
                       width: 16,
                       height: 16,
+                      colorFilter: ColorFilter.mode(
+                        context.inkPrimary,
+                        BlendMode.srcIn,
+                      ),
                     ),
                   ),
                   
                   const Spacer(),
                   
                   // Title
-                  const Text(
+                  Text(
                     'Chi tiết đơn hàng',
                     style: TextStyle(
                       fontFamily: 'Roboto',
                       fontWeight: FontWeight.w700,
                       fontSize: 20,
                       height: 1.1,
-                      color: Color(0xFF000000),
+                      color: context.inkPrimary,
                     ),
                   ),
                   
@@ -495,24 +499,24 @@ class _OrderDetailViewState extends State<OrderDetailView> {
                     return Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Mã đơn hàng:   ',
                           style: TextStyle(
                             fontFamily: 'Roboto',
                             fontWeight: FontWeight.w400,
                             fontSize: 17,
                             height: 1.29,
-                            color: Color(0xFF000000),
+                            color: context.inkPrimary,
                           ),
                         ),
                         Text(
                           state.orderDetail.maDonHang,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Roboto',
                             fontWeight: FontWeight.w400,
                             fontSize: 17,
                             height: 1.29,
-                            color: Color(0xFF000000),
+                            color: context.inkPrimary,
                           ),
                         ),
                       ],

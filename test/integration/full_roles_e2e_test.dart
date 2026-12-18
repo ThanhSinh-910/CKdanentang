@@ -3,7 +3,6 @@ import 'package:dngo/core/services/api_service.dart';
 import 'package:dngo/core/services/auth/auth_service.dart';
 import 'package:dngo/core/services/cart_api_service.dart';
 import 'package:dngo/core/services/category_service.dart';
-import 'package:dngo/core/services/chat_ai_service.dart';
 import 'package:dngo/core/services/danh_muc_nguyen_lieu_service.dart';
 import 'package:dngo/core/services/dispute_service.dart';
 import 'package:dngo/core/services/local_storage_service.dart';
@@ -17,6 +16,7 @@ import 'package:dngo/core/services/vnpay_service.dart';
 import 'package:dngo/feature/admin/approval/data/datasources/firebase_account_approval_datasource.dart';
 import 'package:dngo/feature/auth/data/datasources/firebase_auth_datasource.dart';
 import 'package:dngo/feature/auth/data/repositories/auth_repository_impl.dart';
+import 'package:dngo/feature/buyer/home/data/datasources/ai_remote_datasource.dart';
 import 'package:dngo/feature/shipper/data/datasources/firebase_shipper_datasource.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -164,7 +164,7 @@ void main() {
       expect(detail4.nguyenLieu?.first.dinhLuong, '600');
     });
 
-    test('DanhMucNguyenLieuService, NguyenLieuService, ShopApiService & ChatAIService run 100% on Firestore',
+    test('DanhMucNguyenLieuService, NguyenLieuService, ShopApiService & AiRemoteDataSource run 100% on Firestore',
         () async {
       final catsCol = _MockColRef();
       final ingsCol = _MockColRef();
@@ -199,7 +199,7 @@ void main() {
       };
       when(() => db.collection('ingredients')).thenReturn(ingsCol);
       when(() => ingsCol.limit(200)).thenReturn(ingsCol);
-      when(() => ingsCol.limit(65)).thenReturn(ingsCol);
+      when(() => ingsCol.limit(40)).thenReturn(ingsCol);
       when(() => ingsCol.get()).thenAnswer((_) async => _querySnap([
             _docSnap('NL01', ingData),
           ]));
@@ -231,7 +231,7 @@ void main() {
           .thenAnswer((_) async => _singleDocSnap('GH01', stallData));
 
       when(() => db.collection('dishes')).thenReturn(dishesCol);
-      when(() => dishesCol.limit(40)).thenReturn(dishesCol);
+      when(() => dishesCol.limit(25)).thenReturn(dishesCol);
       when(() => dishesCol.get()).thenAnswer((_) async => _querySnap([
             _docSnap('MA02', {
               'ma_mon_an': 'MA02',
@@ -256,11 +256,24 @@ void main() {
       final shopProds = await shopService.getShopProducts('GH01');
       expect(shopProds.products.single.tenNguyenLieu, 'Thịt ba chỉ bò Úc');
 
-      final aiReply = await ChatAIService(firestore: db)
-          .sendMessage(message: 'Hôm nay nấu thịt bò gì ngon?');
-      expect(aiReply.success, isTrue);
-      expect(aiReply.suggestions?.monAn.single.tenMonAn, contains('Bò lúc lắc'));
-      expect(aiReply.suggestions?.nguyenLieu.single.actions.canAddToCart, isTrue);
+      String? capturedPrompt;
+      final aiReply = await AiRemoteDataSource(
+        firestore: db,
+        firebaseAiRunner: ({
+          required systemPrompt,
+          required history,
+          required message,
+        }) async {
+          capturedPrompt = systemPrompt;
+          return '{"response_type":"suggestions","message":"Gợi ý Bò lúc lắc khoai tây từ thịt bò tươi","suggestions":{"mon_an":[{"ma_mon_an":"MA02","ten_mon_an":"Bò lúc lắc khoai tây"}],"nguyen_lieu":[{"ma_nguyen_lieu":"NL01","ten_nguyen_lieu":"Thịt ba chỉ bò Úc","don_vi":"Kg","dinh_luong":"0.5"}]}}';
+        },
+      ).sendMessage(message: 'Hôm nay nấu thịt bò gì ngon?');
+      expect(capturedPrompt, contains('Bò lúc lắc khoai tây'));
+      expect(capturedPrompt, contains('Thịt ba chỉ bò Úc'));
+      expect(aiReply.dishes.single.title, contains('Bò lúc lắc'));
+      expect(aiReply.ingredients.single.name, 'Thịt ba chỉ bò Úc');
+      expect(aiReply.ingredients.single.stallName, 'Sạp Thịt Cô Ba');
+      expect(aiReply.ingredients.single.canAddToCart, isTrue);
     });
 
     test('ReviewApiService, CartApiService, OrderService, VNPayService & DisputeService work via Firestore',

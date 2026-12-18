@@ -9,6 +9,7 @@ import '../cubit/payment_cubit.dart';
 import '../widgets/delivery_mode_and_prep_section.dart';
 import '../widgets/map_address_picker_sheet.dart';
 import '../widgets/vietqr_payment_dialog.dart';
+import '../widgets/vietqr_pending_view.dart';
 import '../../../../../core/config/route_name.dart';
 import '../../../../../core/theme/app_colors.dart';
 
@@ -103,6 +104,23 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
     }
   }
 
+  void _openVietQrDialog(BuildContext context, PaymentPendingVietQR state) {
+    final cubit = context.read<PaymentCubit>();
+    showVietQrPaymentDialog(
+      context,
+      orderId: state.orderId,
+      amount: state.amount,
+      qrUrl: state.qrUrl,
+      qrPayload: state.qrPayload,
+      title: state.title,
+      transferContent: state.transferContent,
+      bankLabel: state.bankLabel,
+      accountNumber: state.accountNumber,
+      accountName: state.accountName,
+      onConfirmTransferred: () => cubit.confirmVietQrTransferred(state.orderId),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<PaymentCubit, PaymentState>(
@@ -121,19 +139,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
           // Hiển thị dialog thông báo cần thanh toán
           _showPendingPaymentDialog(context, state);
         } else if (state is PaymentPendingVietQR) {
-          final cubit = context.read<PaymentCubit>();
-          showVietQrPaymentDialog(
-            context,
-            orderId: state.orderId,
-            amount: state.amount,
-            qrUrl: state.qrUrl,
-            transferContent: state.transferContent,
-            bankLabel: state.bankLabel,
-            accountNumber: state.accountNumber,
-            accountName: state.accountName,
-            onConfirmTransferred: () =>
-                cubit.confirmVietQrTransferred(state.orderId),
-          );
+          _openVietQrDialog(context, state);
         }
       },
       child: Scaffold(
@@ -150,7 +156,8 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                     current is PaymentLoading ||
                     current is PaymentProcessing ||
                     current is PaymentLoaded ||
-                    current is PaymentPendingVNPay,
+                    current is PaymentPendingVNPay ||
+                    current is PaymentPendingVietQR,
                 builder: (context, state) {
                   if (state is PaymentLoading || state is PaymentProcessing) {
                     return const BuyerLoading(
@@ -165,6 +172,24 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
                   if (state is PaymentPendingVNPay) {
                     // Hiển thị UI chờ thanh toán
                     return _buildPendingPaymentContent(context, state);
+                  }
+
+                  if (state is PaymentPendingVietQR) {
+                    return VietQrPendingView(
+                      state: state,
+                      onReopenQr: () => _openVietQrDialog(context, state),
+                      onConfirmTransferred: () => context
+                          .read<PaymentCubit>()
+                          .confirmVietQrTransferred(state.orderId),
+                      onViewOrder: () =>
+                          Navigator.of(context).pushNamedAndRemoveUntil(
+                        RouteName.orderDetail,
+                        (route) =>
+                            route.settings.name == RouteName.main ||
+                            route.isFirst,
+                        arguments: state.orderId,
+                      ),
+                    );
                   }
 
                   return const SizedBox.shrink();
@@ -1454,7 +1479,7 @@ class _PaymentViewState extends State<PaymentView> with WidgetsBindingObserver {
           _buildPaymentMethodOption(
             context,
             PaymentMethod.vnpay,
-            'VNpay',
+            'VNPAY-QR',
             'assets/img/payment_vnpay_logo-3a23a6.png',
             state.selectedPaymentMethod == PaymentMethod.vnpay,
             () => cubit.selectPaymentMethod(PaymentMethod.vnpay),

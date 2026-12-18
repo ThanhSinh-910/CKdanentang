@@ -172,16 +172,40 @@ class IngredientSemanticMatcher {
 
     for (final label in labels) {
       final candidateTerms = _expandTerms(label.label);
+      final normVietName = normalizeVietnamese(label.vietnameseName);
+      final vietTokens = normVietName
+          .split(' ')
+          .where((t) => t.length >= 2)
+          .toList();
+
       for (final ing in catalog) {
         final normName = normalizeVietnamese(ing.name);
         final normCat = normalizeVietnamese(ing.categoryName);
         double score = 0;
 
+        // Ưu tiên khớp trực tiếp tên thực phẩm tiếng Việt từ Gemini Vision
+        if (normVietName.isNotEmpty) {
+          if (normName == normVietName) {
+            score = label.confidence;
+          } else if (normName.contains(normVietName) ||
+              normVietName.contains(normName)) {
+            score = label.confidence * 0.96;
+          } else if (vietTokens.length >= 2) {
+            final hits = vietTokens.where((t) => normName.contains(t)).length;
+            if (hits > 0) {
+              final ratio = hits / vietTokens.length;
+              if (ratio >= 0.5) {
+                score = label.confidence * (0.65 + 0.28 * ratio);
+              }
+            }
+          }
+        }
+
         for (final term in candidateTerms) {
           final normTerm = normalizeVietnamese(term);
           if (normTerm.isEmpty) continue;
           if (normName == normTerm) {
-            score = label.confidence;
+            if (label.confidence > score) score = label.confidence;
           } else if (normName.contains(normTerm)) {
             final s = label.confidence * 0.92;
             if (s > score) score = s;

@@ -3,24 +3,31 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import '../../../../../../core/dependency/injection.dart';
+import '../../../../../../core/services/seller_ai_service.dart';
+import '../../../../../../core/widgets/ai_settings_dialog.dart';
 import '../../../../../../core/widgets/local_image_preview.dart';
 import '../cubit/add_ingredient_cubit.dart';
 import '../cubit/add_ingredient_state.dart';
 
 class AddIngredientScreen extends StatelessWidget {
-  const AddIngredientScreen({super.key});
+  final SellerAiService? aiService;
+
+  const AddIngredientScreen({super.key, this.aiService});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => AddIngredientCubit()..initialize(),
-      child: const _AddIngredientView(),
+      child: _AddIngredientView(aiService: aiService),
     );
   }
 }
 
 class _AddIngredientView extends StatefulWidget {
-  const _AddIngredientView();
+  final SellerAiService? aiService;
+
+  const _AddIngredientView({this.aiService});
 
   @override
   State<_AddIngredientView> createState() => _AddIngredientViewState();
@@ -31,6 +38,138 @@ class _AddIngredientViewState extends State<_AddIngredientView> {
   final _giaGocController = TextEditingController();
   final _soLuongBanController = TextEditingController();
   final _phanTramGiamGiaController = TextEditingController(text: '0');
+
+  bool _isAnalyzingAi = false;
+  SellerProductAutofillResult? _aiResult;
+  String? _aiError;
+
+  String _inferMime(String nameOrPath) {
+    final lower = nameOrPath.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
+  }
+
+  T? _findBestMatch<T>(
+    String targetName,
+    List<T> items,
+    String Function(T) labelOf,
+  ) {
+    final normTarget = SellerAiService.normalizeVietnamese(targetName);
+    if (normTarget.isEmpty || items.isEmpty) return null;
+    for (final item in items) {
+      if (SellerAiService.normalizeVietnamese(labelOf(item)) == normTarget) {
+        return item;
+      }
+    }
+    for (final item in items) {
+      final norm = SellerAiService.normalizeVietnamese(labelOf(item));
+      if (norm.contains(normTarget) || normTarget.contains(norm)) {
+        return item;
+      }
+    }
+    final tokens = normTarget.split(' ').where((t) => t.length >= 2).toSet();
+    T? best;
+    var bestScore = 0;
+    for (final item in items) {
+      final itemTokens = SellerAiService.normalizeVietnamese(labelOf(item))
+          .split(' ')
+          .where((t) => t.length >= 2)
+          .toSet();
+      final overlap = tokens.intersection(itemTokens).length;
+      if (overlap > bestScore) {
+        bestScore = overlap;
+        best = item;
+      }
+    }
+    return bestScore > 0 ? best : null;
+  }
+
+  Future<void> _runAiAutofill() async {
+    if (_isAnalyzingAi) return;
+    final cubit = context.read<AddIngredientCubit>();
+    if (cubit.state.selectedImages.isEmpty) {
+      await cubit.pickImages();
+      if (!mounted) return;
+    }
+    final images = cubit.state.selectedImages;
+    if (images.isEmpty) return;
+
+    setState(() {
+      _isAnalyzingAi = true;
+      _aiError = null;
+    });
+
+    try {
+      final first = images.first;
+      final bytes = await first.readAsBytes();
+      final mime = _inferMime(first.name.isNotEmpty ? first.name : first.path);
+      final service = widget.aiService ??
+          (isDependencyRegistered<SellerAiService>()
+              ? getIt<SellerAiService>()
+              : SellerAiService());
+
+      final currentState = cubit.state;
+      final result = await service.analyzeProductImage(
+        imageBytes: bytes,
+        mimeType: mime,
+        availableGroups:
+            currentState.nhomNguyenLieuList.map((g) => g.tenNhomNguyenLieu).toList(),
+        availableUnits: currentState.units,
+      );
+      if (!mounted) return;
+
+      final priceText = result.suggestedPriceVnd.toString();
+      final stockText = result.suggestedStock.toString();
+      _tenNguyenLieuController.text = result.suggestedName;
+      _giaGocController.text = priceText;
+      _soLuongBanController.text = stockText;
+
+      cubit.updateTenNguyenLieu(result.suggestedName);
+      cubit.updateGiaGoc(priceText);
+      cubit.updateSoLuongBan(stockText);
+
+      final matchedUnit = _findBestMatch<String>(
+        result.suggestedUnit,
+        cubit.state.units,
+        (u) => u,
+      );
+      if (matchedUnit != null) {
+        cubit.selectDonViBan(matchedUnit);
+      }
+
+      setState(() {
+        _aiResult = result;
+      });
+
+      final matchedGroup = _findBestMatch(
+        result.suggestedGroupName,
+        cubit.state.nhomNguyenLieuList,
+        (g) => g.tenNhomNguyenLieu,
+      );
+      if (matchedGroup != null) {
+        await cubit.selectNhomNguyenLieu(matchedGroup);
+        if (!mounted) return;
+        final matchedIngredient = _findBestMatch(
+          result.suggestedName,
+          cubit.state.nguyenLieuTheoNhomList,
+          (i) => i.tenNguyenLieu,
+        );
+        if (matchedIngredient != null) {
+          cubit.selectNguyenLieuTheoNhom(matchedIngredient);
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _aiError = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isAnalyzingAi = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -200,6 +339,117 @@ class _AddIngredientViewState extends State<_AddIngredientView> {
             _buildUploadBox(context)
           else
             _buildImageGrid(context, state),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _isAnalyzingAi ? null : _runAiAutofill,
+                  icon: _isAnalyzingAi
+                      ? const SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 18,
+                          color: Color(0xFF7C3AED),
+                        ),
+                  label: Text(
+                    _isAnalyzingAi
+                        ? 'AI đang nhận diện nguyên liệu...'
+                        : 'AI nhận diện & điền từ ảnh',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF7C3AED),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(
+                      color: const Color(0xFF7C3AED).withValues(alpha: 0.45),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'Cài đặt AI',
+                onPressed: () => showAiSettingsDialog(context),
+                icon: const Icon(Icons.tune_rounded, color: Color(0xFF7C3AED)),
+              ),
+            ],
+          ),
+          if (_aiError != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.red.shade200),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _aiError!,
+                      style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => showAiSettingsDialog(context),
+                    child: const Text('Cài đặt AI'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_aiResult != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F3FF),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFF7C3AED).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${_aiResult!.sourceLabel} • Đã gợi ý: ${_aiResult!.suggestedName} (~${_aiResult!.suggestedPriceVnd}đ/${_aiResult!.suggestedUnit})',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF5B21B6),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Chất lượng ảnh: ${_aiResult!.freshnessQualityNote}',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF1A202C)),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Mẹo bán nhanh: ${_aiResult!.promoTip}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF4C1D95),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

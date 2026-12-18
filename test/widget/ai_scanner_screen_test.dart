@@ -107,7 +107,7 @@ void main() {
     );
 
     expect(
-      find.text('On-Device AI • Google ML Kit (Offline Ready)'),
+      find.text('Hybrid AI • Gemini Vision (Online) + ML Kit (Offline)'),
       findsOneWidget,
     );
 
